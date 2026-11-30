@@ -6,3 +6,5 @@ jsonschema
 pytest
 nbstripout
 jupyter
+scikit-learn
+matplotlib

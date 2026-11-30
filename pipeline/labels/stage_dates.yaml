@@ -1,0 +1,38 @@
+# Stage change dates per park, set by the pipeline team from imagery or developer press releases.
+# Month format YYYY-MM; null = has not happened (yet) by the last image.
+# Stage of a month: before santier_from -> teren_gol; >= santier_from -> santier;
+# >= panouri_from -> panouri; >= gata_from -> gata.
+# santier = cleared / levelled ground, roads, piles, no panels. panouri = panels visible but site not finished.
+# A park whose santier_from is still null is left out of training and testing (not labelled yet).
+# Never copy these from the ground-truth folder: look at the images (notebook w1_grafic_evolutie, "label helper").
+
+tismana_1:
+  santier_from: null   # TODO human: first month of clearing / levelling
+  panouri_from: null
+  gata_from: null
+  source: null
+tismana_2:
+  santier_from: null   # TODO human
+  panouri_from: null
+  gata_from: null
+  source: null
+rovinari:
+  santier_from: null   # TODO human
+  panouri_from: null
+  gata_from: null
+  source: null
+isalnita:
+  santier_from: null   # TODO human (panel grid visible in summer 2026 composites per sites.yaml note)
+  panouri_from: null
+  gata_from: null
+  source: null
+vacaresti:
+  santier_from: null   # TODO human
+  panouri_from: null
+  gata_from: null
+  source: null
+titu:
+  santier_from: "2025-02"  # Enery: construction started Feb 2025
+  panouri_from: null       # TODO human: first month panels visible (sites.yaml note: "panels by spring 2026")
+  gata_from: "2026-03"     # Enery: energised Mar 2026
+  source: "press (Enery, energynomics.ro); panouri_from to be set from imagery"
