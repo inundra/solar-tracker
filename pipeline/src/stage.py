@@ -20,8 +20,12 @@ NOT, BUILDING, BUILT, UNSURE = STAGES
 
 
 def observations(df: pd.DataFrame) -> pd.DataFrame:
+    """One row per date: same-day scenes (separate datatakes, 33 dates at Tismana 1) would otherwise confirm an
+    event, or fill the nesigur window, on their own. Fractions = median; system_index = all ids joined by '|'."""
     s2 = df[(df["sensor"] == "S2") & df["obs"].astype(bool) & df["frac_vegetation"].notna()]
-    return s2.sort_values("date").reset_index(drop=True)
+    fr = [c for c in s2.columns if c.startswith("frac_")]
+    return (s2.sort_values(["date", "system_index"]).groupby("date", as_index=False)
+            .agg(system_index=("system_index", "|".join), **{c: (c, "median") for c in fr}))
 
 
 def veg_baseline(o: pd.DataFrame) -> pd.Series:
@@ -36,12 +40,14 @@ def confirmed(o: pd.DataFrame, hits: pd.Series, n: int) -> dict | None:
         if h[i:i + n].all():
             day = lambda k: o["date"].iloc[k].strftime("%Y-%m-%d")
             return {"from": day(i - 1) if i else None, "to": day(i + n - 1),
-                    "image_ids": list(o["system_index"].iloc[i:i + n])}
+                    "image_ids": "|".join(o["system_index"].iloc[i:i + n]).split("|")}
     return None
 
 
 def plateau(o: pd.DataFrame, n: int, window_days: int, growth: float) -> float | None:
-    """Final panel level if it has stopped growing, else None."""
+    """Final panel level if it has stopped growing, else None.
+    shortcut: judged once at the series end and applied to all dates, so a noisy last window can remove construit
+    from a park finished years ago; judge as-of each date if P11 shows it."""
     if len(o) < n:
         return None
     end = o["frac_panel"].iloc[-n:].median()

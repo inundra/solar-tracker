@@ -57,6 +57,17 @@ def test_event_cites_confirming_images():
     assert ev["image_ids"] == ["img_2024-01-05", "img_2024-01-15"]
 
 
+def test_two_scenes_on_one_day_count_once():
+    rows = farm(every("2023-01-01", "2024-12-31"))
+    twin = dict(s2("2024-06-14", 0.3, 0.5), system_index="img_2024-06-14b")
+    rows = [s2(r["date"], 0.3, 0.5) if r["date"] == "2024-06-14" else r for r in rows] + [twin]
+    res = stage.decide(frame(rows), P)
+    assert res["clearing_date"] is None                     # a one-day double hit is still one day
+    gap = [s2("2024-03-01", 0.8, 0.1), dict(s2("2024-03-01", 0.8, 0.1), system_index="img_b")]
+    st = stages(stage.decide(frame(farm(every("2023-01-01", "2023-12-31")) + gap), P))
+    assert st["2024-03-01"] == UNSURE                       # one date with two scenes is still one observation
+
+
 def test_never_started():
     res = stage.decide(frame(farm(every("2023-01-01", "2025-06-30"))), P)
     assert res["clearing_date"] is None and res["modules_date"] is None
