@@ -27,7 +27,7 @@ stage:
   min_obs_window: 2         # fewer clear S2 obs than this in the window → candidate for nesigur
 
 mwp:
-  density_mwp_per_ha: null  # [low, high], calibrated leave-one-park-out (P8)
+  density_mwp_per_ha: null  # not set by hand: src/mwp.py fits it per park from the OTHER parks' reported_mwp (P8)
   dc_ac_ratio: [1.10, 1.40]
   target_rel_error: 0.08    # ±8% goal from README
 
