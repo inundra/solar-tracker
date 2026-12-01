@@ -52,6 +52,12 @@ def test_cache_used_unless_refresh(tmp_path, monkeypatch):
     assert len(calls) == 2 and len(first) == len(again) == 4
 
 
+def test_year_windows_cover_range_without_gaps():
+    assert extract.year_windows("2022-03-05", "2024-02-01") == [
+        ("2022-03-05", "2023-01-01"), ("2023-01-01", "2024-01-01"), ("2024-01-01", "2024-02-01")]
+    assert extract.year_windows("2026-08-01", "2026-09-01") == [("2026-08-01", "2026-09-01")]
+
+
 def test_missing_orbit_is_clear(tmp_path):
     with pytest.raises(ValueError, match="s1_orbit"):
         extract.extract({"id": "t"}, "2026-01-01", "2026-02-01", P, refresh=True, ts_dir=tmp_path)

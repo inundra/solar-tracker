@@ -33,6 +33,7 @@ mwp:
 classifier:
   trees: 200
   classes: [panel, bare, vegetation, other]
+  bands: [B2, B3, B4, B8, B11, B12]   # S2 reflectance inputs; ndvi, ndbi, bsi are always added (P6)
 
 labels:                     # P5 hand-drawn training points, labels/<site>.geojson
   min_per_class: 50         # done-when target per class per park

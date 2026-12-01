@@ -12,21 +12,32 @@ from pathlib import Path
 
 import pandas as pd
 
-from src import ee_client, params, s1, s2, sites
+from src import classify, ee_client, params, s1, s2, sites
 from src.log import setup_logging
 
 TS_DIR = Path(__file__).resolve().parents[1] / "data" / "timeseries"
 COLS = ["sensor", "date", "system_index", "product_id", "tile", "orbit", "platform", "pass", "n_slices",
-        "cover_frac", "csp_frac", "clear_frac", "obs", "ndvi", "ndbi", "bsi", "vv_db", "vh_db", "vv_lr", "vh_lr"]
+        "cover_frac", "csp_frac", "clear_frac", "obs", "ndvi", "ndbi", "bsi", "vv_db", "vh_db", "vv_lr", "vh_lr"] + s2.FRAC
 log = logging.getLogger(__name__)
 
 
-def fetch(site: dict, start: str, end: str, p: dict) -> dict:
-    """The one EE round trip per site: S2 and S1 rows merged server-side."""
+def year_windows(start: str, end: str) -> list[tuple[str, str]]:
+    """[start, end) cut at each 1 January."""
+    cuts = [start] + [f"{y}-01-01" for y in range(int(start[:4]) + 1, int(end[:4]) + 1) if f"{y}-01-01" < end] + [end]
+    return list(zip(cuts, cuts[1:]))
+
+
+def fetch(site: dict, start: str, end: str, p: dict, clf=None) -> dict:
+    """S2 and S1 rows merged server-side, one getInfo per calendar year: classifying every scene of
+    2022→today in one request exceeds the EE user memory limit (P6)."""
     aoi = sites.aoi(site)
-    s2fc = s2.scene_rows(aoi, start, end, p).map(lambda f: f.set("sensor", "S2"))
-    s1fc = s1.scene_rows(aoi, start, end, site["s1_orbit"], p).map(lambda f: f.set("sensor", "S1"))
-    return s2fc.merge(s1fc).getInfo()
+    feats = []
+    for a, b in year_windows(start, end):
+        s2fc = s2.scene_rows(aoi, a, b, p, clf).map(lambda f: f.set("sensor", "S2"))
+        s1fc = s1.scene_rows(aoi, a, b, site["s1_orbit"], p).map(lambda f: f.set("sensor", "S1"))
+        feats += s2fc.merge(s1fc).getInfo()["features"]
+        log.debug("fetched %s [%s, %s): %d rows so far", site["id"], a, b, len(feats))
+    return {"type": "FeatureCollection", "features": feats}
 
 
 def to_frame(fc: dict, p: dict) -> pd.DataFrame:
@@ -50,7 +61,7 @@ def save(df: pd.DataFrame, meta: dict, site_id: str, ts_dir: Path = TS_DIR) -> P
 
 
 def load(site_id: str, ts_dir: Path = TS_DIR) -> tuple[pd.DataFrame, dict]:
-    df = pd.read_csv(ts_dir / f"{site_id}.csv", encoding="utf-8", parse_dates=["date"])
+    df = pd.read_csv(ts_dir / f"{site_id}.csv", encoding="utf-8", parse_dates=["date"]).reindex(columns=COLS)
     df["obs"] = df["obs"].astype(bool)
     df[["orbit", "n_slices"]] = df[["orbit", "n_slices"]].astype("Int64")  # empty on S2 rows
     meta_path = ts_dir / f"{site_id}.meta.json"
@@ -68,13 +79,20 @@ def extract(site: dict, start: str, end: str, p: dict, refresh: bool = False, ts
         if meta.get("params_hash") != params.hash_():
             log.warning("cache made with params_hash=%s, current=%s: rerun with --refresh",
                         meta.get("params_hash"), params.hash_())
+        others = [s for s in classify.labelled_parks() if s != site["id"]]
+        if meta.get("classifier_trained_on", []) != others:
+            log.warning("cache frac_* made with classifier trained on %s, labelled parks now %s: rerun with --refresh",
+                        meta.get("classifier_trained_on", []), others)
         if meta.get("s1_orbit") != site["s1_orbit"] or (meta.get("date_range") or [None])[0] != start:
             log.warning("cache made with s1_orbit=%s start=%s, requested %s / %s: rerun with --refresh",
                         meta.get("s1_orbit"), (meta.get("date_range") or [None])[0], site["s1_orbit"], start)
         return df
-    df = to_frame(fetch(site, start, end, p), p)
+    clf, trained_on = classify.for_site(site["id"], p)
+    log.info("classifier for %s: %s", site["id"], f"trained on {trained_on}" if clf else "none (no labels on other parks): frac_* empty")
+    df = to_frame(fetch(site, start, end, p, clf), p)
     meta = {"site_id": site["id"], "date_range": [start, end], "end_exclusive": True,
             "collections": [s2.S2, s2.CSP, s1.S1], "s1_orbit": site["s1_orbit"], "params_hash": params.hash_(),
+            "classifier_trained_on": trained_on,
             "extracted_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
     path = save(df, meta, site["id"], ts_dir)
     log.info("extracted %s -> %s", site["id"], path)

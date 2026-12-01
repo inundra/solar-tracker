@@ -13,8 +13,9 @@ from src.log import setup_logging
 
 S2 = "COPERNICUS/S2_SR_HARMONIZED"
 CSP = "GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED"
-COLS = ["date", "system_index", "product_id", "tile", "csp_frac", "clear_frac", "ndvi", "ndbi", "bsi"]
-NUM = ["csp_frac", "clear_frac", "ndvi", "ndbi", "bsi"]
+FRAC = [f"frac_{c}" for c in params.load()["classifier"]["classes"]]  # class share of clear AOI pixels (P6)
+COLS = ["date", "system_index", "product_id", "tile", "csp_frac", "clear_frac", "ndvi", "ndbi", "bsi"] + FRAC
+NUM = ["csp_frac", "clear_frac", "ndvi", "ndbi", "bsi"] + FRAC
 BSI = "((b('B11') + b('B4')) - (b('B8') + b('B2'))) / ((b('B11') + b('B4')) + (b('B8') + b('B2')))"
 log = logging.getLogger(__name__)
 
@@ -26,8 +27,23 @@ def collection(aoi, start: str, end: str):
             .linkCollection(ee.ImageCollection(CSP), ["cs_cdf"]))
 
 
-def scene_rows(aoi, start: str, end: str, p: dict):
-    """ee.FeatureCollection, one feature per S2 scene touching the AOI. Nothing is fetched here."""
+def indices(img):
+    return img.normalizedDifference(["B8", "B4"]).rename("ndvi").addBands([
+        img.normalizedDifference(["B11", "B8"]).rename("ndbi"), img.expression(BSI).rename("bsi")])
+
+
+def feature_names(p: dict) -> list[str]:
+    return p["classifier"]["bands"] + ["ndvi", "ndbi", "bsi"]
+
+
+def features(img, p: dict):
+    """Per-pixel classifier inputs: reflectance bands + indices. Same for training points and scenes."""
+    return img.select(p["classifier"]["bands"]).addBands(indices(img))
+
+
+def scene_rows(aoi, start: str, end: str, p: dict, clf=None):
+    """ee.FeatureCollection, one feature per S2 scene touching the AOI. Nothing is fetched here.
+    With a trained ee.Classifier, each row also gets frac_<class> over the clear AOI pixels."""
     import ee
 
     th, scale = p["s2"]["clear_threshold"], p["s2"]["scale_m"]
@@ -40,12 +56,11 @@ def scene_rows(aoi, start: str, end: str, p: dict):
         clear = cs.gte(th).unmask(0).rename("clear_frac")
         fracs = ee.Image.cat(clear, cs.mask().unmask(0).rename("csp_frac")).reduceRegion(
             ee.Reducer.mean(), aoi, scale, crs=crs, maxPixels=1e9)
-        idx = ee.Image.cat(
-            img.normalizedDifference(["B8", "B4"]).rename("ndvi"),
-            img.normalizedDifference(["B11", "B8"]).rename("ndbi"),
-            img.expression(BSI).rename("bsi"),
-        ).updateMask(clear)
-        means = idx.reduceRegion(ee.Reducer.mean(), aoi, scale, crs=crs, maxPixels=1e9)
+        means = indices(img).updateMask(clear).reduceRegion(ee.Reducer.mean(), aoi, scale, crs=crs, maxPixels=1e9)
+        if clf is not None:
+            cls = features(img, p).updateMask(clear).classify(clf)
+            frac = ee.Image.cat([cls.eq(i).rename(f) for i, f in enumerate(FRAC)])
+            means = means.combine(frac.reduceRegion(ee.Reducer.mean(), aoi, scale, crs=crs, maxPixels=1e9))
         return ee.Feature(None, means.combine(fracs).combine({
             "date": img.date().format("YYYY-MM-dd"),
             "system_index": img.get("system:index"),
