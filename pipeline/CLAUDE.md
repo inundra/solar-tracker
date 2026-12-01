@@ -25,7 +25,7 @@ Study areas (`config/sites.yaml`):
 
 ## Hard rules (never break; stop and ask instead)
 
-1. **Ground truth is not training data.** Nothing in `src/`, `labels/` or `config/` may read, copy or derive from `../validare/`. Only the `/check-run` evaluation may read `../validare/proiecte_cartate/`, read-only. A test enforces this (`tests/test_no_leakage.py`).
+1. **Ground truth is not training data.** Nothing in `src/`, `labels/` or `config/` may read, copy or derive from `../validare/`. Only the `/check-run` evaluation (`checks/check_run.py`) may read ground truth: the CSVs in `../validare/` (`parcuri.csv`, `stadii_lunare.csv`) and `../validare/proiecte_cartate/`, read-only. A test enforces this (`tests/test_no_leakage.py`).
 2. **Leave-one-park-out** for anything fitted (classifier, thresholds, MWp density factor): fit on the other parks, evaluate on the held-out one. Never report a metric on a park that was used to fit.
 3. **No data in git**: no rasters, GeoTIFF, `.zip`, `.nc`, big CSVs. Cache goes to `pipeline/data/`, outputs to `pipeline/outputs/` (both gitignored, set up in P0). Small fixtures (< 50 KB) under `tests/fixtures/` are fine.
 4. **No secrets**: never read or print `.env`, `credentials*.json`, `~/.config/earthengine/`. The EE project comes from env var `EE_PROJECT`.
