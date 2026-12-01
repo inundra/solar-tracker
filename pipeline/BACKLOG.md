@@ -16,7 +16,7 @@ Status: `todo` / `doing` / `done` / `blocked(<reason>)`. Do items in order unles
 
 | ID | Status | Task | Done when |
 |---|---|---|---|
-| P5 | todo | `labels/`: panel / bare / vegetation / other points per park (**human-drawn**; agent prepares the notebook to draw them) | ≥ 50 points per class per park, source image date recorded |
+| P5 | doing | `labels/`: panel / bare / vegetation / other points per park (**human-drawn**; agent prepares the notebook to draw them) | ≥ 50 points per class per park (panel only in `labels.panel_sites`, decided 2026-12-01), source image date recorded (tooling done 2026-12-01: `p5_draw_labels.ipynb` + `src/labels.py`; points pending; EE tile display checked on Titu) |
 | P6 | todo | `classify.py`: RF, fixed seed, leave-one-park-out training; class fractions per scene added to the CSV | Per held-out park: confusion matrix printed; fractions in CSV |
 | P7 | todo | `stage.py` (pure) | Unit tests on fixture series: clean build, cloudy gap → `nesigur`, never-started, flicker not confirmed |
 | P8 | todo | `mwp.py` (pure) + density factor calibration leave-one-park-out | Unit tests; calibration table per held-out park |

@@ -34,6 +34,10 @@ classifier:
   trees: 200
   classes: [panel, bare, vegetation, other]
 
+labels:                     # P5 hand-drawn training points, labels/<site>.geojson
+  min_per_class: 50         # done-when target per class per park
+  panel_sites: [titu, vacaresti, isalnita]   # parks with panels built; panel points required only here (decided 2026-12-01)
+
 baseline:                   # week-1 monthly stage baseline (notebooks/w1_*), not the final stage.py logic
   stages: [teren_gol, santier, panouri, gata]   # same strings as the backend contract
   uncertain: nesigur

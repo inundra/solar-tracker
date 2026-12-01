@@ -1,6 +1,6 @@
 # Pipeline approach (living document)
 
-**Last updated:** 2026-11-14 · **by:** P4 extraction · **backlog at:** P4 done (Week 2 data path complete), P5 next (labels, human-drawn)
+**Last updated:** 2026-12-01 · **by:** P5 label tooling · **backlog at:** P5 in progress (notebook ready, human labels pending)
 
 > This file describes the approach **as it is right now**. Rewrite sections when the approach changes. Don't append history here; history goes in `LOG.md`.
 > Update it at the end of every task that changes *what* the pipeline does or *why*. Keep it readable in 5 minutes by a teammate who missed a week.
@@ -17,7 +17,7 @@ For each solar / BESS project, use Sentinel-2 (optical) and Sentinel-1 (radar) t
 | 2 | Optical data | S2 SR harmonized, Cloud Score+ `cs_cdf ≥ 0.60`, scene kept if ≥ 80% of AOI clear | Cloud Score+ is the README's chosen mask; partial-cloud scenes give false fractions | working (P2: `src/s2.py`; no-data counts as not clear) |
 | 3 | Radar data | S1 GRD IW VV/VH, one relative orbit per site **fixed in `sites.yaml` (`s1_orbit`)**, log-ratio vs 90-day baseline; a pass counts only if it covers ≥ 95% of the AOI (`s1.min_cover_frac`) | Fills cloudy weeks; mixing orbits creates fake change; orbit picked once by most distinct dates 2022→2026 so a different date range can't switch it; partial passes see a different area | working (P3/P4) |
 | 4 | Extraction | One server-side FeatureCollection (S2 scenes + S1 dates) per site, one `getInfo` → `data/timeseries/<site>.csv` + `.meta.json` (provenance); cached, `--refresh` to redo | Cheap on quota; decision logic becomes testable offline | working (P4: all 6 sites, 2022-01-01 → 2026-11-13) |
-| 5 | Classification | RF (panel / bare / vegetation / other), leave-one-park-out | Simple, explainable, works with few labels | planned |
+| 5 | Classification | RF (panel / bare / vegetation / other), leave-one-park-out. Training points hand-clicked in `notebooks/p5_draw_labels.ipynb` → `labels/<site>.geojson`, each with `class`, `image_id` (S2 `system:index`) and `image_date`, so P6 samples each point on the exact scene it was read from; target ≥ 50 per class per park inside the AOI, `panel` only in built parks (`labels.panel_sites`: Titu, Văcărești, Ișalnița) | Simple, explainable, works with few labels; only 3 parks have panels, so panel can't be required elsewhere | in progress (P5 tooling done, labels pending) |
 | 6 | Stage + dates | Pure Python rules on fractions, confirmed by N clear obs, dates as intervals | Explainable to clients; intervals are honest about revisit gaps | planned |
 | 7 | MWp | Panel area × density factor (MWp/ha) calibrated leave-one-park-out; reported as interval | 10 m pixels include row gaps, so a calibrated factor beats nameplate W/m² | planned |
 | 8 | Evidence | Every stage change cites image date, product, image ID, tile, clear fraction | Core product promise: "dated evidence report" | planned |
@@ -40,7 +40,7 @@ _None yet._ After each `/check-run`, replace this with the latest summary (mean 
 ## 5. Open questions (owner)
 
 - Which CHECK park is in Giurgiu? (team lead)
-- Who draws training labels, and when? (pipeline team)
+- Who draws training labels, and when? Tooling is ready (`p5_draw_labels.ipynb`, progress: `python -m src.labels`); the people and the date are still open. (pipeline team)
 - `CONTRACT.md` sign-off (backend + validation)
 - Which public sources count for developer-reported MWp? (validation)
 
