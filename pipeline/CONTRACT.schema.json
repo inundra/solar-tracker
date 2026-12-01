@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pipeline output per site (see CONTRACT.md)",
+  "type": "object",
+  "required": ["site_id", "atr_id", "role", "generated_at", "provenance", "current_stage", "clearing_date",
+               "modules_date", "mwp", "mwac", "panel_area_ha", "stage_series", "evidence", "timelapse"],
+  "additionalProperties": false,
+  "$defs": {
+    "stage": {"enum": ["neînceput", "în construcție", "construit", "nesigur"]},
+    "date": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+    "interval_date": {"oneOf": [{"type": "null"}, {"type": "object", "required": ["from", "to"], "additionalProperties": false,
+      "properties": {"from": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/date"}]}, "to": {"$ref": "#/$defs/date"}}}]},
+    "interval_num": {"oneOf": [{"type": "null"}, {"type": "object", "required": ["low", "high"], "additionalProperties": false,
+      "properties": {"low": {"type": "number"}, "high": {"type": "number"}}}]}
+  },
+  "properties": {
+    "site_id": {"type": "string"},
+    "atr_id": {"type": ["string", "null"]},
+    "role": {"enum": ["TRACK", "CHECK"]},
+    "generated_at": {"type": "string"},
+    "provenance": {"type": "object", "required": ["git_commit", "params_hash", "collections", "date_range", "held_out"],
+      "properties": {"git_commit": {"type": "string"}, "params_hash": {"type": "string"},
+        "collections": {"type": "array", "items": {"type": "string"}},
+        "date_range": {"type": "array", "items": {"$ref": "#/$defs/date"}, "minItems": 2, "maxItems": 2},
+        "held_out": {"type": "boolean"}}},
+    "current_stage": {"$ref": "#/$defs/stage"},
+    "clearing_date": {"$ref": "#/$defs/interval_date"},
+    "modules_date": {"$ref": "#/$defs/interval_date"},
+    "mwp": {"$ref": "#/$defs/interval_num"},
+    "mwac": {"$ref": "#/$defs/interval_num"},
+    "panel_area_ha": {"type": ["number", "null"]},
+    "stage_series": {"type": "array", "items": {"type": "object", "required": ["date", "stage", "evidence_ids"],
+      "additionalProperties": false, "properties": {"date": {"$ref": "#/$defs/date"}, "stage": {"$ref": "#/$defs/stage"},
+        "evidence_ids": {"type": "array", "items": {"type": "string"}, "minItems": 1}}}},
+    "evidence": {"type": "array", "items": {"type": "object",
+      "required": ["id", "claim", "image_date", "product", "image_id", "tile", "clear_frac", "values"],
+      "additionalProperties": false, "properties": {"id": {"type": "string"}, "claim": {"type": "string"},
+        "image_date": {"$ref": "#/$defs/date"}, "product": {"type": "string"}, "image_id": {"type": "string"},
+        "tile": {"type": ["string", "null"]}, "clear_frac": {"type": ["number", "null"]}, "values": {"type": "object"}}}},
+    "timelapse": {"type": ["string", "null"]}
+  }
+}

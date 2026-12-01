@@ -13,7 +13,10 @@ One JSON file per site: `outputs/<site_id>.json`, UTF-8. Backend imports it into
     "params_hash": "sha1 of config/params.yaml",
     "collections": ["COPERNICUS/S2_SR_HARMONIZED", "GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED", "COPERNICUS/S1_GRD"],
     "date_range": ["2022-01-01", "2026-11-20"],
-    "held_out": true
+    "held_out": true,
+    "classifier_trained_on": ["titu", "vacaresti"],
+    "density_mwp_per_ha": [0.82, 1.15],
+    "density_train_parks": ["titu", "vacaresti"]
   },
   "current_stage": "în construcție",
   "clearing_date": {"from": "2025-03-04", "to": "2025-03-19"},
@@ -33,14 +36,19 @@ One JSON file per site: `outputs/<site_id>.json`, UTF-8. Backend imports it into
       "image_id": "20250319T092031_20250319T092611_T34TFQ",
       "tile": "T34TFQ",
       "clear_frac": 0.97,
-      "values": {"veg_frac": 0.08, "bare_frac": 0.81}
+      "values": {"frac_vegetation": 0.08, "frac_bare": 0.81, "frac_panel": 0.0, "frac_other": 0.11, "ndvi": 0.12}
     }
   ],
-  "timelapse": "data/timelapse/tismana_1.gif"
+  "timelapse": null
 }
 ```
 
 Rules:
+- Machine-checkable schema: `CONTRACT.schema.json`; `src/run.py` validates every output against it before writing.
+- `stage_series` has one entry per stage **change** (stage is a step function between entries). Each entry cites every scene on its date plus, for a known stage, the clear S2 observation(s) behind it. A `nesigur` entry means "too few clear S2 obs in the window and no decisive S1 change", not that the cited (often cloudy) scene caused it.
+- `evidence.claim` ∈ `stage`, `clearing`, `modules`. `values` keys are the pipeline's columns: S2 `frac_vegetation`, `frac_bare`, `frac_panel`, `frac_other` (share of clear AOI pixels), `ndvi`, `ndbi`, `bsi`; S1 `vv_lr`, `vh_lr` (dB log-ratio vs baseline), `vv_db`, `vh_db`, `cover_frac`. S1 rows have `tile` and `clear_frac` null. Missing values are left out.
+- `provenance.classifier_trained_on` / `density_train_parks`: the parks each fitted part was trained on (never this park when `held_out` is true). `density_mwp_per_ha`: [low, high] used for `mwp`; null with `mwp` when no density could be fitted.
+- `mwp`, `mwac`, `panel_area_ha`: null when unknown (no classifier fractions, too few recent clear obs, or no calibration park). `timelapse`: null until P10.
 - `stage` ∈ `neînceput`, `în construcție`, `construit`, `nesigur`.
 - Dates are intervals; `null` when the event hasn't happened.
 - Geometry is not duplicated here; backend owns site geometry (`amplasamente`) and joins on `site_id` / `atr_id`.
