@@ -26,7 +26,11 @@
 
 ## Drawing
 
-1. `../.venv/Scripts/jupyter lab`, then open `notebooks/p5_draw_labels.ipynb`.
+1. From `pipeline/`, start JupyterLab and open `notebooks/p5_draw_labels.ipynb` in the browser tab it opens:
+   ```
+   ..\.venv\Scripts\python.exe -m jupyterlab
+   ```
+   Use `python -m jupyterlab`, not `jupyter-lab.exe`: the `.exe` launchers keep the path the venv was created at and silently do nothing if the venv was moved. Leave the terminal open while you work.
 2. **Cell 1:** set `SITE = "titu"` (or `vacaresti`, `isalnita`, `tismana_1`, `tismana_2`, `rovinari`) and run it.
 3. **Cell 2** lists the clearest scene per month, newest first. **Pick a summer scene** (June–August); November scenes are too dark.
 4. **Cell 3:** set `SCENE = scenes.iloc[k]` to the row you picked and run it.
