@@ -13,7 +13,7 @@ from pathlib import Path
 import jsonschema
 import pandas as pd
 
-from src import ee_client, evidence, extract, mwp, params, sites, stage
+from src import ee_client, evidence, extract, mwp, params, sites, stage, timelapse
 from src.log import LOG_DIR, setup_logging
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,7 +30,8 @@ def git_commit() -> str:
         return "unknown"
 
 
-def build_output(site: dict, df, meta: dict, res: dict, area, est: dict | None, commit: str, phash: str) -> dict:
+def build_output(site: dict, df, meta: dict, res: dict, area, est: dict | None, commit: str, phash: str,
+                 timelapse_path: str | None = None) -> dict:
     series, ev = evidence.build(df, res)
     trained_on = meta.get("classifier_trained_on", [])
     held_out = site["id"] not in trained_on and (est is None or site["id"] not in est["train_parks"])
@@ -47,7 +48,7 @@ def build_output(site: dict, df, meta: dict, res: dict, area, est: dict | None, 
         "clearing_date": interval(res["clearing_date"]), "modules_date": interval(res["modules_date"]),
         "mwp": est["mwp"] if est else None, "mwac": est["mwac"] if est else None,
         "panel_area_ha": area, "stage_series": series, "evidence": ev,
-        "timelapse": None,  # P10
+        "timelapse": timelapse_path,
     }
 
 
@@ -97,7 +98,9 @@ def main(argv=None, log_dir: Path = LOG_DIR, out_dir: Path = OUT_DIR) -> None:
     mine = table.loc[table["site_id"] == site["id"], "panel_area_ha"].dropna()
     area = float(mine.iloc[0]) if len(mine) else None
     est = mwp.estimate(site["id"], area, table, p)
-    out = build_output(site, df, meta, res, area, est, git_commit(), params.hash_())
+    gif = timelapse.path(site["id"])  # made by python -m src.timelapse; path relative to pipeline/
+    out = build_output(site, df, meta, res, area, est, git_commit(), params.hash_(),
+                       gif.relative_to(ROOT).as_posix() if gif.exists() else None)
     jsonschema.validate(out, json.loads(SCHEMA.read_text(encoding="utf-8")))
 
     for s in out["stage_series"]:

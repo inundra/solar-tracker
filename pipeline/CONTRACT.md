@@ -48,7 +48,7 @@ Rules:
 - `stage_series` has one entry per stage **change** (stage is a step function between entries). Each entry cites every scene on its date plus, for a known stage, the clear S2 observation(s) behind it. A `nesigur` entry means "too few clear S2 obs in the window and no decisive S1 change", not that the cited (often cloudy) scene caused it.
 - `evidence.claim` ∈ `stage`, `clearing`, `modules`. `values` keys are the pipeline's columns: S2 `frac_vegetation`, `frac_bare`, `frac_panel`, `frac_other` (share of clear AOI pixels), `ndvi`, `ndbi`, `bsi`; S1 `vv_lr`, `vh_lr` (dB log-ratio vs baseline), `vv_db`, `vh_db`, `cover_frac`. S1 rows have `tile` and `clear_frac` null. Missing values are left out.
 - `provenance.classifier_trained_on` / `density_train_parks`: the parks each fitted part was trained on (never this park when `held_out` is true). `density_mwp_per_ha`: [low, high] used for `mwp`; null with `mwp` when no density could be fitted.
-- `mwp`, `mwac`, `panel_area_ha`: null when unknown (no classifier fractions, too few recent clear obs, or no calibration park). `timelapse`: null until P10.
+- `mwp`, `mwac`, `panel_area_ha`: null when unknown (no classifier fractions, too few recent clear obs, or no calibration park). `timelapse`: path of the monthly time-lapse GIF relative to `pipeline/` (`python -m src.timelapse`; local and gitignored, not served to backend yet), null when none was made for this park.
 - `stage` ∈ `neînceput`, `în construcție`, `construit`, `nesigur`.
 - Dates are intervals; `null` when the event hasn't happened.
 - Geometry is not duplicated here; backend owns site geometry (`amplasamente`) and joins on `site_id` / `atr_id`.

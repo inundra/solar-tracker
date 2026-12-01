@@ -60,6 +60,9 @@ def test_output_matches_contract_schema():
     assert out["provenance"]["held_out"] is True and out["mwp"] == {"low": 40.0, "high": 60.0}
     none = run.build_output(site, df, meta, stage.decide(df, P), None, None, "abc1234", "h")
     jsonschema.validate(none, SCHEMA)
-    assert none["mwp"] is None and none["panel_area_ha"] is None
+    assert none["mwp"] is None and none["panel_area_ha"] is None and none["timelapse"] is None
+    gif = run.build_output(site, df, meta, stage.decide(df, P), None, None, "a", "h", "data/timelapse/titu.gif")
+    jsonschema.validate(gif, SCHEMA)
+    assert gif["timelapse"] == "data/timelapse/titu.gif"
     leaked = run.build_output(site, df, {**meta, "classifier_trained_on": ["titu"]}, stage.decide(df, P), 50.0, est, "a", "h")
     assert leaked["provenance"]["held_out"] is False

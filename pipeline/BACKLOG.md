@@ -21,7 +21,7 @@ Status: `todo` / `doing` / `done` / `blocked(<reason>)`. Do items in order unles
 | P7 | done | `stage.py` (pure) | Unit tests on fixture series: clean build, cloudy gap → `nesigur`, never-started, flicker not confirmed (done 2026-12-01: 9 tests; relative veg drop, same-month baseline, stable-plateau `construit`) |
 | P8 | doing | `mwp.py` (pure) + density factor calibration leave-one-park-out | Unit tests; calibration table per held-out park (code + 5 tests + run log done 2026-12-01; table needs `frac_panel`, i.e. P5 labels) |
 | P9 | done | `evidence.py` + `run.py` writes `outputs/<site>.json` per `CONTRACT.md`; JSON-schema check in tests | Tismana 1 output validates; every stage change has ≥ 1 evidence row (done: `CONTRACT.schema.json`, validated before write; Tismana 1 all `nesigur` until labels exist) |
-| P10 | todo | Time-lapse GIF per park (monthly clear composites) | 5 GIFs in `data/timelapse/`, paths in output |
+| P10 | done | Time-lapse GIF per park (monthly clear composites) | 6 GIFs in `data/timelapse/`, paths in output (done: `src/timelapse.py`, 59 monthly frames per park, no date labels yet) |
 | — | | **Intermediate presentation** (date TBC): demo P9 output for one TRACK + one CHECK park | |
 
 ## Week 4 (28 Nov–4 Dec): validation
