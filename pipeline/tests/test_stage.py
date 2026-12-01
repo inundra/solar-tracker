@@ -1,0 +1,112 @@
+import pandas as pd
+
+from src import extract, params, stage
+
+P = {"stage": {"veg_drop": 0.40, "bare_min": 0.25, "panel_min": 0.20, "built_frac": 0.90, "confirm_n": 2,
+               "window_days": 45, "min_obs_window": 2, "plateau_growth": 0.10},
+     "s1": {"decisive_db": 1.5}}
+NOT, BUILDING, BUILT, UNSURE = "neînceput", "în construcție", "construit", "nesigur"
+
+
+def s2(date, veg, bare, panel=0.0, obs=True):
+    return {"sensor": "S2", "date": date, "system_index": f"img_{date}", "tile": "34TFQ", "clear_frac": 1.0 if obs else 0.1,
+            "obs": obs, "frac_vegetation": veg, "frac_bare": bare, "frac_panel": panel,
+            "frac_other": None if veg is None else max(0.0, 1 - veg - bare - panel)}
+
+
+def s1(date, lr):
+    return {"sensor": "S1", "date": date, "system_index": f"s1_{date}", "obs": True, "vv_lr": lr, "vh_lr": 0.0}
+
+
+def frame(rows):
+    return pd.DataFrame(rows).reindex(columns=extract.COLS).assign(date=lambda d: pd.to_datetime(d["date"]))
+
+
+def every(start, end, days=10):
+    return [d.strftime("%Y-%m-%d") for d in pd.date_range(start, end, freq=f"{days}D")]
+
+
+def farm(dates, veg=0.8, bare=0.1):
+    return [s2(d, veg, bare) for d in dates]
+
+
+def stages(res):
+    return res["series"].set_index(res["series"]["date"].dt.strftime("%Y-%m-%d"))["stage"]
+
+
+def test_clean_build():
+    rows = farm(every("2023-01-01", "2023-12-31"))
+    rows += farm(every("2024-01-05", "2024-04-25"))                                 # untouched until late April
+    rows += [s2(d, 0.30, 0.50) for d in every("2024-05-05", "2024-08-30")]          # cleared
+    rows += [s2(d, 0.30, 0.30, 0.30) for d in every("2024-09-05", "2025-06-30")]    # panels, stable
+    res = stage.decide(frame(rows), P)
+    assert (res["clearing_date"]["from"], res["clearing_date"]["to"]) == ("2024-04-24", "2024-05-15")
+    assert (res["modules_date"]["from"], res["modules_date"]["to"]) == ("2024-08-23", "2024-09-15")
+    st = stages(res)
+    assert st["2024-04-24"] == NOT and st["2024-05-15"] == BUILDING and st["2024-09-05"] == BUILDING
+    assert st["2024-09-15"] == BUILT and res["current_stage"] == BUILT
+    order = {NOT: 0, BUILDING: 1, BUILT: 2}
+    known = res["series"]["stage"][res["series"]["stage"] != UNSURE]
+    assert known.map(order).is_monotonic_increasing
+    assert st["2023-01-01"] == UNSURE  # the very first image alone is too thin a window
+
+
+def test_event_cites_confirming_images():
+    rows = farm(every("2023-01-01", "2023-12-31")) + [s2(d, 0.3, 0.5) for d in every("2024-01-05", "2024-03-01")]
+    ev = stage.decide(frame(rows), P)["clearing_date"]
+    assert ev["image_ids"] == ["img_2024-01-05", "img_2024-01-15"]
+
+
+def test_never_started():
+    res = stage.decide(frame(farm(every("2023-01-01", "2025-06-30"))), P)
+    assert res["clearing_date"] is None and res["modules_date"] is None
+    assert set(res["series"]["stage"].iloc[1:]) == {NOT} and res["current_stage"] == NOT
+
+
+def test_single_flicker_is_not_confirmed():
+    rows = farm(every("2023-01-01", "2024-12-31"))
+    rows = [s2(r["date"], 0.3, 0.5) if r["date"] == "2024-06-14" else r for r in rows]
+    res = stage.decide(frame(rows), P)
+    assert res["clearing_date"] is None and res["current_stage"] == NOT
+
+
+def test_seasonal_low_is_not_clearing():
+    """Winter vegetation is low every year: against the same month of earlier years it isn't a drop."""
+    winter = ("12", "01", "02")
+    rows = [s2(d, 0.35 if d[5:7] in winter else 0.8, 0.3 if d[5:7] in winter else 0.1)
+            for d in every("2023-01-01", "2025-03-31")]
+    assert stage.decide(frame(rows), P)["clearing_date"] is None
+
+
+def test_cloudy_gap_is_nesigur_unless_s1_decisive():
+    clear = farm(every("2023-01-01", "2023-12-31")) + farm(every("2024-01-05", "2024-05-31"))
+    gap = [s2(d, None, None, None, obs=False) for d in every("2024-06-05", "2024-08-31", 5)]
+    after = farm(every("2024-09-05", "2024-10-31"))
+    quiet = [s1(d, 0.3) for d in every("2024-06-02", "2024-08-31", 12)]
+    st = stages(stage.decide(frame(clear + gap + after + quiet), P))
+    assert st["2024-05-24"] == NOT and st["2024-08-04"] == UNSURE and st["2024-10-25"] == NOT
+    loud = [s1(d, 2.5) for d in every("2024-06-02", "2024-08-31", 12)]
+    st = stages(stage.decide(frame(clear + gap + after + loud), P))
+    assert st["2024-08-04"] == NOT
+
+
+def test_panels_still_growing_is_not_construit():
+    rows = farm(every("2023-01-01", "2023-12-31"))
+    rows += [s2(d, 0.3, 0.5) for d in every("2024-01-05", "2024-03-31")]
+    rows += [s2(d, 0.3, 0.3, 0.20 + 0.01 * i) for i, d in enumerate(every("2024-04-05", "2024-07-31"))]
+    res = stage.decide(frame(rows), P)
+    assert res["modules_date"] is not None and res["current_stage"] == BUILDING
+    assert BUILT not in set(res["series"]["stage"])
+
+
+def test_no_observations_at_all_is_nesigur():
+    rows = [s2(d, None, None, None, obs=False) for d in every("2024-01-01", "2024-03-01")]
+    res = stage.decide(frame(rows), P)
+    assert res["current_stage"] == UNSURE and res["clearing_date"] is None
+
+
+def test_params_block():
+    p = params.load()["stage"]
+    assert {"veg_drop", "bare_min", "panel_min", "built_frac", "confirm_n", "window_days", "min_obs_window",
+            "plateau_growth"} <= set(p)
+    assert stage.STAGES == (NOT, BUILDING, BUILT, UNSURE)

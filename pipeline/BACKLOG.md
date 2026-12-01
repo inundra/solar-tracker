@@ -18,7 +18,7 @@ Status: `todo` / `doing` / `done` / `blocked(<reason>)`. Do items in order unles
 |---|---|---|---|
 | P5 | doing | `labels/`: panel / bare / vegetation / other points per park (**human-drawn**; agent prepares the notebook to draw them) | ≥ 50 points per class per park (panel only in `labels.panel_sites`, decided 2026-12-01), source image date recorded (tooling done 2026-12-01: `p5_draw_labels.ipynb` + `src/labels.py`; points pending; EE tile display checked on Titu) |
 | P6 | doing | `classify.py`: RF, fixed seed, leave-one-park-out training; class fractions per scene added to the CSV | Per held-out park: confusion matrix printed; fractions in CSV (code done 2026-12-01: `python -m src.classify`, `frac_*` columns, yearly fetch; waits on P5 labels for the real run) |
-| P7 | todo | `stage.py` (pure) | Unit tests on fixture series: clean build, cloudy gap → `nesigur`, never-started, flicker not confirmed |
+| P7 | done | `stage.py` (pure) | Unit tests on fixture series: clean build, cloudy gap → `nesigur`, never-started, flicker not confirmed (done 2026-12-01: 9 tests; relative veg drop, same-month baseline, stable-plateau `construit`) |
 | P8 | todo | `mwp.py` (pure) + density factor calibration leave-one-park-out | Unit tests; calibration table per held-out park |
 | P9 | todo | `evidence.py` + `run.py` writes `outputs/<site>.json` per `CONTRACT.md`; JSON-schema check in tests | Tismana 1 output validates; every stage change has ≥ 1 evidence row |
 | P10 | todo | Time-lapse GIF per park (monthly clear composites) | 5 GIFs in `data/timelapse/`, paths in output |
