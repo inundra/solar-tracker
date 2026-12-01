@@ -16,6 +16,14 @@ Template:
 
 ---
 
+## 2026-12-01 · PR #27 follow-up · Remove hardcoded EE project from label-strips notebook
+- **Done:** deleted `os.environ.setdefault("EE_PROJECT", ...)` from `notebooks/w1_label_strips.ipynb`; the notebook now gets the project only from the `EE_PROJECT` env var via `ee_client.init()`, like the rest of the pipeline.
+- **Why:** hard rule 4 (EE project comes from `EE_PROJECT`); the default named a personal Cloud project and made the notebook silently use it. Flagged in the PR #27 review.
+- **Result:** no run. Offline tests unchanged (26 passed).
+- **Not checked / risks:** notebook not re-run (needs EE). The project ID stays in git history; it identifies the project but grants no access.
+- **Next:** other PR #27 review points (baseline result claim, Titu `panouri_from`) are for the PR author / labellers.
+- **Commit:** pipeline/remove-hardcoded-ee-project
+
 ## 2026-11-30 · W1 issues · Monthly graph per park + leave-one-park-out RF baseline
 - **Done:** week-1 team issues "Grafic cu evoluția în timp" and "Baseline simplu pentru stadiu". `src/monthly.py` (pure): scene CSV → one row per site × month (medians of NDVI/NDBI/BSI over clear S2, VV/VH over S1 obs, obs counts, `_yoy` = minus same month last year) and stage labels from change dates. `src/baseline.py` (pure): leave-one-park-out RF (imputer + 200 trees, seed from params), `nesigur` when a month has too few obs of both sensors. `labels/stage_dates.yaml`: per-park `santier_from` / `panouri_from` / `gata_from` (human-set; only Titu prefilled from Enery press dates). Notebooks `w1_grafic_evolutie.ipynb` (plots + EE filmstrip label helper, one thumb request per year) and `w1_baseline_rf.ipynb` (workshop Part 1 structure). New `baseline:` block in params; scikit-learn + matplotlib added to requirements. Tests: `tests/test_monthly.py` (5).
 - **Why:** issues ask for a stage per month on the test park with a split by parks. Stage strings follow the backend contract and the issue (`teren_gol/santier/panouri/gata/nesigur`), not the older CONTRACT.md strings: contract alignment still open. YoY differences because whole-AOI means are dominated by farmland seasonality.
