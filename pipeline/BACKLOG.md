@@ -28,7 +28,7 @@ Status: `todo` / `doing` / `done` / `blocked(<reason>)`. Do items in order unles
 
 | ID | Status | Task | Done when |
 |---|---|---|---|
-| P11 | todo | `/check-run` on all 6 parks; hand results to validation team (they own `validare/rezultate/`) | Metric table: stage accuracy, date error (days), MWp error % vs ±8%, panel IoU |
+| P11 | doing | `/check-run` on all 6 parks; hand results to validation team (they own `validare/rezultate/`) | Metric table: stage accuracy, date error (days), MWp error % vs ±8%, panel IoU (2026-12-01: checker `python -m checks.check_run [--run]` built and run as a baseline; real metrics wait on labels (P5) and the validation team's `parcuri.csv` / `stadii_lunare.csv`) |
 | P12 | todo | Fix the worst failure mode found in P11 (one change, re-run, decision note if params change) | Before/after table |
 | P13 | todo | If MWp misses ±8%: switch reporting to interval only (README plan B), draft note for `docs/decizii/` | Decision note PR opened |
 

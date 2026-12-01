@@ -46,6 +46,10 @@ timelapse:                  # P10 GIFs, display only: never changes reported res
   vis_max: 3000             # true-colour stretch, reflectance x 1e4 (same as the s2 spot-check thumbs)
   buffer_m: 300             # frame margin around the AOI
 
+check:                      # P11 check-run flags (scoring only, never fitted on)
+  max_date_err_days: 30     # flag clearing / modules dates further off than this
+                            # MWp flag uses mwp.target_rel_error (±8%)
+
 baseline:                   # week-1 monthly stage baseline (notebooks/w1_*), not the final stage.py logic
   stages: [teren_gol, santier, panouri, gata]   # same strings as the backend contract
   uncertain: nesigur

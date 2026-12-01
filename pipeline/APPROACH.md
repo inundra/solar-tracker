@@ -1,6 +1,6 @@
 # Pipeline approach (living document)
 
-**Last updated:** 2026-12-01 · **by:** P10 time-lapse · **backlog at:** P5 + P6 wait on human labels; P7, P9, P10 done; P8 code done, calibration waits on labels
+**Last updated:** 2026-12-01 · **by:** P11 checker · **backlog at:** P5 + P6 wait on human labels; P7, P9, P10 done; P11 checker built, metrics wait on labels + GT; P8 code done, calibration waits on labels
 
 > This file describes the approach **as it is right now**. Rewrite sections when the approach changes. Don't append history here; history goes in `LOG.md`.
 > Update it at the end of every task that changes *what* the pipeline does or *why*. Keep it readable in 5 minutes by a teammate who missed a week.
@@ -27,7 +27,9 @@ Status values: `planned` / `in progress` / `working` / `replaced` (say by what; 
 
 ## 3. Current results
 
-_None yet._ After each `/check-run`, replace this with the latest summary (mean stage accuracy, date error, MWp rel. error vs ±8%, # `nesigur`) and the date / commit it came from.
+**2026-12-01 baseline (before labels and ground truth), `python -m checks.check_run --run`:** all 6 parks end `nesigur` (no class fractions: 0 labels, so `stage.observations` is empty); no MWp; no ground truth delivered yet (`validare/` has only the format examples) and no `parc_id` links, so stage accuracy, date errors and MWp error are all "–". Panel IoU is n/a by design (no panel polygon output). Not a model result: the next check-run after labels + GT is the first real one.
+
+After each `/check-run`, replace this with the latest summary (mean stage accuracy, date error, MWp rel. error vs ±8%, # `nesigur`) and the date / commit it came from.
 
 ## 4. Known limitations and risks
 
