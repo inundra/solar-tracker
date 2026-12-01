@@ -32,7 +32,7 @@ Study areas (`config/sites.yaml`):
 5. **Stay in `pipeline/`.** Changes to `backend/`, `validare/`, `business/`, root files go through a PR reviewed by that team: propose them, don't make them.
 6. **Notebooks**: clear outputs before commit (`nbstripout <file>`). Reusable code goes to `src/`, not notebooks.
 7. **Every threshold lives in `config/params.yaml`.** No magic numbers in code. Changing a value that changes reported results → draft a short note for `../docs/decizii/YYYY-MM-DD_<topic>.md` (outside `pipeline/`: ask first).
-8. **Git**: branch `pipeline/<short-desc>`, small commits. Ask before `git push` and before opening a PR. Never commit to `main`.
+8. **Git**: work on a branch `pipeline/<short-desc>`, small commits. Ask before `git push`. When the human says so, fast-forward the branch into `main` and push it, no PR needed (pipeline owner, decided 2026-12-01); otherwise open a PR. Never rewrite pushed history.
 9. **Windows**: always `open(..., encoding="utf-8")`; the stage strings and park names have diacritics.
 
 When unsure, say "uncertain" rather than guess. That is literally a product value (`nesigur`).
