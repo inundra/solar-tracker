@@ -33,3 +33,11 @@ mwp:
 classifier:
   trees: 200
   classes: [panel, bare, vegetation, other]
+
+baseline:                   # week-1 monthly stage baseline (notebooks/w1_*), not the final stage.py logic
+  stages: [teren_gol, santier, panouri, gata]   # same strings as the backend contract
+  uncertain: nesigur
+  min_s2_obs_month: 1       # a month with fewer clear S2 obs AND fewer S1 obs than min_s1_obs_month → nesigur
+  min_s1_obs_month: 1
+  features: [ndvi, ndbi, bsi, vv_db, vh_db]     # monthly medians; each also gets a year-over-year difference
+  trees: 200
