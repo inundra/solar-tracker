@@ -120,7 +120,12 @@ def main(argv: list[str]) -> int:
     if args.fara_judete:
         print("sărit (--fara-judete): harta folosește reședințele de județ")
     else:
-        ruleaza("importa_judete.py", descarca(JUDETE_URL, JUDETE_FISIER, JUDETE_SHA256))
+        try:
+            cale = descarca(JUDETE_URL, JUDETE_FISIER, JUDETE_SHA256)
+        except OSError as e:
+            print(f"AVERTISMENT nu pot descărca conturul județelor ({e}); harta folosește reședințele de județ")
+        else:
+            ruleaza("importa_judete.py", cale)
 
     pas("4. ATR-urile (lista Guvernului)")
     ruleaza("importa_atr.py", ATR_CSV)
