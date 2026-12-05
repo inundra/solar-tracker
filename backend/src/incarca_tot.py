@@ -1,0 +1,161 @@
+"""Refă baza MWitness de la zero, cu toate datele reale din repo (issue #38).
+
+Folosire:
+    python backend/src/incarca_tot.py               # șterge tot din baza din DATABASE_URL și reîncarcă
+    python backend/src/incarca_tot.py --fara-reset  # doar completează / actualizează (importurile sunt idempotente)
+    bash backend/incarca_tot.sh                     # același lucru, din shell
+
+Pașii, în ordine:
+ 1. golește schema public (doar fără --fara-reset; cere --da dacă baza nu e pe localhost);
+ 2. migrările din sql/migrari/;
+ 3. conturul județelor (geoBoundaries ROU ADM1, CC BY 4.0), descărcat o dată în date_brute/cache/;
+ 4. ATR-urile din date_brute/atr_guvern_2026.csv (lista Guvernului);
+ 5. setul de adevăr: validare/parcuri.csv și validare/stadii_lunare.csv;
+ 6. ieșirile pipeline-ului: pipeline/outputs/*.json (#40), dacă există;
+ 7. parcurile deja construite din TZ-SAM și OSM, din date_brute/cache/ (#39), dacă au fost descărcate;
+ 8. candidații ATR pentru fiecare detecție (leaga_atr.py propune);
+ 9. totalurile, ca în /api/sanatate și /api/judete.
+
+Pașii 6 și 7 sunt săriți (cu un mesaj) când fișierele lor lipsesc, ca scriptul să meargă și înainte de predare.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import os
+import subprocess
+import sys
+import urllib.request
+from pathlib import Path
+from urllib.parse import urlparse
+
+from db import BACKEND, REPO, citeste_env, conecteaza
+
+SRC = BACKEND / "src"
+CACHE = BACKEND / "date_brute" / "cache"
+
+JUDETE_URL = ("https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/main/releaseData/"
+              "gbOpen/ROU/ADM1/geoBoundaries-ROU-ADM1_simplified.geojson")
+JUDETE_SHA256 = "575dd44adcf34264baf4cf9fe5e4d5ed79dabcd1ccc11e592cb4c4a5895d6968"
+JUDETE_FISIER = CACHE / "geoBoundaries-ROU-ADM1_simplified.geojson"
+
+ATR_CSV = BACKEND / "date_brute" / "atr_guvern_2026.csv"
+PIPELINE_OUTPUTS = REPO / "pipeline" / "outputs"
+SURSE_CONSTRUITE = [("tz-sam", CACHE / "tz_sam_romania.geojson"), ("osm", CACHE / "osm_solar_romania.geojson")]
+
+
+def pas(titlu: str) -> None:
+    print(f"\n== {titlu}", flush=True)
+
+
+def ruleaza(script: str, *argumente: str | Path) -> None:
+    cmd = [sys.executable, str(SRC / script), *map(str, argumente)]
+    r = subprocess.run(cmd, cwd=REPO)
+    if r.returncode != 0:
+        raise SystemExit(f"EȘUAT: {' '.join(cmd[1:])} (cod {r.returncode})")
+
+
+def descarca(url: str, cale: Path, sha256: str | None = None) -> Path:
+    if not cale.exists():
+        cale.parent.mkdir(parents=True, exist_ok=True)
+        print(f"descarc {url}")
+        tmp = cale.with_suffix(cale.suffix + ".part")
+        with urllib.request.urlopen(url, timeout=120) as r, open(tmp, "wb") as f:
+            f.write(r.read())
+        tmp.replace(cale)
+    if sha256:
+        h = hashlib.sha256(cale.read_bytes()).hexdigest()
+        if h != sha256:
+            raise SystemExit(f"{cale.name}: sha256 {h} diferă de cel așteptat ({sha256}); ștergeți fișierul și reluați.")
+    return cale
+
+
+def goleste(conn) -> None:
+    with conn.transaction():
+        conn.execute("DROP SCHEMA IF EXISTS public CASCADE")
+        conn.execute("CREATE SCHEMA public")
+
+
+def totaluri(conn) -> dict:
+    r = conn.execute(
+        "SELECT (SELECT count(*) FROM atr), (SELECT coalesce(sum(mw), 0) FROM atr),"
+        " (SELECT count(*) FROM companii), (SELECT count(*) FROM parcuri), (SELECT count(*) FROM stadii_adevar),"
+        " (SELECT count(*) FROM detectii), (SELECT count(*) FROM detectii WHERE duplicat_al IS NULL),"
+        " (SELECT count(*) FROM stadii_pipeline), (SELECT count(*) FROM legaturi_atr WHERE stare = 'propusa'),"
+        " (SELECT count(*) FROM judete WHERE contur IS NOT NULL),"
+        " (SELECT coalesce(sum(mwp_construit), 0) FROM v_judete),"
+        " (SELECT coalesce(sum(mwp_in_constructie), 0) FROM v_judete)").fetchone()
+    chei = ["atr", "mw_aprobat", "companii", "parcuri", "stadii_adevar", "detectii", "detectii_unice",
+            "stadii_pipeline", "legaturi_propuse", "judete_cu_contur", "mwp_construit", "mwp_in_constructie"]
+    return dict(zip(chei, r))
+
+
+def main(argv: list[str]) -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--fara-reset", action="store_true", help="nu golește baza; doar aplică ce lipsește")
+    p.add_argument("--da", action="store_true", help="confirmă golirea unei baze care nu e pe localhost")
+    p.add_argument("--fara-judete", action="store_true", help="sare peste conturul județelor (fără internet)")
+    args = p.parse_args(argv)
+
+    citeste_env()
+    dsn = os.environ.get("DATABASE_URL")
+    if not dsn:
+        raise SystemExit("Lipsește DATABASE_URL (setați-o în mediu sau în backend/.env).")
+    os.environ["DATABASE_URL"] = dsn
+    gazda = urlparse(dsn).hostname or "localhost"
+
+    with conecteaza(dsn) as conn:
+        if not args.fara_reset:
+            if gazda not in ("localhost", "127.0.0.1", "db", "::1") and not args.da:
+                raise SystemExit(f"Baza e pe {gazda}, nu local. Rulați cu --da ca s-o goliți și s-o reîncărcați.")
+            pas(f"1. golesc baza de pe {gazda}")
+            goleste(conn)
+
+    pas("2. migrări")
+    ruleaza("migreaza.py")
+
+    pas("3. conturul județelor (geoBoundaries ROU ADM1, CC BY 4.0)")
+    if args.fara_judete:
+        print("sărit (--fara-judete): harta folosește reședințele de județ")
+    else:
+        ruleaza("importa_judete.py", descarca(JUDETE_URL, JUDETE_FISIER, JUDETE_SHA256))
+
+    pas("4. ATR-urile (lista Guvernului)")
+    ruleaza("importa_atr.py", ATR_CSV)
+
+    pas("5. setul de adevăr (validare/)")
+    ruleaza("importa_csv.py")
+
+    pas("6. ieșirile pipeline-ului (pipeline/outputs/*.json)")
+    iesiri = sorted(PIPELINE_OUTPUTS.glob("*.json")) if PIPELINE_OUTPUTS.exists() else []
+    if not iesiri:
+        print(f"sărit: nu există {PIPELINE_OUTPUTS.relative_to(REPO)}/*.json (rulați pipeline-ul sau copiați ieșirile)")
+    elif not (SRC / "importa_iesiri_pipeline.py").exists():
+        print("sărit: lipsește importa_iesiri_pipeline.py (#40)")
+    else:
+        ruleaza("importa_iesiri_pipeline.py", *iesiri)
+
+    pas("7. parcuri deja construite (TZ-SAM, OSM)")
+    for sursa, cale in SURSE_CONSTRUITE:
+        if cale.exists():
+            ruleaza("importa_detectii.py", cale, "--sursa", sursa)
+        else:
+            print(f"sărit {sursa}: lipsește {cale.relative_to(REPO)} (vedeți backend/README.md, #39)")
+
+    pas("8. candidați ATR pentru detecții")
+    ruleaza("leaga_atr.py", "propune")
+
+    pas("9. totaluri")
+    with conecteaza(dsn) as conn:
+        t = totaluri(conn)
+    print(f"ATR-uri: {t['atr']} ({t['mw_aprobat']:,.0f} MW aprobați, {t['companii']} companii)")
+    print(f"Parcuri în setul de adevăr: {t['parcuri']} ({t['stadii_adevar']} stadii lunare)")
+    print(f"Detecții: {t['detectii']} ({t['detectii_unice']} fără duplicate), stadii pipeline: {t['stadii_pipeline']}")
+    print(f"MWp construiți: {t['mwp_construit']:,.0f}, în construcție: {t['mwp_in_constructie']:,.0f}")
+    print(f"Județe cu contur: {t['judete_cu_contur']}/42, legături ATR propuse: {t['legaturi_propuse']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
