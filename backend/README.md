@@ -155,7 +155,15 @@ Scorul se bazează pe județ, MW (MWp detectați comparați cu MW din ATR), loca
 | `GET /api/parcuri/{parc_id}` și `/raport` | stadiile lunare (adevăr și pipeline) și raportul |
 | `GET /api/atr?q=&cui=&judet=&stare_teren=` | căutare ATR după titular, număr, CUI sau județ |
 | `GET /api/companii/{cui}` | o companie și toate ATR-urile ei |
+| `GET /api/cauta?q=` | caută un proiect după nume, deținător, CUI sau județ: parcuri, detecții, companii |
+| `GET /api/timelapse/{id}.gif` | GIF-ul time-lapse Sentinel-2 (`<detectie_id>.gif` sau `<parc_id>.gif`) din folderul `MWITNESS_TIMELAPSE_DIR` |
 | `GET /api/sanatate` | câte înregistrări are fiecare tabel |
+
+## Pagina proiectului pe hartă
+
+Click pe un parc sau o detecție (sau un rezultat din căutare) deschide pagina proiectului în panoul din stânga: etapa lună de lună (adevăr față de pipeline, cu câte luni se potrivesc), time-lapse-ul, ATR-ul legat cu deținătorul și CUI-ul, jurnalul dovezilor și butonul pentru raportul datat. Adresa se poate trimite direct: `http://localhost:8000/#parc/BZ-002`, `#detectie/tismana_1`, `#companie/1590082`.
+
+GIF-urile nu intră în repo. Pipeline-ul le face cu `python -m src.timelapse` (în `pipeline/`); copiați-le într-un folder, redenumite `<site_id>.gif` sau `<parc_id>.gif`, și porniți API-ul cu `MWITNESS_TIMELAPSE_DIR=<folder>` (sau puneți variabila în `backend/.env`).
 
 ## Teste
 
