@@ -6,3 +6,6 @@ pdfplumber>=0.11
 # doar pentru teste (TestClient din FastAPI; reportlab face PDF-ul de probă):
 httpx>=0.27
 reportlab>=4
+# importa_iesiri_pipeline.py (#40): AOI-urile din pipeline/config/sites.yaml și validarea după CONTRACT.schema.json
+pyyaml>=6
+jsonschema>=4

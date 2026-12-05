@@ -89,6 +89,14 @@ def importa(conn, cale: Path) -> tuple[list[str], int, int]:
     valori = pregateste(comun.citeste_csv(cale), parcuri, erori)
     if erori:
         return erori, 0, 0
+    inserate, actualizate = scrie(conn, valori)
+    with conn.transaction():
+        comun.noteaza_import(conn, str(cale), comun.sha256(cale), len(valori), inserate, actualizate, 0)
+    return erori, inserate, actualizate
+
+
+def scrie(conn, valori: list[dict]) -> tuple[int, int]:
+    """Scrie rândurile deja validate de pregateste(); întoarce (inserate, actualizate)."""
     inserate = actualizate = 0
     with conn.transaction():
         for v in valori:
@@ -97,8 +105,7 @@ def importa(conn, cale: Path) -> tuple[list[str], int, int]:
                 inserate += 1
             else:
                 actualizate += 1
-        comun.noteaza_import(conn, str(cale), comun.sha256(cale), len(valori), inserate, actualizate, 0)
-    return erori, inserate, actualizate
+    return inserate, actualizate
 
 
 def main(argv: list[str]) -> int:
