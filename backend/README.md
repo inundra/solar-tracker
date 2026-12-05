@@ -16,6 +16,7 @@ Lucrăm pe planul **detect-first** ([decizia](../docs/decizii/2026-11-26_detect-
   - `importa_atr.py`: ATR-urile și companiile (CUI).
   - `importa_judete.py`: conturul județelor (opțional).
   - `importa_detectii.py`: detecțiile de la pipeline (sau TZ-SAM / OSM) și jurnalul lor de dovezi.
+  - `importa_iesiri_pipeline.py`: ieșirile pipeline-ului direct din `pipeline/outputs/<site_id>.json` (contractul din `pipeline/CONTRACT.md`): detecția, jurnalul de dovezi și stadiile lunare (#40).
   - `importa_stadii_pipeline.py`: stadiul prezis lună de lună pentru parcurile din setul de adevăr (pentru validare).
   - `leaga_atr.py`: propune ATR-uri candidate pentru fiecare detecție; un om le confirmă sau le respinge.
   - `api.py` + `raport.py`: API-ul (FastAPI), harta și rapoartele de dovezi (#16).
@@ -104,6 +105,26 @@ Lista are celule scrise în multe feluri, așa că `importa_atr.py` repară ce s
 | MW ilizibil („3S2R1L7).16”), județ necunoscut | linia e sărită și scrisă în `atr_guvern_2026_respinse.csv`, cu motivul |
 
 Corecturile se văd cu `--detalii`. Cu `--strict`, orice linie cu probleme oprește tot importul. Verificați câteva linii din CSV cu PDF-ul; PDF-ul nu intră în repo, CSV-ul da, în `date_brute/`.
+
+## Ieșirile pipeline-ului
+
+```bash
+python backend/src/importa_iesiri_pipeline.py pipeline/outputs/*.json --verifica   # simulare
+python backend/src/importa_iesiri_pipeline.py pipeline/outputs/*.json
+```
+
+Backend-ul citește direct JSON-ul din `pipeline/CONTRACT.md` (validat cu `CONTRACT.schema.json`), deci pipeline-ul nu scrie un al doilea format:
+
+| În JSON | În bază |
+|---|---|
+| `site_id` | `detectii.detectie_id`, sursa `pipeline`; geometria = AOI-ul din `pipeline/config/sites.yaml` |
+| `current_stage`, `stage_series` | `neînceput` → `teren_gol`, `în construcție` → `santier` (sau `panouri` de la `modules_date.to`), `construit` → `gata`, `nesigur` → `nesigur` |
+| `clearing_date.to`, `modules_date.to` | `data_defrisare`, `data_module` (prima imagine care arată evenimentul) |
+| `mwp.low` / `mwp.high` | `mwp_min` / `mwp_max`; `mwp_estimat` = mijlocul |
+| `evidence[]` | `jurnal_detectii`: data imaginii, produs (S2 / S1), `image_id`, tile, `clear_frac`; claim și valorile în `note` |
+| `stage_series` lună de lună | `stadii_pipeline`, cu `parc_id` din `pipeline/checks/parc_ids.yaml`; luna ia etapa de la sfârșitul ei → `v_comparatie_stadii` |
+
+`pipeline/outputs/` nu e în git: copiați acolo ieșirile rulării finale, iar `incarca_tot.py` le importă singur. Un exemplu valid (inventat) e în `backend/teste/date/iesire_tismana_1_proba.json`.
 
 ## Legarea detecțiilor de ATR-uri
 

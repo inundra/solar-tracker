@@ -208,9 +208,14 @@ WHERE x.detectie_id = perechi.detectie_id AND x.duplicat_al IS DISTINCT FROM per
 
 
 def importa(conn, cale: Path, sursa: str | None = None, verifica: bool = False) -> Rezultat:
-    rez = Rezultat(str(cale), comun.sha256(cale))
     obj = json.loads(cale.read_text(encoding="utf-8"))
     features = obj.get("features", []) if obj.get("type") == "FeatureCollection" else [obj]
+    return importa_features(conn, features, Rezultat(str(cale), comun.sha256(cale)), sursa, verifica)
+
+
+def importa_features(conn, features: list[dict], rez: Rezultat, sursa: str | None = None,
+                     verifica: bool = False) -> Rezultat:
+    """Importă o listă de Feature-uri deja citite (folosit și de importa_iesiri_pipeline.py)."""
     valori = pregateste(features, sursa, rez)
     if rez.erori:
         return rez
