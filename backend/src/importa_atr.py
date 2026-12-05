@@ -182,7 +182,7 @@ def scrie_respinse(rez: Rezultat, cale: Path) -> Path | None:
         return None
     iesire = cale.with_name(f"{cale.stem}_respinse.csv")
     with iesire.open("w", encoding="utf-8", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=["linia", "motiv", *COLOANE], extrasaction="ignore")
+        w = csv.DictWriter(f, fieldnames=["linia", "motiv", *COLOANE], extrasaction="ignore", lineterminator="\n")
         w.writeheader()
         w.writerows(rez.respinse)
     return iesire
