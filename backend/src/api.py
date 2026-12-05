@@ -11,17 +11,42 @@ Toate răspunsurile sunt doar citire. Geometriile sunt GeoJSON în WGS84.
 from __future__ import annotations
 
 import os
+import re
 from datetime import date
+from pathlib import Path
 
 import psycopg
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, PlainTextResponse
 from psycopg.rows import dict_row
 
+import comun
 import raport
 from db import BACKEND, citeste_env
 
 HARTA = BACKEND / "web" / "harta.html"
+ID_SIGUR = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
+
+
+def folder_timelapse() -> Path | None:
+    """Folderul cu GIF-urile time-lapse (<detectie_id>.gif sau <parc_id>.gif), din MWITNESS_TIMELAPSE_DIR.
+    GIF-urile nu intră în repo; pipeline-ul le face cu `python -m src.timelapse`."""
+    citeste_env()
+    v = os.environ.get("MWITNESS_TIMELAPSE_DIR")
+    return Path(v) if v and Path(v).is_dir() else None
+
+
+def gif_timelapse(*iduri: str | None) -> Path | None:
+    folder = folder_timelapse()
+    if not folder:
+        return None
+    for i in iduri:
+        if i and ID_SIGUR.match(i):
+            for nume in (i, i.lower()):
+                cale = folder / f"{nume}.gif"
+                if cale.is_file():
+                    return cale
+    return None
 
 
 def _feature_collection(randuri: list[dict], camp_geometrie: str = "geometrie") -> dict:
@@ -95,8 +120,26 @@ def creeaza_app(dsn: str | None = None) -> FastAPI:
             " FROM stadii_pipeline s LEFT JOIN observatii o ON o.id = s.observatie_id"
             " WHERE s.parc_id = %s ORDER BY s.luna, s.versiune_model", (parc_id,))
         p["detectii"] = interogare(
-            "SELECT detectie_id, sursa, stadiu_curent, mwp, atr_id, atr_titular FROM v_detectii WHERE parc_id = %s",
-            (parc_id,))
+            "SELECT detectie_id, sursa, stadiu_curent, stadiu_produs, mwp, mwp_min, mwp_max, data_defrisare,"
+            " data_module, atr_id, atr_numar, atr_titular, atr_cui, atr_mw, duplicat_al"
+            " FROM v_detectii WHERE parc_id = %s ORDER BY (sursa = 'pipeline') DESC, detectie_id", (parc_id,))
+        ids = [d["detectie_id"] for d in p["detectii"]]
+        p["jurnal"] = interogare(
+            "SELECT detectie_id, data_imagine, stadiu, sursa_imagine, id_imagine, tile, cer_senin, note"
+            " FROM jurnal_detectii WHERE detectie_id = ANY(%s) ORDER BY data_imagine, sursa_imagine", (ids,))
+        # ATR-ul: cel confirmat pe o detecție a parcului, altfel cel trecut în setul de adevăr (număr + CUI)
+        p["atr"] = next(({"id": d["atr_id"], "numar": d["atr_numar"], "titular": d["atr_titular"], "cui": d["atr_cui"],
+                          "mw": d["atr_mw"], "sursa_legaturii": "confirmată"} for d in p["detectii"] if d["atr_id"]), None)
+        if p["atr"] is None and p.get("atr_numar"):
+            gasite = interogare(
+                "SELECT id, numar, titular, cui, mw, etapa, data_pif FROM atr WHERE numar = %s"
+                " ORDER BY (cui IS NOT DISTINCT FROM %s) DESC, (judet = %s) DESC LIMIT 1",
+                (p["atr_numar"], p.get("cui"), p["judet"]))
+            p["atr"] = (gasite[0] | {"sursa_legaturii": "setul de adevăr"}) if gasite else \
+                {"numar": p["atr_numar"], "titular": p.get("detinator"), "cui": p.get("cui"), "mw": p.get("atr_mw"),
+                 "sursa_legaturii": "setul de adevăr (nu e în lista Guvernului)"}
+        gif = gif_timelapse(parc_id, *ids)
+        p["timelapse_url"] = f"/api/timelapse/{gif.stem}.gif" if gif else None
         return p
 
     @app.get("/api/detectii", summary="Detecțiile (parcuri și șantiere găsite pe imagini), ca GeoJSON")
@@ -124,7 +167,41 @@ def creeaza_app(dsn: str | None = None) -> FastAPI:
             "SELECT l.atr_id, l.stare, l.scor, l.motive, l.decis_de, l.decis_la, l.note, a.numar, a.titular, a.cui,"
             " a.mw, a.etapa, a.data_pif FROM legaturi_atr l JOIN atr a ON a.id = l.atr_id"
             " WHERE l.detectie_id = %s ORDER BY (l.stare = 'confirmata') DESC, l.scor DESC", (detectie_id,))
+        gif = gif_timelapse(detectie_id, d.get("parc_id"))
+        d["timelapse_url"] = f"/api/timelapse/{gif.stem}.gif" if gif else None
         return d
+
+    @app.get("/api/timelapse/{nume}.gif", summary="GIF-ul time-lapse Sentinel-2 (din MWITNESS_TIMELAPSE_DIR)")
+    def timelapse(nume: str):
+        gif = gif_timelapse(nume)
+        if not gif:
+            raise HTTPException(404, f"Nu există time-lapse pentru {nume} (setați MWITNESS_TIMELAPSE_DIR)")
+        return FileResponse(gif, media_type="image/gif")
+
+    @app.get("/api/cauta", summary="Caută un proiect după nume, deținător, CUI sau județ")
+    def cauta(q: str = Query(..., min_length=1), limit: int = Query(20, ge=1, le=100)):
+        text = q.strip()
+        cui = text.upper().removeprefix("RO").strip()
+        cui = cui if cui.isdigit() else None
+        judet = None if cui else comun.cod_judet(text)
+        params = {"q": text, "cui": cui, "j": judet, "limit": limit}
+        parcuri = interogare(
+            "SELECT 'parc' AS tip, parc_id AS id, nume AS titlu, judet, detinator, cui, stadiu_produs, lat, lon"
+            " FROM v_parcuri WHERE nume ILIKE '%%' || %(q)s || '%%' OR detinator ILIKE '%%' || %(q)s || '%%'"
+            " OR parc_id ILIKE %(q)s OR cui = %(cui)s OR judet = %(j)s OR uat ILIKE '%%' || %(q)s || '%%'"
+            " ORDER BY (cui = %(cui)s) IS TRUE DESC, parc_id LIMIT %(limit)s", params)
+        detectii = interogare(
+            "SELECT 'detectie' AS tip, detectie_id AS id, coalesce(atr_titular, uat, detectie_id) AS titlu, judet,"
+            " atr_titular AS detinator, atr_cui AS cui, stadiu_produs, lat, lon FROM v_detectii"
+            " WHERE duplicat_al IS NULL AND (detectie_id ILIKE '%%' || %(q)s || '%%' OR atr_titular ILIKE '%%' || %(q)s || '%%'"
+            " OR uat ILIKE '%%' || %(q)s || '%%' OR atr_cui = %(cui)s OR (judet = %(j)s AND sursa = 'pipeline'))"
+            " ORDER BY (atr_cui = %(cui)s) IS TRUE DESC, detectie_id LIMIT %(limit)s", params)
+        companii = interogare(
+            "SELECT 'companie' AS tip, c.cui AS id, c.nume AS titlu, count(a.id) AS nr_atr, sum(a.mw) AS mw"
+            " FROM companii c JOIN atr a ON a.cui = c.cui"
+            " WHERE c.cui = %(cui)s OR c.nume ILIKE '%%' || %(q)s || '%%'"
+            " GROUP BY c.cui, c.nume ORDER BY sum(a.mw) DESC LIMIT %(limit)s", params)
+        return {"parcuri": parcuri, "detectii": detectii, "companii": companii}
 
     @app.get("/api/atr", summary="Caută ATR-uri după titular, CUI sau județ, cu ce s-a găsit pe teren")
     def atr(q: str | None = Query(None, description="text din numele titularului sau numărul ATR"),

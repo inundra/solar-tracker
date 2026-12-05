@@ -31,6 +31,19 @@
   .leaflet-popup-content { font-size: 13px; }
   .leaflet-popup-content table { font-size: 12px; }
   .eroare { color: #b91c1c; }
+  #proiect { display: none; }
+  body.cu-proiect #proiect { display: block; }
+  body.cu-proiect #general { display: none; }
+  .inapoi { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font: inherit; }
+  .buton { display: inline-block; margin-top: 10px; padding: 7px 12px; border-radius: 6px; background: var(--accent); color: #fff; text-decoration: none; }
+  .meta { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 13px; margin-top: 8px; }
+  .meta dt { color: var(--slab); } .meta dd { margin: 0; }
+  .luni { display: grid; grid-template-columns: 62px 1fr; gap: 3px 6px; align-items: center; font-size: 11px; margin-top: 6px; }
+  .banda { display: flex; gap: 1px; }
+  .banda i { flex: 1; height: 16px; min-width: 3px; border-radius: 1px; }
+  .axa { display: flex; justify-content: space-between; color: var(--slab); font-size: 11px; grid-column: 2; }
+  img.timelapse { width: 100%; border-radius: 6px; border: 1px solid var(--linie); margin-top: 6px; }
+  .rezultat { cursor: pointer; } .rezultat:hover td { background: #f3f3f0; }
   @media (max-width: 760px) { .pagina { grid-template-columns: 1fr; grid-template-rows: 55vh auto; height: auto; }
     #harta { height: 55vh; order: -1; } aside { border-right: 0; } }
 </style>
@@ -38,6 +51,8 @@
 <body>
 <div class="pagina">
   <aside>
+    <section id="proiect"></section>
+    <div id="general">
     <h1>MWitness</h1>
     <p class="sub">Ce s-a aprobat (ATR) față de ce se vede construit din satelit, pe județe.</p>
     <div class="cifre">
@@ -59,12 +74,14 @@
       <span><i style="background:#a855f7"></i>nesigur</span>
     </div>
 
-    <h2>Caută ATR</h2>
-    <input type="search" id="cauta" placeholder="titular, nr. ATR, CUI sau cod județ (ex. DJ)">
+    <h2>Caută proiect sau ATR</h2>
+    <input type="search" id="cauta" placeholder="deținător, CUI, nume de parc sau județ (ex. DJ)">
+    <div id="proiecte-gasite"></div>
     <div id="rezultate"></div>
 
     <h2>Județe</h2>
     <table id="tabel-judete"><thead><tr><th>Județ</th><th class="n">Aprobat MW</th><th class="n">Construit MWp</th><th class="n">Șantier MWp</th></tr></thead><tbody></tbody></table>
+    </div>
   </aside>
   <div id="harta"></div>
 </div>
@@ -145,7 +162,8 @@ async function incarcaDetectii() {
         ${fmt(p.suprafata_ha, 1)} ha · ${fmt(p.mwp, 1)} MWp (${fmt(p.mwp_min, 1)}–${fmt(p.mwp_max, 1)})<br>
         defrișare ${esc(p.data_defrisare)} · panouri ${esc(p.data_module)}<br>
         ATR: ${p.atr_id ? esc(p.atr_titular) + " (" + fmt(p.atr_mw, 1) + " MW)" : "nelegat"}<br>
-        <a href="/api/detectii/${encodeURIComponent(p.detectie_id)}/raport" target="_blank">raport de dovezi</a>`);
+        <a href="#detectie/${encodeURIComponent(p.detectie_id)}">pagina proiectului</a>`);
+      strat.on("click", () => { location.hash = "detectie/" + encodeURIComponent(p.detectie_id); });
     }
   }).addTo(straturi.detectii);
 }
@@ -160,7 +178,8 @@ async function incarcaParcuri() {
       strat.bindPopup(`<b>${esc(p.nume)}</b> (${p.parc_id}) <span class="eticheta">${esc(p.stadiu_produs)}</span><br>
         ${esc(p.uat || "")} ${p.judet} · rol ${esc(p.rol)} · ${fmt(p.mwp, 1)} MWp<br>
         verificat ${esc(p.data_verificare)}<br>
-        <a href="/api/parcuri/${encodeURIComponent(p.parc_id)}/raport" target="_blank">raport de dovezi</a>`);
+        <a href="#parc/${encodeURIComponent(p.parc_id)}">pagina proiectului</a>`);
+      strat.on("click", () => { location.hash = "parc/" + encodeURIComponent(p.parc_id); });
     }
   }).addTo(straturi.parcuri);
 }
@@ -173,6 +192,7 @@ document.getElementById("cauta").addEventListener("input", e => {
 
 async function cautaAtr(text) {
   const div = document.getElementById("rezultate");
+  cautaProiecte(text);
   if (!text) { div.innerHTML = ""; return; }
   const params = new URLSearchParams({ limit: 30 });
   if (/^(ro)?\s*\d{2,10}$/i.test(text)) params.set("cui", text.replace(/\D/g, ""));
@@ -187,6 +207,144 @@ async function cautaAtr(text) {
       "</tbody></table>";
   } catch (err) { div.innerHTML = `<p class="eroare">${esc(err.message)}</p>`; }
 }
+
+
+// --- căutarea de proiecte: parcuri, detecții, companii ---
+async function cautaProiecte(text) {
+  const div = document.getElementById("proiecte-gasite");
+  if (!text) { div.innerHTML = ""; return; }
+  try {
+    const r = await json("/api/cauta?" + new URLSearchParams({ q: text, limit: 10 }));
+    const randuri = [
+      ...r.parcuri.map(x => ({ ...x, link: "parc/" + x.id, sub: `${x.id} · ${x.judet} · ${x.detinator || ""}` })),
+      ...r.detectii.map(x => ({ ...x, link: "detectie/" + x.id, sub: `${x.id} · ${x.judet} · detecție` })),
+      ...r.companii.map(x => ({ ...x, link: "companie/" + x.id, stadiu_produs: `${x.nr_atr} ATR`, sub: `CUI ${x.id} · ${fmt(x.mw)} MW aprobați` })),
+    ];
+    div.innerHTML = randuri.length ? `<table><tbody>` + randuri.map(x => `<tr class="rezultat" data-link="${esc(x.link)}">
+        <td>${esc(x.titlu)}<br><span class="sub">${esc(x.sub)}</span></td><td>${esc(x.stadiu_produs || "")}</td></tr>`).join("") +
+      "</tbody></table>" : "";
+    div.querySelectorAll("tr.rezultat").forEach(tr => tr.onclick = () => { location.hash = tr.dataset.link; });
+  } catch (err) { div.innerHTML = `<p class="eroare">${esc(err.message)}</p>`; }
+}
+
+// --- pagina proiectului ---
+const NUME_STADII = { teren_gol: "neînceput", santier: "șantier", panouri: "panouri", gata: "gata", nesigur: "nesigur" };
+
+function bandaLuni(adevar, pipeline) {
+  const toate = [...adevar, ...pipeline].map(x => x.luna).sort();
+  if (!toate.length) return '<p class="sub">Nu există încă stadii lunare pentru acest proiect.</p>';
+  const luni = [];
+  let [a, l] = toate[0].split("-").map(Number);
+  const [a1, l1] = toate[toate.length - 1].split("-").map(Number);
+  while (a < a1 || (a === a1 && l <= l1)) { luni.push(`${a}-${String(l).padStart(2, "0")}`); l++; if (l > 12) { l = 1; a++; } }
+  const banda = rand => {
+    const m = Object.fromEntries(rand.map(x => [x.luna, x]));
+    return `<div class="banda">` + luni.map(luna => {
+      const x = m[luna];
+      return `<i style="background:${x ? CULORI[x.stadiu] : "#eee"}" title="${luna}: ${x ? NUME_STADII[x.stadiu] + (x.data_imagine ? " · imagine " + x.data_imagine : "") : "fără date"}"></i>`;
+    }).join("") + "</div>";
+  };
+  let html = `<div class="luni">`;
+  if (adevar.length) html += `<span>adevăr</span>${banda(adevar)}`;
+  if (pipeline.length) {
+    const ultima = pipeline.reduce((m, x) => x.versiune_model > m ? x.versiune_model : m, "");
+    html += `<span>pipeline</span>${banda(pipeline.filter(x => x.versiune_model === ultima))}`;
+  }
+  html += `<span class="axa">${luni[0]}<span>${luni[luni.length - 1]}</span></span></div>`;
+  if (adevar.length && pipeline.length) {
+    const p = Object.fromEntries(pipeline.map(x => [x.luna, x.stadiu]));
+    const comune = adevar.filter(x => p[x.luna]);
+    const corecte = comune.filter(x => p[x.luna] === x.stadiu).length;
+    if (comune.length) html += `<p class="sub">Pipeline-ul are aceeași etapă ca adevărul în ${corecte} din ${comune.length} luni.</p>`;
+  }
+  return html;
+}
+
+function tabelJurnal(jurnal) {
+  if (!jurnal.length) return '<p class="sub">Nicio imagine în jurnal încă.</p>';
+  return `<table><thead><tr><th>Data</th><th>Etapă</th><th>Imagine</th><th class="n">Cer senin</th></tr></thead><tbody>` +
+    jurnal.map(j => `<tr><td>${esc(j.data_imagine)}</td><td><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${CULORI[j.stadiu]}"></i> ${esc(NUME_STADII[j.stadiu])}</td>
+      <td>${esc(j.sursa_imagine)}${j.tile ? " · " + esc(j.tile) : ""}<br><span class="sub" style="word-break:break-all">${esc(j.id_imagine)}</span></td>
+      <td class="n">${j.cer_senin == null ? "–" : fmt(100 * j.cer_senin) + "%"}</td></tr>`).join("") + "</tbody></table>";
+}
+
+function blocAtr(a) {
+  if (!a) return '<p class="sub">Niciun ATR legat încă (legătura se confirmă de un om, cu sursa).</p>';
+  return `<dl class="meta"><dt>Titular</dt><dd>${esc(a.titular)}</dd><dt>CUI</dt><dd>${a.cui ? `<a href="#companie/${esc(a.cui)}">${esc(a.cui)}</a>` : "–"}</dd>
+    <dt>Nr. ATR</dt><dd>${esc(a.numar)}</dd><dt>Putere</dt><dd>${fmt(a.mw, 2)} MW</dd><dt>Legătură</dt><dd>${esc(a.sursa_legaturii || a.stare || "confirmată")}</dd></dl>`;
+}
+
+let stratSelectat;
+function evidentiaza(geometrie) {
+  if (stratSelectat) stratSelectat.remove();
+  if (!geometrie) return;
+  stratSelectat = L.geoJSON(geometrie, { style: { color: "#111", weight: 3, fill: false } }).addTo(harta);
+  const b = stratSelectat.getBounds();
+  if (b.isValid()) harta.fitBounds(b, { maxZoom: 15, padding: [40, 40] });
+}
+
+async function deschideProiect(tip, id) {
+  const sec = document.getElementById("proiect");
+  document.body.classList.add("cu-proiect");
+  sec.innerHTML = '<p class="sub">Se încarcă…</p>';
+  try {
+    let parc = null, det = null;
+    if (tip === "parc") {
+      parc = await json(`/api/parcuri/${encodeURIComponent(id)}`);
+      const principala = parc.detectii.find(x => !x.duplicat_al);
+      if (principala) det = await json(`/api/detectii/${encodeURIComponent(principala.detectie_id)}`);
+    } else {
+      det = await json(`/api/detectii/${encodeURIComponent(id)}`);
+      if (det.parc_id) parc = await json(`/api/parcuri/${encodeURIComponent(det.parc_id)}`);
+    }
+    const titlu = parc ? parc.nume : (det.atr_titular || det.uat || det.detectie_id);
+    const stadiu = det ? det.stadiu_produs : parc.stadiu_produs;
+    const confirmat = det && det.legaturi_atr.find(l => l.stare === "confirmata");
+    const atr = (parc && parc.atr) || (confirmat ? { ...confirmat, sursa_legaturii: "confirmată de " + (confirmat.decis_de || "?") } : null);
+    const jurnal = det ? det.jurnal : (parc ? parc.jurnal : []);
+    const gif = (det && det.timelapse_url) || (parc && parc.timelapse_url);
+    const d = det || (parc && parc.detectii[0]) || {};
+    const raport = parc ? `/api/parcuri/${encodeURIComponent(parc.parc_id)}/raport` : `/api/detectii/${encodeURIComponent(det.detectie_id)}/raport`;
+    sec.innerHTML = `<button class="inapoi" onclick="location.hash=''">← harta națională</button>
+      <h1 style="margin-top:8px">${esc(titlu)}</h1>
+      <p class="sub">${esc(parc ? parc.parc_id : det.detectie_id)} · ${esc((parc || det).judet)}${(parc || det).uat ? " · " + esc((parc || det).uat) : ""}
+        · <span class="eticheta" style="background:${CULORI[det ? det.stadiu_curent : parc.stadiu_curent]};color:#fff">${esc(stadiu)}</span></p>
+      <dl class="meta">
+        ${parc ? `<dt>Deținător</dt><dd>${esc(parc.detinator)}</dd><dt>CUI</dt><dd>${parc.cui ? `<a href="#companie/${esc(parc.cui)}">${esc(parc.cui)}</a>` : "–"}</dd>` : ""}
+        <dt>Putere</dt><dd>${parc && parc.mwp ? fmt(parc.mwp, 1) + " MWp declarați" : ""}${d.mwp ? ` ${parc && parc.mwp ? "· " : ""}${fmt(d.mwp, 1)} MWp estimați (${fmt(d.mwp_min, 1)}–${fmt(d.mwp_max, 1)})` : (parc && parc.mwp ? "" : "–")}</dd>
+        <dt>Defrișare</dt><dd>${esc(d.data_defrisare)}</dd><dt>Panouri</dt><dd>${esc(d.data_module)}</dd>
+        ${det ? `<dt>Sursa</dt><dd>${esc(det.sursa)}${det.versiune_pipeline ? " · " + esc(det.versiune_pipeline) : ""}</dd>` : ""}
+      </dl>
+      <h2>Etapa, lună de lună</h2>
+      ${bandaLuni(parc ? parc.stadii_adevar : [], parc ? parc.stadii_pipeline : [])}
+      <div class="leg" style="margin-top:6px">${Object.entries(NUME_STADII).map(([k, v]) => `<span><i style="background:${CULORI[k]}"></i>${v}</span>`).join("")}</div>
+      <h2>Time-lapse Sentinel-2</h2>
+      ${gif ? `<img class="timelapse" src="${esc(gif)}" alt="time-lapse Sentinel-2, câte o imagine pe lună">` : '<p class="sub">Time-lapse-ul nu e disponibil pe acest server (MWITNESS_TIMELAPSE_DIR).</p>'}
+      <h2>ATR</h2>
+      ${blocAtr(atr)}
+      <h2>Jurnalul dovezilor</h2>
+      ${tabelJurnal(jurnal)}
+      <a class="buton" href="${raport}" target="_blank">Raportul de dovezi datat</a>`;
+    evidentiaza(parc && parc.geometrie.type !== "Point" ? parc.geometrie : (det || parc).geometrie);
+  } catch (err) {
+    sec.innerHTML = `<button class="inapoi" onclick="location.hash=''">← harta națională</button><p class="eroare">${esc(err.message)}</p>`;
+  }
+}
+
+function dinAdresa() {
+  const [tip, ...rest] = decodeURIComponent(location.hash.slice(1)).split("/");
+  const id = rest.join("/");
+  if ((tip === "parc" || tip === "detectie") && id) return deschideProiect(tip, id);
+  document.body.classList.remove("cu-proiect");
+  evidentiaza(null);
+  if (tip === "companie" && id) {
+    const camp = document.getElementById("cauta");
+    camp.value = id;
+    cautaAtr(id);
+  }
+}
+window.addEventListener("hashchange", dinAdresa);
+dinAdresa();
 
 Promise.all([incarcaJudete(), incarcaDetectii(), incarcaParcuri()]).catch(err => {
   document.querySelector("aside").insertAdjacentHTML("beforeend", `<p class="eroare">Nu pot încărca datele: ${esc(err.message)}</p>`);
