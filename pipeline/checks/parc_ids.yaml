@@ -1,8 +1,8 @@
 # Pipeline site_id -> ground-truth parc_id (validation team's parcuri.csv), for the check-run only.
 # Kept here, not in config/, so nothing the pipeline reads holds ground-truth ids. Fill once GT exists.
-tismana_1: null
-tismana_2: null
-rovinari: null
-isalnita: null
-vacaresti: null
-titu: null
+tismana_1: GJ-001
+tismana_2: GJ-002
+rovinari: GJ-003
+isalnita: DJ-001
+vacaresti: DB-002
+titu: DB-001
