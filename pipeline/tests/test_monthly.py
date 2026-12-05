@@ -44,6 +44,17 @@ def test_label_file_parses_and_is_ordered():
         monthly.stage_labels(pd.Series(pd.period_range("2022-01", "2026-12", freq="M")), d, p["baseline"]["stages"])
 
 
+def test_table_labels_each_park_from_its_own_dates():
+    p = params.load()
+    raw = pd.read_csv(FIXTURE)
+    dates = {"a": {"santier_from": "2026-09", "panouri_from": None, "gata_from": None}, "b": {"santier_from": None}}
+    t = baseline.table({"a": raw, "b": raw}, dates, p)
+    a, b = t[t.site_id == "a"], t[t.site_id == "b"]
+    assert list(a["stage"]) == ["teren_gol", "santier", "santier"]
+    assert b["stage"].isna().all()  # unlabelled park: kept as rows, left out of fitting
+    assert set(baseline.feature_cols(p["baseline"]["features"])) <= set(t.columns)
+
+
 def test_leave_one_park_out_never_trains_on_held_out_park():
     p = params.load()
     rng = np.random.default_rng(0)

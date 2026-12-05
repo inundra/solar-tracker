@@ -6,33 +6,38 @@
 # A park whose santier_from is still null is left out of training and testing (not labelled yet).
 # Never copy these from the ground-truth folder: look at the images (notebook w1_grafic_evolutie, "label helper").
 
+# Set 2026-12-05 by the agent (issue #12) from monthly S2 L2A true-colour crops, clearest scene per month, 2023-2026
+# (Microsoft Planetary Computer, sentinel-2-l2a). Month = first month the stage is visible on a clear scene.
+# Caveat: the agent had read the validation team's monthly stages (PR #31) before labelling Titu and Văcărești, so those
+# two parks are not blind labels. Have a second person check every date (± 1-2 months).
+
 tismana_1:
-  santier_from: null   # TODO human: first month of clearing / levelling
-  panouri_from: null
+  santier_from: "2025-10"  # tracks drawn 2025-08/09; large bare cleared area in the W half from 2025-10-27
+  panouri_from: null       # 2026-10/11: a few small dark blocks on the E edge, too few to call panels
   gata_from: null
-  source: null
+  source: "S2 L2A monthly crops 2023-2026 (Planetary Computer), agent 2026-12-05"
 tismana_2:
-  santier_from: null   # TODO human
-  panouri_from: null
+  santier_from: "2025-09"  # grid of site tracks over the whole dump on 2025-09-19; bare levelled ground from 2026-03
+  panouri_from: null       # 2026-11: one dark block on the E edge only
   gata_from: null
-  source: null
+  source: "S2 L2A monthly crops 2023-2026 (Planetary Computer), agent 2026-12-05"
 rovinari:
-  santier_from: null   # TODO human
+  santier_from: "2026-03"  # first bright cleared patch 2026-02-16 (SE), clearly levelling from 2026-03-06; no works 2023-2025
   panouri_from: null
   gata_from: null
-  source: null
+  source: "S2 L2A monthly crops 2023-2026 (Planetary Computer), agent 2026-12-05"
 isalnita:
-  santier_from: null   # TODO human (panel grid visible in summer 2026 composites per sites.yaml note)
-  panouri_from: null
-  gata_from: null
-  source: null
+  santier_from: "2025-04"  # large levelled area on 2025-04-09 (not on 2025-03-20); no works 2023-2024
+  panouri_from: "2026-07"  # dark panel blocks in part of the levelled area from 2026-07-31 (2025-10 dark patches gone by 2026-02)
+  gata_from: "2026-10"     # all blocks dark on 2026-10-24 and 2026-11-13; only two months of plateau: uncertain
+  source: "S2 L2A monthly crops 2023-2026 (Planetary Computer), agent 2026-12-05"
 vacaresti:
-  santier_from: null   # TODO human
-  panouri_from: null
-  gata_from: null
-  source: null
+  santier_from: "2025-02"  # site roads across the meadow on 2025-02-11 (none on 2025-01-19)
+  panouri_from: "2025-07"  # first dark blocks in the NW on 2025-07-26
+  gata_from: "2025-12"     # every block dark on 2025-12-30 and 2026-01-09 (2025-11-02: E blocks still light)
+  source: "S2 L2A monthly crops 2023-2026 (Planetary Computer), agent 2026-12-05; pipeline LOG 2026-12-02: built by 02/2026 (Google Earth)"
 titu:
-  santier_from: "2025-02"  # Enery: construction started Feb 2025
-  panouri_from: null       # TODO human: first month panels visible (sites.yaml note: "panels by spring 2026")
-  gata_from: "2026-03"     # Enery: energised Mar 2026
-  source: "press (Enery, energynomics.ro); panouri_from to be set from imagery"
+  santier_from: "2025-05"  # straight site tracks inside the AOI on 2025-05-02 (faint on 2025-04-29); press says works began 2025-02
+  panouri_from: "2025-08"  # parallel dark panel rows on 2025-08-15 (hinted 2025-07-26)
+  gata_from: "2026-01"     # rows look unchanged 2025-10 -> 2026-11; set at the first clear winter scene, uncertain ± 2 months
+  source: "S2 L2A monthly crops 2024-2026 (Planetary Computer), agent 2026-12-05; was press dates (Enery)"
