@@ -1,0 +1,45 @@
+{
+  "site_id": "tismana_1",
+  "atr_id": null,
+  "role": "TRACK",
+  "generated_at": "2026-11-20T10:00:00Z",
+  "provenance": {
+    "git_commit": "abc1234",
+    "params_hash": "c19f48f4bb59",
+    "collections": ["COPERNICUS/S2_SR_HARMONIZED", "GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED", "COPERNICUS/S1_GRD"],
+    "date_range": ["2025-08-01", "2026-11-20"],
+    "held_out": true,
+    "classifier_trained_on": ["titu", "vacaresti"],
+    "density_mwp_per_ha": [0.82, 1.15],
+    "density_train_parks": ["titu", "vacaresti"]
+  },
+  "current_stage": "în construcție",
+  "clearing_date": {"from": "2025-09-19", "to": "2025-10-27"},
+  "modules_date": null,
+  "mwp": null,
+  "mwac": null,
+  "panel_area_ha": null,
+  "stage_series": [
+    {"date": "2025-08-04", "stage": "neînceput", "evidence_ids": ["e1"]},
+    {"date": "2025-10-27", "stage": "în construcție", "evidence_ids": ["e2", "e3"]},
+    {"date": "2026-01-14", "stage": "nesigur", "evidence_ids": ["e4"]},
+    {"date": "2026-03-05", "stage": "în construcție", "evidence_ids": ["e5"]}
+  ],
+  "evidence": [
+    {"id": "e1", "claim": "stage", "image_date": "2025-08-04", "product": "COPERNICUS/S2_SR_HARMONIZED",
+     "image_id": "20250804T092041_20250804T092540_T34TFQ", "tile": "T34TFQ", "clear_frac": 0.99,
+     "values": {"frac_vegetation": 0.71, "frac_bare": 0.2, "frac_panel": 0.0, "ndvi": 0.55}},
+    {"id": "e2", "claim": "clearing", "image_date": "2025-10-27", "product": "COPERNICUS/S2_SR_HARMONIZED",
+     "image_id": "20251027T092111_20251027T092447_T34TFQ", "tile": "T34TFQ", "clear_frac": 0.94,
+     "values": {"frac_vegetation": 0.12, "frac_bare": 0.79, "frac_panel": 0.0, "ndvi": 0.14}},
+    {"id": "e3", "claim": "clearing", "image_date": "2025-10-27", "product": "COPERNICUS/S1_GRD",
+     "image_id": "S1A_IW_GRDH_1SDV_20251027T044512", "tile": null, "clear_frac": null,
+     "values": {"vv_lr": 2.1, "vh_lr": 1.4}},
+    {"id": "e4", "claim": "stage", "image_date": "2026-01-14", "product": "COPERNICUS/S2_SR_HARMONIZED",
+     "image_id": "20260114T093301_20260114T093258_T34TFQ", "tile": "T34TFQ", "clear_frac": 0.31, "values": {}},
+    {"id": "e5", "claim": "stage", "image_date": "2026-03-05", "product": "COPERNICUS/S2_SR_HARMONIZED",
+     "image_id": "20260305T092029_20260305T092513_T34TFQ", "tile": "T34TFQ", "clear_frac": 0.88,
+     "values": {"frac_vegetation": 0.09, "frac_bare": 0.84, "frac_panel": 0.01, "ndvi": 0.11}}
+  ],
+  "timelapse": null
+}
