@@ -42,6 +42,7 @@ JUDETE_FISIER = CACHE / "geoBoundaries-ROU-ADM1_simplified.geojson"
 
 ATR_CSV = BACKEND / "date_brute" / "atr_guvern_2026.csv"
 PIPELINE_OUTPUTS = REPO / "pipeline" / "outputs"
+OFICIAL_RACORDAT_2026 = 2514  # MW racordați în 2026, cifra din issue #39 (de confirmat cu sursa)
 SURSE_CONSTRUITE = [("tz-sam", CACHE / "tz_sam_romania.geojson"), ("osm", CACHE / "osm_solar_romania.geojson")]
 
 
@@ -154,6 +155,15 @@ def main(argv: list[str]) -> int:
     print(f"Detecții: {t['detectii']} ({t['detectii_unice']} fără duplicate), stadii pipeline: {t['stadii_pipeline']}")
     print(f"MWp construiți: {t['mwp_construit']:,.0f}, în construcție: {t['mwp_in_constructie']:,.0f}")
     print(f"Județe cu contur: {t['judete_cu_contur']}/42, legături ATR propuse: {t['legaturi_propuse']}")
+    with conecteaza(dsn) as conn:
+        surse = conn.execute(
+            "SELECT sursa, count(*), coalesce(sum(mwp), 0) FROM v_detectii"
+            " WHERE duplicat_al IS NULL AND stadiu_curent = 'gata' GROUP BY sursa ORDER BY sursa").fetchall()
+    for sursa, n, mwp in surse:
+        print(f"  construit, {sursa}: {n} parcuri, {mwp:,.0f} MWp (fără duplicate)")
+    if t["mwp_construit"]:
+        print(f"Construit detectat {t['mwp_construit']:,.0f} MWp față de ~{OFICIAL_RACORDAT_2026:,} MW racordați oficial"
+              f" în 2026 ({100 * float(t['mwp_construit']) / OFICIAL_RACORDAT_2026:.0f}%; vedeți backend/README.md)")
     return 0
 
 

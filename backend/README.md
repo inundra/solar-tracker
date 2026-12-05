@@ -15,6 +15,7 @@ Lucrăm pe planul **detect-first** ([decizia](../docs/decizii/2026-11-26_detect-
   - `extrage_atr_pdf.py`: tabelul din PDF-ul Guvernului cu ATR-uri → CSV.
   - `importa_atr.py`: ATR-urile și companiile (CUI).
   - `importa_judete.py`: conturul județelor (opțional).
+  - `descarca_construite.py`: parcurile deja construite din OSM (Overpass) și TZ-SAM, în contractul de detecții (#39).
   - `importa_detectii.py`: detecțiile de la pipeline (sau TZ-SAM / OSM) și jurnalul lor de dovezi.
   - `importa_iesiri_pipeline.py`: ieșirile pipeline-ului direct din `pipeline/outputs/<site_id>.json` (contractul din `pipeline/CONTRACT.md`): detecția, jurnalul de dovezi și stadiile lunare (#40).
   - `importa_stadii_pipeline.py`: stadiul prezis lună de lună pentru parcurile din setul de adevăr (pentru validare).
@@ -40,7 +41,11 @@ Descărcările mari stau în `backend/date_brute/cache/` (nu intră în repo):
 
 | Fișier | Sursa | Licența | Descărcat |
 |---|---|---|---|
+| `osm_solar_romania.geojson` | OpenStreetMap prin Overpass API: `power=plant` + `plant:source=solar`, generatoare PV ≥ 1 ha | © contribuitorii OpenStreetMap, ODbL 1.0 | `python backend/src/descarca_construite.py osm` |
+| `tz_sam_romania.geojson` | TransitionZero Solar Asset Mapper 2025Q3 (Earth Engine: `projects/sat-io/open-datasets/TZERO/TZ-SOLAR-2025Q3_ANALYSIS_POLYGONS`, `country = Romania`) | CC BY-NC 4.0, atribuire TransitionZero; **necomercial**: bun pentru masterclass și demo, nu pentru un produs plătit fără acordul lor | `python backend/src/descarca_construite.py tz-sam --din-ee` (contul Earth Engine al echipei Pipeline) |
 | `geoBoundaries-ROU-ADM1_simplified.geojson` | [geoBoundaries](https://www.geoboundaries.org) gbOpen ROU ADM1 (Banca Mondială, 2017), 42 de județe | CC BY 4.0 | automat, la prima rulare (sha256 verificat) |
+
+Parcurile deja construite (#39) intră ca detecții cu sursa `osm` / `tz-sam`, stadiul `gata` (sau `santier` pentru OSM cu `construction=*`) și MW declarați în sursă; fără MW, `v_detectii` îi estimează din suprafață (0,7 MWp/ha). Un parc găsit în mai multe surse se numără o singură dată (IoU ≥ 0,3; prioritate manual > pipeline > tz-sam > osm). La final, `incarca_tot.py` compară MWp construiți cu cei ~2.514 MW racordați oficial în 2026. Diferențele așteptate: TZ-SAM și OSM numără tot ce e construit (nu doar 2026), MWp (DC) față de MW (AC), parcurile mici de pe acoperișuri lipsesc din ambele.
 
 Totalurile la 5 decembrie 2026, pe datele din repo: 1.432 ATR-uri, 81.637 MW aprobați, 847 de companii; 26 de parcuri în setul de adevăr, cu 180 de stadii lunare; 42/42 județe cu contur.
 
