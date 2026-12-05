@@ -1,0 +1,8 @@
+.git
+**/__pycache__
+**/.venv
+pipeline/data
+pipeline/outputs
+backend/date_brute/cache
+*.tif
+*.zip

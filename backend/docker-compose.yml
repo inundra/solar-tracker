@@ -1,5 +1,8 @@
-# Bază locală PostgreSQL + PostGIS pentru dezvoltare:
-#   docker compose -f backend/docker-compose.yml up -d
+# Demo cu o singură comandă (din rădăcina repo-ului):
+#   docker compose -f backend/docker-compose.yml up --build
+# apoi harta la http://localhost:8000/ . La fiecare pornire baza se reface din datele din repo (incarca_tot.py).
+# Doar baza, pentru dezvoltare:
+#   docker compose -f backend/docker-compose.yml up -d db
 services:
   db:
     image: postgis/postgis:16-3.4
@@ -11,5 +14,19 @@ services:
       - "5432:5432"
     volumes:
       - mwitness_db:/var/lib/postgresql/data
+  api:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    depends_on: [db]
+    environment:
+      DATABASE_URL: postgresql://mwitness:mwitness@db:5432/mwitness
+    ports:
+      - "8000:8000"
+    volumes:
+      # descărcările (județe, OSM, TZ-SAM), ieșirile pipeline-ului și GIF-urile, dacă există local
+      - ./date_brute/cache:/app/backend/date_brute/cache
+      - ../pipeline/outputs:/app/pipeline/outputs
+      - ../pipeline/data/timelapse:/app/pipeline/data/timelapse
 volumes:
   mwitness_db:
