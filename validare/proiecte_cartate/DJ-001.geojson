@@ -1,0 +1,81 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       23.721934,
+       44.384828
+      ],
+      [
+       23.727383,
+       44.38053
+      ],
+      [
+       23.734279,
+       44.373613
+      ],
+      [
+       23.730431,
+       44.371841
+      ],
+      [
+       23.729639,
+       44.371545
+      ],
+      [
+       23.724783,
+       44.375082
+      ],
+      [
+       23.72159,
+       44.377409
+      ],
+      [
+       23.720058,
+       44.378229
+      ],
+      [
+       23.718158,
+       44.381092
+      ],
+      [
+       23.713919,
+       44.381193
+      ],
+      [
+       23.713955,
+       44.381975
+      ],
+      [
+       23.717487,
+       44.383691
+      ],
+      [
+       23.720205,
+       44.384644
+      ],
+      [
+       23.721934,
+       44.384828
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "parc_id": "DJ-001",
+    "sursa_imagine": "sentinel-2",
+    "data_imagine": "2026-09-09",
+    "id_imagine": "S2C_MSIL2A_20260909T092031_R093_T34TGQ_20260909T125506",
+    "cartat_de": "Claude (asistent AI), la cererea andreim10; neverificat încă de un om",
+    "ce_contureaza": "gard / suprafața cu panouri",
+    "suprafata_ha": 90.5,
+    "note": "Parc în construcție, cu panouri pe cea mai mare parte: conturul exterior al blocurilor de panouri de pe fosta platformă CET Ișalnița, cu drumurile interne incluse. Terenul nivelat dintre platforma industrială și parc, fără panouri, nu e inclus. Desenat pe Sentinel-2 L2A (10 m) pentru că imaginile Esri World Imagery din zonă sunt anterioare construcției; eroare de poziție de ordinul a 10–20 m. Poligonul nu e derivat din AOI-ul pipeline-ului și nu se folosește la antrenare."
+   }
+  }
+ ]
+}
