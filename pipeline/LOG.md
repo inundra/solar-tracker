@@ -16,6 +16,14 @@ Template:
 
 ---
 
+## 2026-12-06 · P5 · Labels: Tismana 1
+- **Done:** `labels/tismana_1.geojson` 195 points (bare 71, vegetation 69, other 55, no panel: park not built), drawn by the human in `p5_draw_labels.ipynb` on two scenes: 2026-08-25 (`20260825T092029_20260825T092726_T34TFQ`, dump levelling under way: bare 37, vegetation 69, other 30) and 2023-07-30 (`20230730T093041_20230730T093037_T34TFQ`, before the works: bare 34, other 25). Both scenes clear_frac 1.0.
+- **Why / decisions:** summer 2026 shows the levelled dump (bare) next to forest; summer 2023 is before the works and safely clear of them (LABELLING.md: one recent, one pre-works scene). The bright ground east of the outline is Tismana 2, not missed park area. Checked by the agent: each point sampled on its own scene, flagged when > 6 MAD from its class median on that scene; 15 removed: 8 `vegetation` on the top band (NDVI 0.08-0.22, bare ground or track), 2 `vegetation` with sparse cover (NDVI 0.43-0.44), 1 `bare` too green (NDVI 0.33), 4 `other` on the lake shore (mixed water/grass pixels).
+- **Result:** class medians after the check, 2026-08-25: bare NDVI 0.14, vegetation 0.76, other (water) B8 223 / NDVI 0.06; 2023-07-30: bare NDVI 0.08, other (water) B8 174. `python -m src.labels`: tismana_1 ok. No pipeline run.
+- **Not checked / risks:** `other` is water only (the lake): the outline has no roads, roofs or concrete wider than ~20 m. `vegetation` comes only from the 2026 scene and is mostly forest (no meadow or crop points); no spring scene, so no ploughed-field `bare`.
+- **Next:** Tismana 2, Rovinari, Ișalnița (issue #36); then `python -m src.classify`.
+- **Commit:** pipeline/labels-tismana-1
+
 ## 2026-12-05 · issue #12 · Stage dates for all 6 parks; baseline CLI
 - **Done:** `labels/stage_dates.yaml`: `santier_from` / `panouri_from` / `gata_from` for all 6 parks, set by the agent from monthly S2 L2A true-colour crops (clearest scene per month, 2023-2026, Microsoft Planetary Computer; EE was not available on this machine). Titu's press dates replaced by image dates. `src/baseline.py`: pure `table()` (scene CSVs + dates → labelled monthly rows), `majority()` (floor: always the park's most common label), CLI `python -m src.baseline` (reads the P4 caches, logs labelled months, leave-one-park-out scores and month-by-month predictions per park via `src/log.py`, writes `outputs/baseline_rf_monthly.csv`). Test: `test_table_labels_each_park_from_its_own_dates`.
 - **Why:** issue #12 needs a stage per month on the test park with a split by parks; leave-one-park-out needs ≥ 2 labelled parks and only Titu had dates. The human chose: Titu stays the test park (Stâlpu 2 from #8 not added), the agent labels from images, a teammate with EE runs it. A CLI so the run is one command, not a notebook.
