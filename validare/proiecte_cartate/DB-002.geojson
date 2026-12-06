@@ -1,0 +1,65 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       25.503072,
+       44.831119
+      ],
+      [
+       25.511115,
+       44.826813
+      ],
+      [
+       25.521356,
+       44.822058
+      ],
+      [
+       25.526757,
+       44.817113
+      ],
+      [
+       25.517999,
+       44.813399
+      ],
+      [
+       25.514153,
+       44.811972
+      ],
+      [
+       25.510523,
+       44.816903
+      ],
+      [
+       25.504209,
+       44.824832
+      ],
+      [
+       25.50018,
+       44.828983
+      ],
+      [
+       25.503072,
+       44.831119
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "parc_id": "DB-002",
+    "sursa_imagine": "sentinel-2",
+    "data_imagine": "2026-08-10",
+    "id_imagine": "S2C_MSIL2A_20260810T092031_R093_T35TLK_20260810T124910",
+    "cartat_de": "Claude (asistent AI), la cererea andreim10; neverificat încă de un om",
+    "ce_contureaza": "gard / suprafața cu panouri",
+    "suprafata_ha": 176.5,
+    "note": "Parc construit: conturul exterior al tuturor blocurilor de panouri, cu drumurile interne incluse. Desenat pe Sentinel-2 L2A (10 m) pentru că imaginile Esri World Imagery din zonă sunt anterioare construcției; eroare de poziție de ordinul a 10–20 m. Poligonul nu e derivat din AOI-ul pipeline-ului și nu se folosește la antrenare."
+   }
+  }
+ ]
+}
