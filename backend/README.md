@@ -23,6 +23,26 @@ Lucrăm pe planul **detect-first** ([decizia](../docs/decizii/2026-11-26_detect-
 - `teste/`: teste pe o bază reală.
 - `date_brute/`: doar fișiere mici: exemplele (inventate) și CSV-ul extras din lista ATR. Datele mari nu intră în repo.
 
+## Totul de la zero, cu o comandă
+
+```bash
+docker compose -f backend/docker-compose.yml up -d     # sau orice PostgreSQL cu PostGIS
+pip install -r backend/requirements.txt
+cp backend/.env.exemplu backend/.env
+bash backend/incarca_tot.sh                             # sau: python backend/src/incarca_tot.py
+uvicorn api:app --app-dir backend/src                   # harta: http://localhost:8000/
+```
+
+`incarca_tot.py` golește baza (doar dacă e pe localhost; altfel cere `--da`), aplică migrările și încarcă, în ordine: conturul județelor, ATR-urile, setul de adevăr, ieșirile pipeline-ului (`pipeline/outputs/*.json`), parcurile construite din TZ-SAM și OSM, apoi propune legăturile cu ATR-urile și scrie totalurile. Ce lipsește (de exemplu ieșirile pipeline-ului înainte de rularea finală) e sărit, cu un mesaj. Cu `--fara-reset` doar completează baza.
+
+Descărcările mari stau în `backend/date_brute/cache/` (nu intră în repo):
+
+| Fișier | Sursa | Licența | Descărcat |
+|---|---|---|---|
+| `geoBoundaries-ROU-ADM1_simplified.geojson` | [geoBoundaries](https://www.geoboundaries.org) gbOpen ROU ADM1 (Banca Mondială, 2017), 42 de județe | CC BY 4.0 | automat, la prima rulare (sha256 verificat) |
+
+Totalurile la 5 decembrie 2026, pe datele din repo: 1.432 ATR-uri, 81.637 MW aprobați, 847 de companii; 26 de parcuri în setul de adevăr, cu 180 de stadii lunare; 42/42 județe cu contur.
+
 ## Pornire rapidă
 
 ```bash
