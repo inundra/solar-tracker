@@ -380,6 +380,7 @@ class TestApi(unittest.TestCase):
             leaga_atr.propune(conn)
             atr_id = conn.execute("SELECT id FROM atr WHERE titular LIKE 'Exemplu Isalnita%'").fetchone()[0]
             leaga_atr.decide(conn, "DJ-EX-0001", atr_id, "confirmata", "tester", "APM Dolj")
+            conn.execute("UPDATE detectii SET parc_id = 'DJ-001' WHERE detectie_id = 'DJ-EX-0001'")
         cls.client = TestClient(api.creeaza_app(DSN))
 
     def get(self, url: str):
@@ -423,6 +424,38 @@ class TestApi(unittest.TestCase):
         self.assertIn("Exemplu Isalnita Solar SRL", t)
         self.assertIn("Confirmat de tester", t)
         self.assertIn("# Raport de dovezi", self.get("/api/parcuri/DJ-001/raport").text)
+
+    def test_pagina_proiectului(self):
+        p = self.get("/api/parcuri/DJ-001").json()
+        self.assertEqual([d["detectie_id"] for d in p["detectii"]], ["DJ-EX-0001"])
+        self.assertEqual(len(p["jurnal"]), 3)
+        self.assertEqual(p["atr"]["titular"], "Exemplu Isalnita Solar SRL")
+        self.assertIsNone(p["timelapse_url"])
+
+    def test_cautare_proiect(self):
+        r = self.get("/api/cauta?q=isalnita").json()
+        self.assertIn("DJ-EX-0001", [x["id"] for x in r["detectii"]])
+        self.assertEqual([x["id"] for x in self.get("/api/cauta?q=exemplu nord").json()["parcuri"]], ["DJ-001"])
+        self.assertEqual([x["id"] for x in self.get("/api/cauta?q=12345678").json()["parcuri"]], ["DJ-001"])
+        self.assertIn("DJ-001", [x["id"] for x in self.get("/api/cauta?q=Dolj").json()["parcuri"]])
+        cui = self.get("/api/detectii/DJ-EX-0001").json()["atr_cui"]
+        r = self.get(f"/api/cauta?q=RO{cui}").json()
+        self.assertEqual(r["detectii"][0]["id"], "DJ-EX-0001")
+        self.assertEqual(r["companii"][0]["id"], cui)
+
+    def test_timelapse_din_folder(self):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        (folder / "DJ-EX-0001.gif").write_bytes(b"GIF89a" + b"\0" * 20)
+        vechi = os.environ.get("MWITNESS_TIMELAPSE_DIR")
+        os.environ["MWITNESS_TIMELAPSE_DIR"] = str(folder)
+        self.addCleanup(lambda: os.environ.pop("MWITNESS_TIMELAPSE_DIR") if vechi is None
+                        else os.environ.__setitem__("MWITNESS_TIMELAPSE_DIR", vechi))
+        self.assertEqual(self.get("/api/parcuri/DJ-001").json()["timelapse_url"], "/api/timelapse/DJ-EX-0001.gif")
+        r = self.get("/api/timelapse/DJ-EX-0001.gif")
+        self.assertEqual(r.headers["content-type"], "image/gif")
+        self.assertEqual(self.client.get("/api/timelapse/..%2Fsecret.gif").status_code, 404)
+        self.assertEqual(self.client.get("/api/timelapse/NU-EXISTA.gif").status_code, 404)
 
     def test_404(self):
         self.assertEqual(self.client.get("/api/detectii/NU-EXISTA").status_code, 404)
