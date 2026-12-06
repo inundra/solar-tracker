@@ -18,11 +18,12 @@ from pathlib import Path
 import psycopg
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.staticfiles import StaticFiles
 from psycopg.rows import dict_row
 
 import comun
 import raport
-from db import BACKEND, citeste_env
+from db import BACKEND, REPO, citeste_env
 
 HARTA = BACKEND / "web" / "harta.html"
 ID_SIGUR = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
@@ -33,7 +34,8 @@ def folder_timelapse() -> Path | None:
     GIF-urile nu intră în repo; pipeline-ul le face cu `python -m src.timelapse`."""
     citeste_env()
     v = os.environ.get("MWITNESS_TIMELAPSE_DIR")
-    return Path(v) if v and Path(v).is_dir() else None
+    cale = Path(v) if v else REPO / "pipeline" / "data" / "timelapse"   # unde le scrie pipeline-ul
+    return cale if cale.is_dir() else None
 
 
 def gif_timelapse(*iduri: str | None) -> Path | None:
@@ -79,6 +81,9 @@ def creeaza_app(dsn: str | None = None) -> FastAPI:
     @app.get("/", include_in_schema=False)
     def harta():
         return FileResponse(HARTA)
+
+    # Leaflet servit local (web/vendor/), ca demo-ul să nu depindă de un CDN
+    app.mount("/web", StaticFiles(directory=BACKEND / "web"), name="web")
 
     @app.get("/api/sanatate", summary="Starea bazei: câte înregistrări are fiecare tabel")
     def sanatate():

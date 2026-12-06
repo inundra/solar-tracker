@@ -27,8 +27,12 @@ Lucrăm pe planul **detect-first** ([decizia](../docs/decizii/2026-11-26_detect-
 
 ## Totul de la zero, cu o comandă
 
+Demo-ul complet (baza + API + harta, cu datele reale), din rădăcina repo-ului: `docker compose -f backend/docker-compose.yml up --build`, apoi <http://localhost:8000/>. Scenariul de prezentare e în [`docs/demo.md`](../docs/demo.md).
+
+Fără Docker pentru API:
+
 ```bash
-docker compose -f backend/docker-compose.yml up -d     # sau orice PostgreSQL cu PostGIS
+docker compose -f backend/docker-compose.yml up -d db  # sau orice PostgreSQL cu PostGIS
 pip install -r backend/requirements.txt
 cp backend/.env.exemplu backend/.env
 bash backend/incarca_tot.sh                             # sau: python backend/src/incarca_tot.py
@@ -53,7 +57,7 @@ Totalurile la 5 decembrie 2026, pe datele din repo: 1.432 ATR-uri, 81.637 MW apr
 
 ```bash
 # 1. Baza locală (sau un PostgreSQL cu PostGIS deja instalat)
-docker compose -f backend/docker-compose.yml up -d
+docker compose -f backend/docker-compose.yml up -d db
 
 # 2. Dependențe și conexiune
 pip install -r backend/requirements.txt
