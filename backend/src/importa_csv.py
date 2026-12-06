@@ -10,7 +10,7 @@ Ce face:
 - scrie totul într-o singură tranzacție: ori intră tot, ori nimic;
 - e idempotent: parcurile se actualizează după `parc_id`, stadiile după (`parc_id`, `luna`),
   deci rularea repetată nu creează duplicate;
-- încarcă poligonul din validare/proiecte_cartate/<parc_id>.geojson, dacă fișierul există;
+- încarcă poligonul din validare/proiecte_cartate/<parc_id>.geojson, dacă are_poligon=da și fișierul există;
 - nu șterge nimic, decât cu --sterge-lipsa (stadiile din bază care nu mai sunt în CSV, pentru parcurile din CSV).
 
 Formatul fișierelor: validare/schema_csv.md.
@@ -122,7 +122,9 @@ def importa_parcuri(conn, cale: Path) -> Rezultat:
     dir_poligoane = cale.parent / "proiecte_cartate"
     for r in citeste_csv(cale):
         geo = dir_poligoane / f"{r['parc_id']}.geojson"
-        poligon = json.dumps(geometrii_geojson(geo)) if geo.exists() else "[]"
+        # poligonul se ia doar când CSV-ul îl cere (are_poligon=da): un exemplu cu același parc_id ca un parc
+        # real nu trebuie să primească conturul parcului real
+        poligon = json.dumps(geometrii_geojson(geo)) if r.get("are_poligon") == "da" and geo.exists() else "[]"
         if r.get("are_poligon") == "da" and not geo.exists():
             rez.avertismente.append(f"{r['parc_id']}: are_poligon=da, dar lipsește {geo.name}; poligonul rămâne gol")
         rand = {c: r.get(c) for c in COLOANE_PARCURI} | {"lat": r["lat"], "lon": r["lon"], "poligon": poligon}
