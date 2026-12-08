@@ -16,6 +16,14 @@ Template:
 
 ---
 
+## 2026-12-08 · P5 · Labels: Rovinari (no `other`)
+- **Done:** `labels/rovinari.geojson` 439 points (bare 208, vegetation 231, other 0, no panel: park not built), drawn by the human in `p5_draw_labels.ipynb` on two scenes: 2026-08-25 (`20260825T092029_20260825T092726_T34TFQ`, levelled dump: bare 208, vegetation 156) and 2023-07-30 (`20230730T093041_20230730T093037_T34TFQ`, before the works: vegetation 75). Both scenes clear_frac 1.0.
+- **Why / decisions:** same two scenes as Tismana 1 and 2 (same tile). Left out as unclear: a dark patch inside the levelled area (brown-olive, soft edges: wet ground or vegetation, not water) and the network of narrow tracks in the north half. Checked by the agent (each point sampled on its own scene, > 6 MAD from its class median): removed 17 `bare` along the south-east edge (NDVI 0.18-0.38, sparse grass). Also removed 8 `bare` on a small isolated bright square in the north-west corner (unknown surface: pad, gravel or concrete) and all 10 `other` (2023, median B8 370, NDVI 0.34: neither water nor asphalt/roof, same as the Tismana 2 patch).
+- **Result:** class medians, 2026-08-25: bare NDVI 0.07, vegetation 0.77; 2023-07-30: vegetation 0.81. `python -m src.labels`: rovinari missing `other` 50.
+- **Not checked / risks:** **no `other` points**, as at Tismana 2: the dump outline has no water, wide road, roof or concrete. With Tismana 2 and Rovinari at 0, all `other` training points come from Titu, Văcărești, Ișalnița and Tismana 1 (lake). Many 2026 `vegetation` points sit on the forest strip along the south edge of the levelled area.
+- **Next:** pipeline owner decides on `other` for the Gorj dumps (exception like `panel`, or accept); then `python -m src.classify`.
+- **Commit:** pipeline/labels-rovinari
+
 ## 2026-12-08 · P5 · Labels: Tismana 2 (no `other`)
 - **Done:** `labels/tismana_2.geojson` 315 points (bare 178, vegetation 137, other 0, no panel: park not built), drawn by the human in `p5_draw_labels.ipynb` on two scenes: 2026-08-25 (`20260825T092029_20260825T092726_T34TFQ`, levelled dump: bare 178, vegetation 75) and 2023-07-30 (`20230730T093041_20230730T093037_T34TFQ`, before the works: vegetation 62, forest only). Both scenes clear_frac 1.0.
 - **Why / decisions:** same two scenes as Tismana 1 (same tile, same reasons). The mine benches west of the levelled area (narrow steps, tracks and shadows) were left out: mixed 10 m pixels; the unlevelled dump in 2023 (sparse grass, erosion gullies) left out for the same reason. Checked by the agent (each point sampled on its own scene, > 6 MAD from its class median): removed 2 `bare` (NDVI 0.26, 0.36) and 1 `vegetation` (NDVI 0.38). Also removed all 14 `other` points: they sat on one ~60 × 40 m dark patch near the north edge with median B8 370-440 and NDVI 0.26-0.33, i.e. neither water (Tismana 1 lake: B8 ~200, NDVI ~0.06) nor asphalt/roof; most likely shadow or wet vegetation.
