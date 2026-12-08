@@ -1,0 +1,6500 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.716779,
+     44.382896
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.716178,
+     44.382589
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.715577,
+     44.382144
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.714955,
+     44.381853
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.714612,
+     44.381577
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.715684,
+     44.381837
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.716328,
+     44.38219
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.716908,
+     44.382543
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.717573,
+     44.38334
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.718174,
+     44.383616
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.718967,
+     44.383984
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719246,
+     44.384214
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719547,
+     44.383984
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.71871,
+     44.383708
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.718045,
+     44.383187
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.718925,
+     44.382144
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719611,
+     44.381546
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.721564,
+     44.37992
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.720083,
+     44.380979
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719761,
+     44.381991
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.720684,
+     44.382773
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719633,
+     44.382436
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.720384,
+     44.382359
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.720191,
+     44.381592
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.721113,
+     44.382374
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.720641,
+     44.381561
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.721886,
+     44.381822
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.721178,
+     44.381239
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.72077,
+     44.380488
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.722508,
+     44.381101
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.721178,
+     44.380825
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.721886,
+     44.380335
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.72195,
+     44.381163
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.721929,
+     44.380411
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.722379,
+     44.379445
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.722851,
+     44.380503
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.723795,
+     44.379506
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.722701,
+     44.379997
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.722787,
+     44.379046
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.723559,
+     44.379951
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.722873,
+     44.379476
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.722229,
+     44.379782
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.721735,
+     44.379368
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.723602,
+     44.378801
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.72122,
+     44.38354
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.722572,
+     44.383938
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.722165,
+     44.383739
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.723066,
+     44.384214
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.721907,
+     44.383264
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.723302,
+     44.383647
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.722572,
+     44.383279
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.72283,
+     44.382543
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.722916,
+     44.38354
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.723409,
+     44.382834
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.724246,
+     44.383202
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.724439,
+     44.381976
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.723538,
+     44.383279
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.723645,
+     44.382558
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.722808,
+     44.382282
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.722594,
+     44.382865
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.723624,
+     44.382006
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.723752,
+     44.381347
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.72474,
+     44.382512
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.723431,
+     44.381837
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.72401,
+     44.382405
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.724225,
+     44.381331
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.724718,
+     44.380565
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.724976,
+     44.381531
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.72371,
+     44.381776
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.724697,
+     44.380994
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.725083,
+     44.382006
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.725619,
+     44.381239
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.724825,
+     44.380319
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.725405,
+     44.381009
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.725297,
+     44.381684
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.725061,
+     44.38081
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.725748,
+     44.380304
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.726413,
+     44.380718
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.725598,
+     44.380825
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.725362,
+     44.38035
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.725169,
+     44.379859
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.726327,
+     44.380917
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.724096,
+     44.378065
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.724933,
+     44.378433
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.725748,
+     44.378694
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.724804,
+     44.378755
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.724589,
+     44.377543
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.725684,
+     44.378095
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.724997,
+     44.377896
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.726048,
+     44.378356
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.725555,
+     44.378341
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.726306,
+     44.378648
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.726885,
+     44.377881
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.728344,
+     44.376347
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.727658,
+     44.376945
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.727014,
+     44.377528
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.725748,
+     44.377451
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.726435,
+     44.378141
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.726156,
+     44.377727
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.726113,
+     44.377099
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.726542,
+     44.376209
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.724954,
+     44.377283
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.725469,
+     44.376654
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.726413,
+     44.375596
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.726821,
+     44.375227
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.727808,
+     44.375411
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.728666,
+     44.375887
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.729074,
+     44.376194
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.72843,
+     44.376654
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.727915,
+     44.377022
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.727529,
+     44.377375
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.72695,
+     44.376884
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.726671,
+     44.376761
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.726113,
+     44.376531
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.727529,
+     44.37647
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.726993,
+     44.376086
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.727808,
+     44.376056
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.729138,
+     44.377942
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.728988,
+     44.377773
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.728967,
+     44.377482
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.729546,
+     44.377589
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.729331,
+     44.377191
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.729868,
+     44.377329
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.730233,
+     44.376194
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.730726,
+     44.376071
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.731241,
+     44.37601
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.730941,
+     44.375703
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.730919,
+     44.375964
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.731306,
+     44.37578
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.729675,
+     44.376945
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.732679,
+     44.373954
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.733258,
+     44.374292
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.733087,
+     44.374062
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.732851,
+     44.374261
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.733022,
+     44.37377
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.733516,
+     44.373939
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.733666,
+     44.372942
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.734245,
+     44.373249
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.734632,
+     44.372773
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.735018,
+     44.372313
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.735018,
+     44.371991
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.735147,
+     44.3715
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.73431,
+     44.372191
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.733709,
+     44.372789
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.734052,
+     44.37262
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.734245,
+     44.372911
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.734245,
+     44.372436
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.73446,
+     44.372605
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.734782,
+     44.371991
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.728709,
+     44.374737
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.72901,
+     44.375013
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.72961,
+     44.375304
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.728945,
+     44.37443
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.729503,
+     44.374798
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.730104,
+     44.375028
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.729653,
+     44.374353
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.72961,
+     44.374016
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.729782,
+     44.373203
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.730383,
+     44.372712
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.730726,
+     44.372329
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.73137,
+     44.372712
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.730898,
+     44.373586
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.730662,
+     44.373172
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.730447,
+     44.373709
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.729975,
+     44.373571
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.730683,
+     44.374138
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.730018,
+     44.374184
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.730512,
+     44.374522
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.731842,
+     44.373172
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.731434,
+     44.373602
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.726585,
+     44.374537
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.725963,
+     44.374783
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.725426,
+     44.374982
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.725426,
+     44.37466
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.726263,
+     44.374307
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.726885,
+     44.373433
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.726907,
+     44.373801
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.727701,
+     44.374184
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.727229,
+     44.374323
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.727529,
+     44.373724
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.727829,
+     44.373203
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.728344,
+     44.372528
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.7274,
+     44.372942
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.727701,
+     44.372467
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.728559,
+     44.371914
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.729224,
+     44.372129
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.728623,
+     44.37285
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.722465,
+     44.37716
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.722122,
+     44.377129
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.722765,
+     44.377482
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.723302,
+     44.377559
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.723559,
+     44.377022
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.722873,
+     44.377206
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.722486,
+     44.376715
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.723044,
+     44.376255
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.723152,
+     44.376776
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.723516,
+     44.376347
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.723731,
+     44.375718
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.724139,
+     44.376454
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.723838,
+     44.376163
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.723903,
+     44.376669
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.724332,
+     44.37604
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.72416,
+     44.375734
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.724697,
+     44.375933
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.720856,
+     44.379016
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.720405,
+     44.378847
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.720298,
+     44.378663
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.720813,
+     44.378356
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.720984,
+     44.378648
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.72077,
+     44.378617
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.721285,
+     44.378203
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.721435,
+     44.378464
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.721049,
+     44.378418
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.721092,
+     44.378034
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.721864,
+     44.378019
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.71959,
+     44.378034
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.71944,
+     44.377804
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719418,
+     44.377497
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.718882,
+     44.377129
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.71841,
+     44.376884
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.718066,
+     44.376654
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.717573,
+     44.376623
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.717444,
+     44.376408
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.717637,
+     44.376117
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.718324,
+     44.376424
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.717744,
+     44.376439
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.718238,
+     44.376255
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719032,
+     44.376638
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.720105,
+     44.377114
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719933,
+     44.377804
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.720276,
+     44.377405
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719912,
+     44.377375
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719246,
+     44.376853
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719461,
+     44.377175
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.71562,
+     44.376608
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.714633,
+     44.376562
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.715169,
+     44.376286
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.715084,
+     44.376608
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.71547,
+     44.376408
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.716114,
+     44.376347
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.716457,
+     44.376454
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.716457,
+     44.375626
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.716736,
+     44.37581
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.717101,
+     44.375764
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.717036,
+     44.375626
+    ]
+   },
+   "properties": {
+    "class": "panel",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.714043,
+     44.379748
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.714225,
+     44.379603
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.714483,
+     44.379495
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.714912,
+     44.378889
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.713861,
+     44.37869
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.713496,
+     44.378583
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.713925,
+     44.378368
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.714043,
+     44.378184
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.714515,
+     44.378238
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.714976,
+     44.378506
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.714429,
+     44.378567
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.714622,
+     44.378813
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.714697,
+     44.378613
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.715309,
+     44.378644
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.715266,
+     44.378491
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.715105,
+     44.378667
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.714987,
+     44.378314
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.71533,
+     44.378169
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.71562,
+     44.378376
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.716274,
+     44.378483
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.718731,
+     44.378176
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.718538,
+     44.378015
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.717508,
+     44.377823
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.717111,
+     44.377762
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.717197,
+     44.377946
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.718839,
+     44.379764
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.7196,
+     44.380093
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719912,
+     44.379925
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719332,
+     44.378966
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.718603,
+     44.379303
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.717916,
+     44.381485
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.714762,
+     44.379092
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.715985,
+     44.378249
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.714547,
+     44.377819
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.714247,
+     44.37831
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.717487,
+     44.377436
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.721746,
+     44.371757
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.721553,
+     44.371466
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.721596,
+     44.37106
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.721918,
+     44.37152
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.721832,
+     44.371228
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.722175,
+     44.371313
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.720148,
+     44.371129
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719311,
+     44.371481
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719579,
+     44.37155
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.717744,
+     44.373629
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.718066,
+     44.373422
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.71842,
+     44.373774
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.724868,
+     44.370331
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.724793,
+     44.37004
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.724654,
+     44.369717
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.724514,
+     44.369595
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.724868,
+     44.369533
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.725544,
+     44.370017
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.725287,
+     44.370116
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.724976,
+     44.369978
+    ]
+   },
+   "properties": {
+    "class": "vegetation",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.712316,
+     44.386154
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.712916,
+     44.385847
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.712788,
+     44.384712
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.712487,
+     44.383946
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.712616,
+     44.382995
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.713474,
+     44.382688
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.714075,
+     44.383332
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.713474,
+     44.383823
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.713861,
+     44.384712
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.714633,
+     44.384191
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.714418,
+     44.383976
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.715191,
+     44.3837
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.71635,
+     44.387043
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.71738,
+     44.385908
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.717937,
+     44.386737
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.717337,
+     44.387013
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.71871,
+     44.387105
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.71974,
+     44.387135
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.718882,
+     44.386798
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.722486,
+     44.385939
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.723216,
+     44.386185
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.7221,
+     44.387074
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.721628,
+     44.387043
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.721113,
+     44.386614
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.720598,
+     44.386062
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.712058,
+     44.381799
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.730211,
+     44.371124
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.729653,
+     44.370541
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.728323,
+     44.371155
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.729138,
+     44.370725
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.730769,
+     44.370234
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.730083,
+     44.369897
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.730726,
+     44.369621
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.729997,
+     44.369253
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.731241,
+     44.36913
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.730812,
+     44.368946
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.736434,
+     44.372228
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.735833,
+     44.372903
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.735061,
+     44.373578
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.734417,
+     44.37413
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.733988,
+     44.374805
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.733773,
+     44.375081
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.720512,
+     44.384436
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.720984,
+     44.384682
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.721328,
+     44.384896
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.721886,
+     44.385203
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.722229,
+     44.384835
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.722572,
+     44.384498
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.731241,
+     44.380817
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.731499,
+     44.380326
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.731842,
+     44.379897
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.714333,
+     44.374897
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.713775,
+     44.37456
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.714333,
+     44.37413
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.714976,
+     44.374437
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.715491,
+     44.373977
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.714848,
+     44.373762
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.714418,
+     44.373271
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.716135,
+     44.380296
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.715405,
+     44.38005
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.714976,
+     44.379652
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.715706,
+     44.379345
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.71635,
+     44.37956
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.716607,
+     44.379897
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.715749,
+     44.379744
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.716865,
+     44.380848
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.717251,
+     44.381032
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.718624,
+     44.380756
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.718796,
+     44.380357
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.728065,
+     44.380388
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.728623,
+     44.379989
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.728623,
+     44.37956
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.72798,
+     44.379836
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.729396,
+     44.379958
+    ]
+   },
+   "properties": {
+    "class": "other",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.715234,
+     44.387013
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.714805,
+     44.386982
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.715277,
+     44.386461
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.733687,
+     44.377136
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.731413,
+     44.377412
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.731928,
+     44.37683
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.732357,
+     44.3764
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.732915,
+     44.375787
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.726563,
+     44.385448
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.726563,
+     44.386583
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.727379,
+     44.386369
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.727808,
+     44.385234
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.72695,
+     44.384927
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.728023,
+     44.384774
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.727508,
+     44.384467
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.726735,
+     44.386982
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.725877,
+     44.387135
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.729911,
+     44.382719
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.728666,
+     44.382136
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.729911,
+     44.382197
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.730383,
+     44.381737
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.729911,
+     44.380909
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.729868,
+     44.381523
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.728065,
+     44.382872
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20261024T092039_20261024T092235_T34TGQ",
+    "image_date": "2026-10-24"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719697,
+     44.378402
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719611,
+     44.378019
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719075,
+     44.377574
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.718538,
+     44.377237
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.718066,
+     44.376715
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.717766,
+     44.37601
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.718367,
+     44.376546
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.718066,
+     44.376209
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.718882,
+     44.376531
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719096,
+     44.376869
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.718603,
+     44.376899
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719032,
+     44.377145
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719504,
+     44.37693
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719482,
+     44.377313
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719676,
+     44.377513
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719933,
+     44.377252
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.720233,
+     44.37739
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.720641,
+     44.377528
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.720405,
+     44.377681
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719976,
+     44.378157
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719933,
+     44.377789
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.720212,
+     44.377911
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719697,
+     44.378126
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719203,
+     44.377865
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719075,
+     44.377574
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.71974,
+     44.377789
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.718989,
+     44.377298
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.718603,
+     44.37739
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.718324,
+     44.376976
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.71798,
+     44.377022
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.718388,
+     44.376761
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719997,
+     44.377666
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.720169,
+     44.377543
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     23.719933,
+     44.377375
+    ]
+   },
+   "properties": {
+    "class": "bare",
+    "image_id": "20260527T092019_20260527T092301_T34TGQ",
+    "image_date": "2026-05-27"
+   }
+  }
+ ]
+}
