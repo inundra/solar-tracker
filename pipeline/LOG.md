@@ -16,6 +16,15 @@ Template:
 
 ---
 
+## 2026-12-09 · P11 · First real check-run against ground truth
+- **Done:** re-extracted the 6 product parks with the 5-park classifier (Tismana 2 labels in), `python -m checks.check_run --run` against the validation team's `parcuri.csv` + `stadii_lunare.csv` (36 GT months per park). `checks/parc_ids.yaml` was already filled. A first attempt was stopped by Claude Code (machine low on memory) after Tismana 1; resumed.
+- **Why:** first measurement of stages and dates; until now only MWp had been checked.
+- **Result:** stage accuracy Tismana 1 41%, Tismana 2 41%, Rovinari 28%, Ișalnița 50%, Văcărești 29%, Titu 26% (mean 36%); clearing detected 592–848 days too early at every park (mean |err| 722 d); modules: Ișalnița −1375 d, Văcărești −167 d; MWp: Văcărești 126–169 vs 126 (+17%), Titu 21–28 vs 54.28 (−55%), Ișalnița 3.5–4.7 vs 90 (−95%). 0/6 end `nesigur`. Table `data/check_runs/2026-12-09_cb89668-dirty.md` (dirty = uncommitted notebook only).
+- **Diagnosis:** (1) clearing fires on farmland crop rotation: the same-month vegetation baseline rests on one earlier year (Titu June 2023: veg 0.47 vs 2022 baseline 0.82, bare 0.27 → "cleared", two years before the works); nothing requires the change to persist. (2) modules fire on winter scenes misread as panel (Ișalnița Dec 2022 median `frac_panel` 0.54). (3) stages are monotonic, so one early false trigger fixes the whole series.
+- **Not checked / risks:** GT stage months not inspected one by one; Văcărești `construit` from 2025-01 vs GT not checked month by month.
+- **Next:** P12-style single fix for stages: decide stage events from a per-pixel persistent change (leaf-on, rolling), like the MWp mask; proposal to the human first.
+- **Commit:** main (local)
+
 ## 2026-12-08 · P8 / P13 · Review fixes; correction: MWp calibration figures are in-sample
 - **Done:** `pipeline-reviewer` run on today's 4 commits (80ff4f0..faa92eb). Fixed: `src/panelmask.py` sums the area on the first scene's 10 m UTM grid (was EPSG:4326), keeps one scene per date (overlapping tiles voted twice), stores `n_matched` (scenes EE actually found) and `area_ha` checks that, search start from `start_date`; `mwp.py` docstring; `run.calibration_table` no longer skips parks without a timeseries CSV (same rows as `src.mwp`); `CONTRACT.md` documents the new `panel_area_ha` meaning and CALIB ids in `density_train_parks` (schema unchanged). Tismana 2 labels merged (PR #69, raresrl); `labels.no_other_sites: [tismana_2]` (no water, road, roof or concrete in its outline), with test.
 - **Correction (blocking review finding):** the quantiles [0.25, 0.75], Titu's `calibration: false` and P12's `area_months` were chosen after seeing errors on the same parks, so the calibration numbers in the 3 entries below are **in-sample selection, not a clean leave-one-park-out metric**. Rule frozen as is; accuracy gets quoted only from calibration parks added later (Părău 1, Călugăreni, …) that took no part in the choice.

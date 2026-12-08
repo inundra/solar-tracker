@@ -27,7 +27,7 @@ Status values: `planned` / `in progress` / `working` / `replaced` (say by what; 
 
 ## 3. Current results
 
-**2026-12-01 baseline (before labels and ground truth), `python -m checks.check_run --run`:** all 6 parks end `nesigur` (no class fractions: 0 labels, so `stage.observations` is empty); no MWp; no ground truth delivered yet (`validare/` has only the format examples) and no `parc_id` links, so stage accuracy, date errors and MWp error are all "–". Panel IoU is n/a by design (no panel polygon output). Not a model result: the next check-run after labels + GT is the first real one.
+**2026-12-09 check-run (commit cb89668, 5 labelled parks, `data/check_runs/2026-12-09_cb89668-dirty.md`):** stage accuracy 26–50% (mean 36%); clearing detected ~2 years early at all 6 parks (crop rotation against a one-year same-month baseline), modules early where found (winter panel misreads); MWp Văcărești +17% (in interval), Titu −55%, Ișalnița −95% (mask undercount); 0/6 `nesigur`. Stages are the weak part now.
 
 After each `/check-run`, replace this with the latest summary (mean stage accuracy, date error, MWp rel. error vs ±8%, # `nesigur`) and the date / commit it came from.
 
