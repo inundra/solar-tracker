@@ -117,7 +117,7 @@ def main(argv=None) -> None:
     p = params.load()
     start, end = args.start or p["start_date"], args.end or str(date.today() + timedelta(days=1))
     try:
-        todo = sites.load() if args.all else [sites.get(args.site)]
+        todo = sites.load_all() if args.all else [sites.get(args.site)]
         project = ee_client.init()
     except (KeyError, RuntimeError) as e:
         raise SystemExit(str(e))

@@ -14,10 +14,19 @@ import pandas as pd
 log = logging.getLogger(__name__)
 
 
-def density_range(densities: list[float], widen: float) -> list[float]:
+def density_range(densities: list[float], widen: float, q: list[float]) -> list[float]:
+    """Quantiles q of the training parks' densities (not min-max: one outlier park set the whole interval,
+    decided 2026-12-08), each end widened by `widen`."""
     if not densities:
         raise ValueError("no calibration park with panel area and reported MWp")
-    return [min(densities) * (1 - widen), max(densities) * (1 + widen)]
+    s = pd.Series(densities, dtype=float)
+    return [float(s.quantile(q[0])) * (1 - widen), float(s.quantile(q[1])) * (1 + widen)]
+
+
+def calibration_mwp(site: dict) -> float | None:
+    """Reported MWp if the park may calibrate the density; sites.yaml `calibration: false` keeps it out
+    (its reported MWp still scores it in the check-run)."""
+    return site.get("reported_mwp") if site.get("calibration", True) else None
 
 
 def interval(area_ha: float, dens: list[float]) -> dict:
@@ -41,13 +50,13 @@ def estimate(site_id: str, area_ha: float | None, table: pd.DataFrame, p: dict) 
     train = train[train["site_id"] != site_id]
     if area_ha is None or pd.isna(area_ha) or train.empty:
         return None
-    dens = density_range(list(train["density"]), p["mwp"]["target_rel_error"])
+    dens = density_range(list(train["density"]), p["mwp"]["target_rel_error"], p["mwp"]["density_quantiles"])
     m = interval(area_ha, dens)
     return {"mwp": m, "mwac": mwac(m, p["mwp"]["dc_ac_ratio"]), "density": dens,
             "train_parks": sorted(train["site_id"]), "held_out": True}
 
 
-def calibrate(table: pd.DataFrame, widen: float) -> pd.DataFrame:
+def calibrate(table: pd.DataFrame, widen: float, q: list[float]) -> pd.DataFrame:
     """One row per usable park held out: density from the others, MWp interval, reported value, hit/miss."""
     u = usable(table)
     rows = []
@@ -55,7 +64,7 @@ def calibrate(table: pd.DataFrame, widen: float) -> pd.DataFrame:
         train = u[u["site_id"] != r["site_id"]]
         if train.empty:
             continue
-        dens = density_range(list(train["density"]), widen)
+        dens = density_range(list(train["density"]), widen, q)
         m = interval(r["panel_area_ha"], dens)
         mid = (m["low"] + m["high"]) / 2
         rows.append({"site_id": r["site_id"], "train_parks": ",".join(sorted(train["site_id"])),
@@ -79,15 +88,15 @@ def main() -> None:
     log.info("log=%s params_hash=%s ee_project=%s widen=%s dc_ac=%s", path, params.hash_(), project,
              p["mwp"]["target_rel_error"], p["mwp"]["dc_ac_ratio"])
     rows = []
-    for s in sites.load():  # one small getInfo per site (AOI area), not per scene
+    for s in sites.load_all():  # CALIB parks too: they exist for this table
         mask = panelmask.load(s["id"]) or {}
         log.info("%s mask scenes=%d classifier_trained_on=%s made_at=%s", s["id"], len(mask.get("scenes", [])),
                  mask.get("classifier_trained_on"), mask.get("made_at"))
         rows.append({"site_id": s["id"], "panel_area_ha": panelmask.area_ha(mask, p),
-                     "reported_mwp": s.get("reported_mwp")})
+                     "reported_mwp": calibration_mwp(s)})
     table = pd.DataFrame(rows)
     log.info("panel area and reported MWp:\n%s", table.to_string(index=False))
-    cal = calibrate(table, p["mwp"]["target_rel_error"])
+    cal = calibrate(table, p["mwp"]["target_rel_error"], p["mwp"]["density_quantiles"])
     log.info("calibration, one row per held-out park:\n%s", cal.to_string(index=False, float_format="%.3f") if len(cal)
              else "no calibration yet: needs >= 2 parks with panel area (python -m src.panelmask --all) and reported_mwp")
 

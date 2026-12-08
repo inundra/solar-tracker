@@ -85,7 +85,7 @@ def main(argv=None) -> None:
     who.add_argument("--all", action="store_true")
     args = ap.parse_args(argv)
     try:
-        todo = sites.load() if args.all else [sites.get(args.site)]
+        todo = sites.load_all() if args.all else [sites.get(args.site)]
         project = ee_client.init()
     except (KeyError, RuntimeError) as e:
         raise SystemExit(str(e))

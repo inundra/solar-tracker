@@ -30,7 +30,8 @@ mwp:
   density_mwp_per_ha: null  # not set by hand: src/mwp.py fits it per park from the OTHER parks' reported_mwp (P8)
   dc_ac_ratio: [1.10, 1.40]
   area_months: [4, 5, 6, 7, 8, 9, 10]  # panel area only from leaf-on scenes: Nov-Mar scenes misread panels (P12, decided 2026-12-08)
-  target_rel_error: 0.08    # ±8% goal from README
+  target_rel_error: 0.08    # ±8% goal from README; also widens each end of the density interval
+  density_quantiles: [0.25, 0.75]  # density interval = these quantiles of the other parks' MWp/ha, not min-max (decided 2026-12-08)
 
 panel_mask:                 # src/panelmask.py: per-pixel vote over a year of clear leaf-on scenes (step 1a, 2026-12-08)
   months_back: 12

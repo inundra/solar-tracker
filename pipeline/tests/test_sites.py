@@ -12,6 +12,16 @@ def test_load_all_sites_have_role_and_geometry():
     assert all(s["geometry"] for s in all_sites)
 
 
+def test_calibration_parks_only_in_load_all():
+    # CALIB parks only calibrate MWp density: never a product output, never in product loops
+    calib = [s for s in sites.load_all() if s["role"] == "CALIB"]
+    assert calib and all(s.get("reported_mwp") and s.get("reported_source") and s.get("s1_orbit") for s in calib)
+    assert not {s["id"] for s in calib} & {s["id"] for s in sites.load()}
+    assert sites.get(calib[0]["id"])["role"] == "CALIB"
+    with pytest.raises(SystemExit):
+        main(["--site", calib[0]["id"]])
+
+
 def test_get_known_and_unknown():
     assert sites.get("isalnita")["name"] == "Ișalnița"  # diacritics survive utf-8 load
     with pytest.raises(KeyError, match="tismana_1"):

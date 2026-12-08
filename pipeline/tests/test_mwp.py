@@ -3,14 +3,28 @@ import pytest
 
 from src import mwp
 
-P = {"mwp": {"dc_ac_ratio": [1.10, 1.40], "target_rel_error": 0.08, "area_months": [4, 5, 6, 7, 8, 9, 10]}, "stage": {"window_days": 45, "min_obs_window": 2}}
+P = {"mwp": {"dc_ac_ratio": [1.10, 1.40], "target_rel_error": 0.08, "density_quantiles": [0.0, 1.0], "area_months": [4, 5, 6, 7, 8, 9, 10]}, "stage": {"window_days": 45, "min_obs_window": 2}}
 
 
 def test_density_range_widened_by_target_error():
-    assert mwp.density_range([1.0], 0.08) == pytest.approx([0.92, 1.08])
-    assert mwp.density_range([0.9, 1.2, 1.0], 0.08) == pytest.approx([0.9 * 0.92, 1.2 * 1.08])
+    assert mwp.density_range([1.0], 0.08, [0.25, 0.75]) == pytest.approx([0.92, 1.08])
+    assert mwp.density_range([0.9, 1.2, 1.0], 0.08, [0.0, 1.0]) == pytest.approx([0.9 * 0.92, 1.2 * 1.08])
     with pytest.raises(ValueError, match="no calibration park"):
-        mwp.density_range([], 0.08)
+        mwp.density_range([], 0.08, [0.25, 0.75])
+
+
+def test_density_range_quantiles_ignore_one_outlier():
+    # 2026-12-08: min-max let one park (Titu, 2.76 MWp/ha vs 1.06-1.61) set the whole interval
+    d = [1.06, 1.16, 1.25, 2.76]
+    lo, hi = mwp.density_range(d, 0.0, [0.25, 0.75])
+    assert (lo, hi) == pytest.approx((pd.Series(d).quantile(0.25), pd.Series(d).quantile(0.75)))
+    assert hi < 2.0
+
+
+def test_calibration_mwp_respects_exclusion():
+    assert mwp.calibration_mwp({"reported_mwp": 54.28}) == 54.28
+    assert mwp.calibration_mwp({"reported_mwp": 54.28, "calibration": False}) is None
+    assert mwp.calibration_mwp({}) is None
 
 
 def test_interval_and_mwac():
@@ -26,12 +40,12 @@ def table():
 
 
 def test_calibrate_never_uses_the_held_out_park():
-    cal = mwp.calibrate(table(), 0.08).set_index("site_id")
+    cal = mwp.calibrate(table(), 0.08, [0.0, 1.0]).set_index("site_id")
     assert list(cal.index) == ["a", "b", "c"]                       # d has no panel area: not usable
     assert cal.loc["a", "train_parks"] == "b,c"
     assert (cal.loc["a", "density_low"], cal.loc["a", "density_high"]) == pytest.approx((0.9 * 0.92, 1.1 * 1.08))
     changed = table().assign(reported_mwp=[500.0, 110.0, 36.0, 70.0])
-    again = mwp.calibrate(changed, 0.08).set_index("site_id")
+    again = mwp.calibrate(changed, 0.08, [0.0, 1.0]).set_index("site_id")
     assert again.loc["a", "mwp_low"] == pytest.approx(cal.loc["a", "mwp_low"])   # own MWp never enters its row
     assert bool(cal.loc["a", "within"]) == (cal.loc["a", "mwp_low"] <= 50.0 <= cal.loc["a", "mwp_high"])
 

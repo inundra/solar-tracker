@@ -55,8 +55,44 @@ sites:
     s1_orbit: 131         # fixed 2026-11-14: most distinct dates 2022-01-01..2026-11-14 (131:202 109:200 7:200 29:198 36:1); ties -> lowest
     atr_id: null
     reported_mwp: 54.28   # Enery Titu, 54.28 MWp DC / 42.60 MWac
+    calibration: false    # 2026-12-08: mask catches ~60% of its panels (S2 check), density 2.76 MWp/ha vs 1.06-1.61 elsewhere; scored, not used to calibrate
     reported_source: https://www.energynomics.ro/en/enery-inaugurates-new-54-mw-pv-park-in-titu
     # Drawn 2026-11-14 from S2 2024-2026 sequence: new single site on 2024 cropland, Titu UAT, toward Potlogi; cleared spring 2025,
     # panels by spring 2026 (matches Enery: construction Feb 2025, energised Mar 2026), ~60 ha (fits 54 MWp on trackers).
     # NOT the block at ~25.59,44.627 (older park + 2025-26 extensions, likely Enexus "Titu 1" 20 MWp). Small PV-roofed farm buildings sit inside the E buffer.
     geometry: [[[25.6069, 44.6089], [25.6191, 44.6180], [25.6227, 44.6177], [25.6258, 44.6141], [25.6256, 44.6047], [25.6144, 44.6047], [25.6102, 44.6058], [25.6069, 44.6089]]]
+
+  # CALIB: calibration-only parks (step 2, 2026-12-08). Built parks with a public developer-reported MWp; used only for the
+  # MWp density (src.mwp, run.calibration_table), never a product output (sites.load() leaves them out, src.run refuses them).
+  # Outlines drawn by the agent from S2 summer composites 2024 vs 2026 (TZ-SAM used only to find them); no labels needed.
+  - id: ratesti
+    name: Rătești
+    county: Argeș
+    role: CALIB
+    s1_orbit: 131         # picked 2026-12-08: most distinct dates 2022-01-01..2026-12-08 (131:206 109:204 7:204 29:202 36:1)
+    atr_id: null
+    reported_mwp: 155     # Nofar/Econergy, 155 MWp, ~170 ha, inaugurated 2023-10-31
+    reported_source: https://www.economica.net/nofar-si-econergy-au-inaugurat-cel-mai-mare-parc-fotovoltaic-din-europa-de-sud-est-de-155-mwp-la-ratesti-arges_703006.html
+    # Fully built on the 2024 and 2026 summer composites; outline = panel field + ~150 m, S edge stops at the motorway.
+    geometry: [[[25.17473, 44.7143], [25.18385, 44.71732], [25.18689, 44.71732], [25.18757, 44.7143], [25.19162, 44.7143], [25.19365, 44.71161], [25.19939, 44.71161], [25.19939, 44.70893], [25.195, 44.70389], [25.19162, 44.70121], [25.17608, 44.70188], [25.17304, 44.70389], [25.17304, 44.7096], [25.17473, 44.7143]]]
+  - id: studina
+    name: Studina
+    county: Olt
+    role: CALIB
+    s1_orbit: 7           # picked 2026-12-08 (7:204 29:202)
+    atr_id: null
+    reported_mwp: 174     # Renalfa (ex China Huadian), 174 MWp / 134 MWac, ~164 ha, commercial operation 02/2026
+    reported_source: https://financialintelligence.ro/renalfa-ipp-preia-integral-parcul-fotovoltaic-studina-de-174-mwp-din-judetul-olt-grupul-estimeaza-investitii-de-peste-25-miliarde-de-euro-in-romania/
+    # Fields in summer 2024, panels in summer 2026. Outline includes the forest E of the W blocks (no panels there);
+    # stops W of Studina village and the buildings at its SE corner.
+    geometry: [[[24.3805, 43.9825], [24.3995, 43.9825], [24.4005, 43.979], [24.4165, 43.9745], [24.4165, 43.9668], [24.399, 43.967], [24.388, 43.968], [24.3805, 43.9745], [24.3805, 43.9825]]]
+  - id: ciorani
+    name: Ciorani 1 + 2
+    county: Prahova
+    role: CALIB
+    s1_orbit: 131         # picked 2026-12-08 (131:206 109:204 36:1)
+    atr_id: null
+    reported_mwp: 85      # PPC: Ciorani 20.04 MW + Ciorani 2 64.98 MW (ex Eximprod, 65 MWp, trackers), 85 MWp total
+    reported_source: https://e-nergia.ro/ppc-a-depasit-pragul-de-1-500-mw-instalati-in-regenerabil-in-romania-tinta-este-de-2-000-mw-la-finalul-acestui-an
+    # Summer 2024: the S blocks only (Ciorani 1); summer 2026: the long NW-SE strips added (Ciorani 2). One outline for both.
+    geometry: [[[26.38728, 44.80848], [26.39097, 44.80848], [26.40742, 44.79868], [26.40708, 44.79564], [26.40238, 44.7926], [26.40104, 44.7899], [26.39299, 44.7899], [26.39164, 44.79395], [26.38493, 44.79936], [26.3856, 44.80375], [26.38728, 44.80848]]]

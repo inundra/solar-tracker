@@ -55,11 +55,11 @@ def build_output(site: dict, df, meta: dict, res: dict, area, est: dict | None, 
 def calibration_table(p: dict) -> pd.DataFrame:
     """Panel area (from data/panelmask/) and reported MWp of every park with a cache."""
     rows = []
-    for s in sites.load():
+    for s in sites.load_all():  # CALIB parks calibrate the density too
         if not (extract.TS_DIR / f"{s['id']}.csv").exists():
             continue
         rows.append({"site_id": s["id"], "panel_area_ha": panelmask.area_ha(panelmask.load(s["id"]), p),
-                     "reported_mwp": s.get("reported_mwp")})
+                     "reported_mwp": mwp.calibration_mwp(s)})
     return pd.DataFrame(rows, columns=["site_id", "panel_area_ha", "reported_mwp"])
 
 
@@ -73,6 +73,8 @@ def main(argv=None, log_dir: Path = LOG_DIR, out_dir: Path = OUT_DIR) -> None:
         site = sites.get(args.site)  # before logging: the id becomes part of the log file name
     except KeyError as e:
         ap.error(str(e))
+    if site["role"] == "CALIB":
+        ap.error(f"{site['id']} is a calibration-only park (role CALIB): no output")
     try:
         project = ee_client.init()  # before logging: a failed start leaves no empty log
     except RuntimeError as e:
