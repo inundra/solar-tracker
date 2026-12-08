@@ -16,6 +16,22 @@ Template:
 
 ---
 
+## 2026-12-08 · P12 · Panel area for MWp from leaf-on scenes only
+- **Done:** `mwp.panel_area_ha` keeps only clear obs in `mwp.area_months` (new param, Apr–Oct) before the `window_days` median; test `test_panel_area_ignores_winter_scenes`. First real classify + MWp runs with 3, then 4 labelled parks.
+- **Why:** with 4 labelled parks the panel area came from the last 45 days (mid-Oct to early Dec), where the classifier misreads panels: 2026 monthly median `frac_panel` Titu 0.13–0.14 Jun–Aug but 0.02 Nov; Văcărești (built all year) 0.00–0.45 by season; Ișalnița 0.43 in Feb 2026, five months before panels. One change, per P12.
+- **Result:** classify (leave-one-park-out, accuracy on held-out label points), 3 → 4 parks: Tismana 1 0.528 → 0.631 (water `other` read as panel → read as vegetation), Titu 0.895 → 0.920, Văcărești 0.847 → 0.755 (52 of 206 panel → vegetation), Ișalnița 0.804 (39 of 56 vegetation → panel). Panel area ha, last 45 days → leaf-on: Titu 5.5 → 17.0, Văcărești 106 → 118, Ișalnița 209 → 8.1, Tismana 1/2, Rovinari 2–6 → 0.3–1.4 (were 31–129 with 3 parks). MWp mid error: Titu −88% → −67%, Văcărești +736% → +199%; far from ±8%. Logs `data/logs/classify_20261208-*.log`, `data/logs/mwp_20261208-*.log`. Offline tests 69 passed.
+- **Not checked / risks:** leaf-on window lands on Sep–Oct, where panel fractions are still low (Titu 0.07–0.11) and Ișalnița was only just finished. Root cause: per-scene classification that does not carry over between parks, plus density from one other park only. Stage dates (`stage.py`) still see the winter swings. `pipeline-reviewer` not run (agent not loaded in this session).
+- **Next:** replace per-scene panel fractions with a per-pixel annual panel mask (planned 2026-12-08, needs approval and a `docs/decizii/` note); more calibration parks with public MWp (OSM / TZ-SAM); then Tismana 2, Rovinari labels.
+- **Commit:** pipeline/p12-leaf-on-panel-area
+
+## 2026-12-08 · P5 · Labels: Ișalnița
+- **Done:** `labels/isalnita.geojson` 433 points (panel 245, bare 58, vegetation 56, other 74), drawn by human in `p5_draw_labels.ipynb` on 2026-10-24 (`20261024T092039_20261024T092235_T34TGQ`, every block mounted: panel, vegetation, other, 24 bare) and 2026-05-27 (`20260527T092019_20260527T092301_T34TGQ`, levelled ground before panels: 34 bare). Both clear_frac 1.0.
+- **Why / decisions:** agent check sampled each point on its own scene: 27 October `bare` points had NDVI ≥ 0.40 (grass regrown on the levelled ground), deleted with human OK and replaced by bare points on the May scene.
+- **Result:** class medians: panel NDVI 0.14 / B8 962 / NDBI 0.47 (darker and cleaner than Titu 0.40 and Văcărești 0.45), bare NDVI 0.20, vegetation 0.64, other 0.11 (mostly bright roofs and concrete, 8 of 74 dark). `python -m src.labels`: isalnita ok.
+- **Not checked / risks:** 8 October bare points kept at NDVI 0.36–0.39; the May bare points sit in one ~230 m strip on the W side (lon 23.718–23.721); 1 duplicate pixel. Checked by spectra, not by eye.
+- **Next:** classify with 4 parks (see P12 entry above).
+- **Commit:** pipeline/p12-leaf-on-panel-area
+
 ## 2026-12-06 · P5 · Labels: Tismana 1
 - **Done:** `labels/tismana_1.geojson` 195 points (bare 71, vegetation 69, other 55, no panel: park not built), drawn by the human in `p5_draw_labels.ipynb` on two scenes: 2026-08-25 (`20260825T092029_20260825T092726_T34TFQ`, dump levelling under way: bare 37, vegetation 69, other 30) and 2023-07-30 (`20230730T093041_20230730T093037_T34TFQ`, before the works: bare 34, other 25). Both scenes clear_frac 1.0.
 - **Why / decisions:** summer 2026 shows the levelled dump (bare) next to forest; summer 2023 is before the works and safely clear of them (LABELLING.md: one recent, one pre-works scene). The bright ground east of the outline is Tismana 2, not missed park area. Checked by the agent: each point sampled on its own scene, flagged when > 6 MAD from its class median on that scene; 15 removed: 8 `vegetation` on the top band (NDVI 0.08-0.22, bare ground or track), 2 `vegetation` with sparse cover (NDVI 0.43-0.44), 1 `bare` too green (NDVI 0.33), 4 `other` on the lake shore (mixed water/grass pixels).

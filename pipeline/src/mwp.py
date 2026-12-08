@@ -17,9 +17,10 @@ log = logging.getLogger(__name__)
 
 
 def panel_area_ha(df: pd.DataFrame, aoi_ha: float, p: dict) -> float | None:
-    """Median panel fraction of the clear observations in the last stage.window_days, times the AOI area;
-    None if that window holds fewer than stage.min_obs_window observations."""
+    """Median panel fraction of the clear leaf-on observations (months in mwp.area_months) in the stage.window_days
+    up to the newest one, times the AOI area; None if that window holds fewer than stage.min_obs_window observations."""
     o = stage.observations(df)
+    o = o[o["date"].dt.month.isin(p["mwp"]["area_months"])]  # winter scenes misread panels (P12)
     if o.empty:
         return None
     recent = o[o["date"] > o["date"].max() - pd.Timedelta(days=p["stage"]["window_days"])]

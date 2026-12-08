@@ -29,6 +29,7 @@ stage:
 mwp:
   density_mwp_per_ha: null  # not set by hand: src/mwp.py fits it per park from the OTHER parks' reported_mwp (P8)
   dc_ac_ratio: [1.10, 1.40]
+  area_months: [4, 5, 6, 7, 8, 9, 10]  # panel area only from leaf-on scenes: Nov-Mar scenes misread panels (P12, decided 2026-12-08)
   target_rel_error: 0.08    # ±8% goal from README
 
 classifier:

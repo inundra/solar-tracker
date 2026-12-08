@@ -16,7 +16,7 @@ Status: `todo` / `doing` / `done` / `blocked(<reason>)`. Do items in order unles
 
 | ID | Status | Task | Done when |
 |---|---|---|---|
-| P5 | doing | `labels/`: panel / bare / vegetation / other points per park (**human-drawn**; agent prepares the notebook to draw them) | ≥ 50 points per class per park (panel only in `labels.panel_sites`, decided 2026-12-01), source image date recorded (tooling done 2026-12-01: `p5_draw_labels.ipynb` + `src/labels.py`; EE tile display checked on Titu; 2026-12-02: Titu 572 pts and Văcărești 444 pts done, 2 scenes each; 2026-12-06: Tismana 1 195 pts done, 2 scenes; Ișalnița, Tismana 2, Rovinari pending) |
+| P5 | doing | `labels/`: panel / bare / vegetation / other points per park (**human-drawn**; agent prepares the notebook to draw them) | ≥ 50 points per class per park (panel only in `labels.panel_sites`, decided 2026-12-01), source image date recorded (tooling done 2026-12-01: `p5_draw_labels.ipynb` + `src/labels.py`; EE tile display checked on Titu; 2026-12-02: Titu 572 pts and Văcărești 444 pts done, 2 scenes each; 2026-12-06: Tismana 1 195 pts done, 2 scenes; 2026-12-08: Ișalnița 433 pts done, 2 scenes; Tismana 2, Rovinari pending) |
 | P6 | doing | `classify.py`: RF, fixed seed, leave-one-park-out training; class fractions per scene added to the CSV | Per held-out park: confusion matrix printed; fractions in CSV (code done 2026-12-01: `python -m src.classify`, `frac_*` columns, yearly fetch; waits on P5 labels for the real run) |
 | P7 | done | `stage.py` (pure) | Unit tests on fixture series: clean build, cloudy gap → `nesigur`, never-started, flicker not confirmed (done 2026-12-01: 9 tests; relative veg drop, same-month baseline, stable-plateau `construit`) |
 | P8 | doing | `mwp.py` (pure) + density factor calibration leave-one-park-out | Unit tests; calibration table per held-out park (code + 5 tests + run log done 2026-12-01; table needs `frac_panel`, i.e. P5 labels) |
@@ -29,7 +29,7 @@ Status: `todo` / `doing` / `done` / `blocked(<reason>)`. Do items in order unles
 | ID | Status | Task | Done when |
 |---|---|---|---|
 | P11 | doing | `/check-run` on all 6 parks; hand results to validation team (they own `validare/rezultate/`) | Metric table: stage accuracy, date error (days), MWp error % vs ±8%, panel IoU (2026-12-01: checker `python -m checks.check_run [--run]` built and run as a baseline; real metrics wait on labels (P5) and the validation team's `parcuri.csv` / `stadii_lunare.csv`) |
-| P12 | todo | Fix the worst failure mode found in P11 (one change, re-run, decision note if params change) | Before/after table |
+| P12 | done | Fix the worst failure mode found in P11 (one change, re-run, decision note if params change) | Before/after table (done 2026-12-08: panel area from leaf-on scenes only, `mwp.area_months`; MWp error Titu −88% → −67%, Văcărești +736% → +199%; table in LOG; decision note pending) |
 | P13 | todo | If MWp misses ±8%: switch reporting to interval only (README plan B), draft note for `docs/decizii/` | Decision note PR opened |
 
 ## Week 5 (5–11 Dec): freeze

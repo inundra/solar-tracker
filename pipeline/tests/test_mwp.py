@@ -3,7 +3,7 @@ import pytest
 
 from src import extract, mwp
 
-P = {"mwp": {"dc_ac_ratio": [1.10, 1.40], "target_rel_error": 0.08}, "stage": {"window_days": 45, "min_obs_window": 2}}
+P = {"mwp": {"dc_ac_ratio": [1.10, 1.40], "target_rel_error": 0.08, "area_months": [4, 5, 6, 7, 8, 9, 10]}, "stage": {"window_days": 45, "min_obs_window": 2}}
 
 
 def test_density_range_widened_by_target_error():
@@ -56,3 +56,12 @@ def test_panel_area_from_recent_clear_observations():
     assert mwp.panel_area_ha(df.iloc[0:0], 100.0, P) is None
     assert mwp.panel_area_ha(df.iloc[[0]], 100.0, P) is None                     # one recent obs is too thin
     assert mwp.panel_area_ha(df.assign(frac_panel=float("nan")), 100.0, P) is None
+
+
+def test_panel_area_ignores_winter_scenes():
+    # built park: winter scenes misread as low panel fraction must not set the area (P12, 2026-12-08)
+    rows = [{"sensor": "S2", "date": d, "system_index": f"i{d}", "obs": True, "frac_vegetation": 0.3,
+             "frac_bare": 0.3, "frac_panel": fp, "frac_other": 0.1}
+            for d, fp in [("2026-09-20", 0.40), ("2026-10-15", 0.36), ("2026-11-20", 0.02), ("2026-12-03", 0.06)]]
+    df = pd.DataFrame(rows).reindex(columns=extract.COLS).assign(date=lambda d: pd.to_datetime(d["date"]))
+    assert mwp.panel_area_ha(df, 100.0, P) == pytest.approx(100.0 * 0.38)
