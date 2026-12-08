@@ -16,6 +16,14 @@ Template:
 
 ---
 
+## 2026-12-08 · P5 · Labels: Tismana 2 (no `other`)
+- **Done:** `labels/tismana_2.geojson` 315 points (bare 178, vegetation 137, other 0, no panel: park not built), drawn by the human in `p5_draw_labels.ipynb` on two scenes: 2026-08-25 (`20260825T092029_20260825T092726_T34TFQ`, levelled dump: bare 178, vegetation 75) and 2023-07-30 (`20230730T093041_20230730T093037_T34TFQ`, before the works: vegetation 62, forest only). Both scenes clear_frac 1.0.
+- **Why / decisions:** same two scenes as Tismana 1 (same tile, same reasons). The mine benches west of the levelled area (narrow steps, tracks and shadows) were left out: mixed 10 m pixels; the unlevelled dump in 2023 (sparse grass, erosion gullies) left out for the same reason. Checked by the agent (each point sampled on its own scene, > 6 MAD from its class median): removed 2 `bare` (NDVI 0.26, 0.36) and 1 `vegetation` (NDVI 0.38). Also removed all 14 `other` points: they sat on one ~60 × 40 m dark patch near the north edge with median B8 370-440 and NDVI 0.26-0.33, i.e. neither water (Tismana 1 lake: B8 ~200, NDVI ~0.06) nor asphalt/roof; most likely shadow or wet vegetation.
+- **Result:** class medians, 2026-08-25: bare NDVI 0.09, vegetation 0.79; 2023-07-30: vegetation 0.86. `python -m src.labels`: tismana_2 missing `other` 50.
+- **Not checked / risks:** **no `other` points**: the outline has no water, wide road, roof or concrete. Tismana 2 cannot reach the 50-per-class target for `other`; needs the pipeline owner's call (exception like `panel`, or accept). Many 2026 `vegetation` points sit on the narrow forest strips along the north and east edges of the levelled area (only 1 flagged, but they are close to bare ground).
+- **Next:** pipeline owner decides on `other` for Tismana 2; Rovinari; then `python -m src.classify`.
+- **Commit:** pipeline/labels-tismana-2
+
 ## 2026-12-08 · P8 / step 1a · Panel area from a per-pixel annual panel mask
 - **Done:** new `src/panelmask.py`: the clear leaf-on S2 obs (`mwp.area_months`) of the last `panel_mask.months_back` (12) months, each classified with the site's held-out classifier; a pixel is panel if classed panel in ≥ `panel_mask.min_share` (0.5) of its clear scenes and has ≥ `panel_mask.min_obs` (6) of them; panel ha = sum over the AOI, one getInfo per site → `data/panelmask/<site>.json` (scenes, classifier parks, params hash). CLI `python -m src.panelmask --site <id> | --all`. `mwp.main` and `run.calibration_table` take the area from the mask (`panelmask.area_ha`); the P12 median `mwp.panel_area_ha` and its two tests removed (replaced). Tests: `tests/test_panelmask.py` (2 offline, 1 EE).
 - **Why:** per-scene `frac_panel` swings with season and misreads dark ground, water and wet fields as panel; panels stay panel all year, the rest flips, so a per-pixel vote drops them.
