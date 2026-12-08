@@ -32,6 +32,11 @@ mwp:
   area_months: [4, 5, 6, 7, 8, 9, 10]  # panel area only from leaf-on scenes: Nov-Mar scenes misread panels (P12, decided 2026-12-08)
   target_rel_error: 0.08    # ±8% goal from README
 
+panel_mask:                 # src/panelmask.py: per-pixel vote over a year of clear leaf-on scenes (step 1a, 2026-12-08)
+  months_back: 12
+  min_share: 0.5            # pixel is panel if classed panel in >= this share of its clear scenes; tune leave-one-park-out
+  min_obs: 6                # clear scenes a pixel (and the window) needs
+
 classifier:
   trees: 200
   classes: [panel, bare, vegetation, other]

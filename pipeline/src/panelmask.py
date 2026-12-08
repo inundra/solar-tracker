@@ -1,0 +1,116 @@
+"""Per-pixel panel mask over a year of clear leaf-on scenes -> panel area for MWp (step 1a, after P12).
+
+Each scene is classified with the site's held-out classifier (classify.for_site, as in extract); a pixel is panel
+if it is classed panel in >= panel_mask.min_share of its clear scenes and has >= panel_mask.min_obs of them.
+Panels stay panels all year; dark ground, wet fields and crops flip, so they drop out of the vote.
+Scenes = the clear S2 obs of the extract cache (same ones the stage logic sees). One getInfo per site.
+data/panelmask/<site>.json   panel_ha, scenes used, classifier parks, params hash
+CLI: python -m src.panelmask --site titu | --all
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pandas as pd
+
+from src import classify, ee_client, extract, params, s2, sites
+from src.log import setup_logging
+
+MASK_DIR = Path(__file__).resolve().parents[1] / "data" / "panelmask"
+log = logging.getLogger(__name__)
+
+
+def window(df: pd.DataFrame, p: dict) -> list[str]:
+    """system_index of the clear leaf-on S2 scenes (mwp.area_months) in the panel_mask.months_back months up to
+    the newest one, oldest first."""
+    o = df[(df["sensor"] == "S2") & df["obs"].astype(bool) & df["date"].dt.month.isin(p["mwp"]["area_months"])]
+    if o.empty:
+        return []
+    o = o[o["date"] > o["date"].max() - pd.DateOffset(months=p["panel_mask"]["months_back"])]
+    return o.sort_values(["date", "system_index"])["system_index"].tolist()
+
+
+def area_ha(res: dict | None, p: dict) -> float | None:
+    """Panel area, or None when there is no mask or it rests on fewer than panel_mask.min_obs scenes."""
+    if not res or len(res["scenes"]) < p["panel_mask"]["min_obs"]:
+        return None
+    return float(res["panel_ha"])
+
+
+def make(site: dict, scenes: list[str], p: dict, clf=None) -> dict:
+    """{panel_ha, scenes}: one getInfo. clf defaults to the site's held-out classifier."""
+    import ee
+
+    if clf is None:
+        clf, _ = classify.for_site(site["id"], p)
+    if clf is None:
+        raise ValueError(f"no classifier for {site['id']}: no labelled parks besides it")
+    aoi, pm = sites.aoi(site), p["panel_mask"]
+    panel = p["classifier"]["classes"].index("panel")
+
+    def votes(img):
+        clear = img.select("cs_cdf").gte(p["s2"]["clear_threshold"])
+        is_panel = s2.features(img, p).classify(clf).eq(panel)
+        return is_panel.rename("panel").addBands(ee.Image(1).rename("clear")).updateMask(clear)
+
+    col = s2.collection(aoi, "2015-06-01", "2100-01-01").filter(ee.Filter.inList("system:index", scenes))
+    v = col.map(votes).sum()  # per pixel: scenes classed panel, clear scenes
+    ok = v.select("clear").gte(pm["min_obs"]).And(v.select("panel").divide(v.select("clear")).gte(pm["min_share"]))
+    ha = ok.unmask(0).multiply(ee.Image.pixelArea()).divide(1e4).reduceRegion(
+        ee.Reducer.sum(), aoi, p["s2"]["scale_m"], maxPixels=1e9).values().get(0)
+    return {"panel_ha": ee.Number(ha).getInfo(), "scenes": scenes}
+
+
+def save(res: dict, site_id: str, mask_dir: Path = MASK_DIR) -> Path:
+    mask_dir.mkdir(parents=True, exist_ok=True)
+    path = mask_dir / f"{site_id}.json"
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(res, f, ensure_ascii=False, indent=1)
+    return path
+
+
+def load(site_id: str, mask_dir: Path = MASK_DIR) -> dict | None:
+    path = mask_dir / f"{site_id}.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser(prog="src.panelmask")
+    who = ap.add_mutually_exclusive_group(required=True)
+    who.add_argument("--site")
+    who.add_argument("--all", action="store_true")
+    args = ap.parse_args(argv)
+    try:
+        todo = sites.load() if args.all else [sites.get(args.site)]
+        project = ee_client.init()
+    except (KeyError, RuntimeError) as e:
+        raise SystemExit(str(e))
+    p = params.load()
+    path = setup_logging("panelmask")
+    log.info("log=%s params_hash=%s ee_project=%s panel_mask=%s months=%s", path, params.hash_(), project,
+             p["panel_mask"], p["mwp"]["area_months"])
+    failed = []
+    for site in todo:
+        try:
+            df, _ = extract.load(site["id"])
+            clf, trained_on = classify.for_site(site["id"], p)
+            scenes = window(df, p)
+            res = make(site, scenes, p, clf)
+            res.update({"site_id": site["id"], "classifier_trained_on": trained_on, "params_hash": params.hash_(),
+                        "made_at": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+            out = save(res, site["id"])
+            log.info("%s: panel %.2f ha (area used: %s) from %d scenes %s..%s, classifier trained on %s -> %s",
+                     site["id"], res["panel_ha"], area_ha(res, p), len(scenes), scenes[:1], scenes[-1:], trained_on, out)
+        except Exception:  # one failing park must not stop the others
+            log.exception("%s failed", site["id"])
+            failed.append(site["id"])
+    if failed:
+        raise SystemExit(f"failed: {failed}")
+
+
+if __name__ == "__main__":
+    main()

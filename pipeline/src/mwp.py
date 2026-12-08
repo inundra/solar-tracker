@@ -3,7 +3,7 @@
 10 m panel pixels include the gaps between rows, so MWp = mapped array area x density (MWp per ha), with the
 density taken from the OTHER parks that have a developer-reported MWp (sites.yaml `reported_mwp`): their
 min-max, each end widened by mwp.target_rel_error (decided 2026-12-01). MWac = MWp / DC-AC ratio range.
-CLI: python -m src.mwp   -> calibration table, one row per held-out park (needs frac_* from P6 labels)
+CLI: python -m src.mwp   -> calibration table, one row per held-out park (needs data/panelmask/, python -m src.panelmask --all)
 """
 from __future__ import annotations
 
@@ -11,21 +11,7 @@ import logging
 
 import pandas as pd
 
-from src import stage
-
 log = logging.getLogger(__name__)
-
-
-def panel_area_ha(df: pd.DataFrame, aoi_ha: float, p: dict) -> float | None:
-    """Median panel fraction of the clear leaf-on observations (months in mwp.area_months) in the stage.window_days
-    up to the newest one, times the AOI area; None if that window holds fewer than stage.min_obs_window observations."""
-    o = stage.observations(df)
-    o = o[o["date"].dt.month.isin(p["mwp"]["area_months"])]  # winter scenes misread panels (P12)
-    if o.empty:
-        return None
-    recent = o[o["date"] > o["date"].max() - pd.Timedelta(days=p["stage"]["window_days"])]
-    med = recent["frac_panel"].median()
-    return None if len(recent) < p["stage"]["min_obs_window"] or pd.isna(med) else float(med * aoi_ha)
 
 
 def density_range(densities: list[float], widen: float) -> list[float]:
@@ -81,7 +67,7 @@ def calibrate(table: pd.DataFrame, widen: float) -> pd.DataFrame:
 
 
 def main() -> None:
-    from src import ee_client, extract, params, sites
+    from src import ee_client, panelmask, params, sites
     from src.log import setup_logging
 
     p = params.load()
@@ -94,16 +80,16 @@ def main() -> None:
              p["mwp"]["target_rel_error"], p["mwp"]["dc_ac_ratio"])
     rows = []
     for s in sites.load():  # one small getInfo per site (AOI area), not per scene
-        df, meta = extract.load(s["id"])
-        log.info("%s cache range=%s classifier_trained_on=%s", s["id"], meta.get("date_range"),
-                 meta.get("classifier_trained_on"))
-        rows.append({"site_id": s["id"], "panel_area_ha": panel_area_ha(df, sites.area_ha(s), p),
+        mask = panelmask.load(s["id"]) or {}
+        log.info("%s mask scenes=%d classifier_trained_on=%s made_at=%s", s["id"], len(mask.get("scenes", [])),
+                 mask.get("classifier_trained_on"), mask.get("made_at"))
+        rows.append({"site_id": s["id"], "panel_area_ha": panelmask.area_ha(mask, p),
                      "reported_mwp": s.get("reported_mwp")})
     table = pd.DataFrame(rows)
     log.info("panel area and reported MWp:\n%s", table.to_string(index=False))
     cal = calibrate(table, p["mwp"]["target_rel_error"])
     log.info("calibration, one row per held-out park:\n%s", cal.to_string(index=False, float_format="%.3f") if len(cal)
-             else "no calibration yet: needs >= 2 parks with panel area (frac_panel, from P6 labels) and reported_mwp")
+             else "no calibration yet: needs >= 2 parks with panel area (python -m src.panelmask --all) and reported_mwp")
 
 
 if __name__ == "__main__":

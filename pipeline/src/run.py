@@ -13,7 +13,7 @@ from pathlib import Path
 import jsonschema
 import pandas as pd
 
-from src import ee_client, evidence, extract, mwp, params, sites, stage, timelapse
+from src import ee_client, evidence, extract, mwp, panelmask, params, sites, stage, timelapse
 from src.log import LOG_DIR, setup_logging
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -53,13 +53,12 @@ def build_output(site: dict, df, meta: dict, res: dict, area, est: dict | None, 
 
 
 def calibration_table(p: dict) -> pd.DataFrame:
-    """Panel area and reported MWp of every park with a cache (one small getInfo per park for its AOI area)."""
+    """Panel area (from data/panelmask/) and reported MWp of every park with a cache."""
     rows = []
     for s in sites.load():
         if not (extract.TS_DIR / f"{s['id']}.csv").exists():
             continue
-        d, _ = extract.load(s["id"])
-        rows.append({"site_id": s["id"], "panel_area_ha": mwp.panel_area_ha(d, sites.area_ha(s), p),
+        rows.append({"site_id": s["id"], "panel_area_ha": panelmask.area_ha(panelmask.load(s["id"]), p),
                      "reported_mwp": s.get("reported_mwp")})
     return pd.DataFrame(rows, columns=["site_id", "panel_area_ha", "reported_mwp"])
 
