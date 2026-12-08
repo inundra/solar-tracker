@@ -20,12 +20,20 @@ def test_window_is_last_year_of_clear_leaf_on_s2_scenes():
                 ("S2", "2026-10-20", "oct", True),
                 ("S2", "2026-12-01", "dec", True)])
     assert panelmask.window(df, P) == ["may", "oct"]
+
+
+def test_window_keeps_one_scene_per_date():
+    # overlapping tiles of one datatake must not vote twice (as stage.observations)
+    df = frame([("S2", "2026-06-01", "a_T35TLK", True), ("S2", "2026-06-01", "a_T35TMK", True),
+                ("S2", "2026-07-01", "b_T35TLK", True)])
+    assert panelmask.window(df, P) == ["a_T35TLK", "b_T35TLK"]
     assert panelmask.window(df.iloc[0:0], P) == []
 
 
 def test_area_needs_enough_scenes():
-    assert panelmask.area_ha({"panel_ha": 12.5, "scenes": ["a", "b"]}, P) == 12.5
-    assert panelmask.area_ha({"panel_ha": 12.5, "scenes": ["a"]}, P) is None   # fewer than min_obs scenes
+    assert panelmask.area_ha({"panel_ha": 12.5, "scenes": ["a", "b"], "n_matched": 2}, P) == 12.5
+    assert panelmask.area_ha({"panel_ha": 12.5, "scenes": ["a"], "n_matched": 1}, P) is None   # fewer than min_obs
+    assert panelmask.area_ha({"panel_ha": 12.5, "scenes": ["a", "b"], "n_matched": 1}, P) is None  # EE found only 1
     assert panelmask.area_ha(None, P) is None                                  # no mask made yet
 
 
@@ -35,4 +43,4 @@ def test_mask_ee_titu():
     p = params.load()
     df, _ = extract.load("titu")
     res = panelmask.make(sites.get("titu"), panelmask.window(df, p)[-3:], p)
-    assert res["panel_ha"] >= 0 and len(res["scenes"]) == 3
+    assert res["panel_ha"] >= 0 and len(res["scenes"]) == 3 and res["n_matched"] == 3

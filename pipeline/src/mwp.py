@@ -1,8 +1,9 @@
 """Pure: panel area -> MWp interval -> MWac interval, density factor calibrated leave-one-park-out (P8).
 
 10 m panel pixels include the gaps between rows, so MWp = mapped array area x density (MWp per ha), with the
-density taken from the OTHER parks that have a developer-reported MWp (sites.yaml `reported_mwp`): their
-min-max, each end widened by mwp.target_rel_error (decided 2026-12-01). MWac = MWp / DC-AC ratio range.
+density taken from the OTHER parks that have a public reported MWp (sites.yaml `reported_mwp`, not
+`calibration: false`): quantiles mwp.density_quantiles of their densities, each end widened by mwp.target_rel_error
+(decided 2026-12-08, replaced min-max). Panel area from src/panelmask.py. MWac = MWp / DC-AC ratio range.
 CLI: python -m src.mwp   -> calibration table, one row per held-out park (needs data/panelmask/, python -m src.panelmask --all)
 """
 from __future__ import annotations

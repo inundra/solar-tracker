@@ -53,11 +53,9 @@ def build_output(site: dict, df, meta: dict, res: dict, area, est: dict | None, 
 
 
 def calibration_table(p: dict) -> pd.DataFrame:
-    """Panel area (from data/panelmask/) and reported MWp of every park with a cache."""
+    """Panel area (from data/panelmask/) and calibration MWp of every park, same rows as `python -m src.mwp`."""
     rows = []
     for s in sites.load_all():  # CALIB parks calibrate the density too
-        if not (extract.TS_DIR / f"{s['id']}.csv").exists():
-            continue
         rows.append({"site_id": s["id"], "panel_area_ha": panelmask.area_ha(panelmask.load(s["id"]), p),
                      "reported_mwp": mwp.calibration_mwp(s)})
     return pd.DataFrame(rows, columns=["site_id", "panel_area_ha", "reported_mwp"])

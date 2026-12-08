@@ -54,7 +54,8 @@ def inside(lon: float, lat: float, rings: list) -> bool:
 
 def check(site: dict, features: list[dict], p: dict) -> dict:
     """Counts per class (points inside the AOI only) and how many each class still needs.
-    Panel is required only in built parks (labels.panel_sites)."""
+    Panel is required only in built parks (labels.panel_sites); other not where the outline has none
+    (labels.no_other_sites)."""
     counts = {c: 0 for c in p["classifier"]["classes"]}
     outside = 0
     for f in features:
@@ -66,7 +67,9 @@ def check(site: dict, features: list[dict], p: dict) -> dict:
         else:
             outside += 1
     need = p["labels"]["min_per_class"]
-    required = [c for c in counts if c != "panel" or site["id"] in p["labels"]["panel_sites"]]
+    lp = p["labels"]
+    required = [c for c in counts if (c != "panel" or site["id"] in lp["panel_sites"])
+                and (c != "other" or site["id"] not in lp.get("no_other_sites", []))]
     return {"counts": counts, "outside": outside,
             "missing": {c: need - counts[c] for c in required if counts[c] < need}}
 

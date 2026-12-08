@@ -7,7 +7,7 @@ from src import labels, params, sites
 
 FIXTURE = Path(__file__).parent / "fixtures" / "tismana_1_sample.csv"
 P = {"classifier": {"classes": ["panel", "bare", "vegetation", "other"]},
-     "labels": {"min_per_class": 2, "panel_sites": ["titu"]}}
+     "labels": {"min_per_class": 2, "panel_sites": ["titu"], "no_other_sites": ["tismana_2"]}}
 
 
 def pt(cls, lon=24.0, lat=45.0, image_id="20260801T000000_X_T35TLK", image_date="2026-08-01"):
@@ -45,6 +45,13 @@ def test_check_panel_only_required_in_built_parks():
     assert short["missing"] == {"vegetation": 1, "other": 2}
 
 
+def test_check_other_not_required_where_the_outline_has_none():
+    # Tismana 2 (2026-12-08): no water, road, roof or concrete inside the outline
+    feats = [pt(c) for c in ("bare", "bare", "vegetation", "vegetation")]
+    assert labels.check({**TISMANA, "id": "tismana_2"}, feats, P)["missing"] == {}
+    assert labels.check(TISMANA, feats, P)["missing"] == {"other": 2}
+
+
 def test_check_points_outside_aoi_do_not_count():
     feats = [pt("bare"), pt("bare", lon=25.0), pt("bare", lat=44.0)]
     r = labels.check(TISMANA, feats, P)
@@ -71,3 +78,4 @@ def test_params_label_block_names_real_sites():
     p = params.load()
     assert p["labels"]["min_per_class"] >= 1
     assert set(p["labels"]["panel_sites"]) <= {s["id"] for s in sites.load()}
+    assert set(p["labels"]["no_other_sites"]) <= {s["id"] for s in sites.load()}

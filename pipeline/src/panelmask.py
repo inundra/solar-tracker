@@ -31,18 +31,20 @@ def window(df: pd.DataFrame, p: dict) -> list[str]:
     if o.empty:
         return []
     o = o[o["date"] > o["date"].max() - pd.DateOffset(months=p["panel_mask"]["months_back"])]
-    return o.sort_values(["date", "system_index"])["system_index"].tolist()
+    # one scene per date: overlapping tiles of one datatake would vote twice (as stage.observations)
+    return o.sort_values(["date", "system_index"]).drop_duplicates("date")["system_index"].tolist()
 
 
 def area_ha(res: dict | None, p: dict) -> float | None:
-    """Panel area, or None when there is no mask or it rests on fewer than panel_mask.min_obs scenes."""
-    if not res or len(res["scenes"]) < p["panel_mask"]["min_obs"]:
+    """Panel area, or None when there is no mask or EE matched fewer than panel_mask.min_obs scenes."""
+    if not res or res.get("n_matched", 0) < p["panel_mask"]["min_obs"]:
         return None
     return float(res["panel_ha"])
 
 
 def make(site: dict, scenes: list[str], p: dict, clf=None) -> dict:
-    """{panel_ha, scenes}: one getInfo. clf defaults to the site's held-out classifier."""
+    """{panel_ha, scenes, n_matched}: one getInfo. clf defaults to the site's held-out classifier.
+    Area summed on the first scene's 10 m UTM grid, as extract does per scene."""
     import ee
 
     if clf is None:
@@ -57,12 +59,14 @@ def make(site: dict, scenes: list[str], p: dict, clf=None) -> dict:
         is_panel = s2.features(img, p).classify(clf).eq(panel)
         return is_panel.rename("panel").addBands(ee.Image(1).rename("clear")).updateMask(clear)
 
-    col = s2.collection(aoi, "2015-06-01", "2100-01-01").filter(ee.Filter.inList("system:index", scenes))
+    col = s2.collection(aoi, p["start_date"], "2100-01-01").filter(ee.Filter.inList("system:index", scenes))
     v = col.map(votes).sum()  # per pixel: scenes classed panel, clear scenes
     ok = v.select("clear").gte(pm["min_obs"]).And(v.select("panel").divide(v.select("clear")).gte(pm["min_share"]))
+    crs = col.first().select("B4").projection()
     ha = ok.unmask(0).multiply(ee.Image.pixelArea()).divide(1e4).reduceRegion(
-        ee.Reducer.sum(), aoi, p["s2"]["scale_m"], maxPixels=1e9).values().get(0)
-    return {"panel_ha": ee.Number(ha).getInfo(), "scenes": scenes}
+        ee.Reducer.sum(), aoi, p["s2"]["scale_m"], crs=crs, maxPixels=1e9).values().get(0)
+    out = ee.Dictionary({"panel_ha": ha, "n_matched": col.size()}).getInfo()
+    return {"panel_ha": out["panel_ha"], "n_matched": out["n_matched"], "scenes": scenes}
 
 
 def save(res: dict, site_id: str, mask_dir: Path = MASK_DIR) -> Path:
@@ -103,8 +107,9 @@ def main(argv=None) -> None:
             res.update({"site_id": site["id"], "classifier_trained_on": trained_on, "params_hash": params.hash_(),
                         "made_at": datetime.now(timezone.utc).isoformat(timespec="seconds")})
             out = save(res, site["id"])
-            log.info("%s: panel %.2f ha (area used: %s) from %d scenes %s..%s, classifier trained on %s -> %s",
-                     site["id"], res["panel_ha"], area_ha(res, p), len(scenes), scenes[:1], scenes[-1:], trained_on, out)
+            log.info("%s: panel %.2f ha (area used: %s) from %d scenes (EE matched %d) %s..%s, classifier trained on %s -> %s",
+                     site["id"], res["panel_ha"], area_ha(res, p), len(scenes), res["n_matched"], scenes[:1], scenes[-1:],
+                     trained_on, out)
         except Exception:  # one failing park must not stop the others
             log.exception("%s failed", site["id"])
             failed.append(site["id"])
