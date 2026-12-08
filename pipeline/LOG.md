@@ -16,6 +16,14 @@ Template:
 
 ---
 
+## 2026-12-09 · P12 (stages) · Clearing and modules must last; modules from leaf-on scenes only
+- **Done:** `src/stage.py`: a confirmed run of clearing hits counts only if every peak season (`stage.peak_months` [5-8], new param) from just after it through the next full one keeps vegetation ≤ (1 − `veg_drop`) × the peak-season median of earlier years, or modules come by then; not observed yet → `nesigur` from that run on. Modules: hits on leaf-on scenes only (`mwp.area_months`) and must last the same way (peak-season median panel ≥ `panel_min`); plateau / construit on leaf-on scenes. `runs()` yields every candidate run, `confirmed()` = first. Tests (6 new): crop rotation, clearing waits for next summer, winter panel spike, dip then green summer, one-summer panel spike; `test_event_cites_confirming_images` extended to a summer so it can confirm.
+- **Why:** check-run 2026-12-09: clearing ~2 years early at every park (crop rotation against a one-year baseline), modules from winter / dark-ground panel misreads.
+- **Result (check-run on the cached series, no re-extract):** baseline → variant 1 (next summer only, planned before seeing scores) → variant 2 (no green-up in between, modules must last; **chosen after seeing variant 1's scores, so in-sample**). Stage accuracy Tismana 1 41 → 59 → 59%, Tismana 2 41 → 59 → 59%, Rovinari 28 → 94 → 94%, Ișalnița 50 → 50 → 68%, Văcărești 29 → 60 → 60%, Titu 26 → 26 → 26%; mean 36 → 58 → 61%. |Clearing err| mean 722 → 494 → 361 d (Rovinari +32 d; Ișalnița −292, Văcărești −520, Titu −600; Tismana 1/2 none, end `nesigur`). |Modules err| 771 → 826 → 214 d (Ișalnița +150, Văcărești +278). Tables `data/check_runs/2026-12-09_ef64988-dirty.md` (overwritten by each run; numbers here). Offline tests 79 passed.
+- **Not checked / risks:** Titu and Văcărești were bare all summer 2024 (farming stopped before the works), which per-AOI fractions cannot tell from works: clearing still a year+ early. Tismana 1/2 end `nesigur` (clearing pending; not inspected). Modules that have no next summer yet still count (asymmetric with clearing). Variant 2 is in-sample.
+- **Next:** per-pixel persistence (phase B) or S1 structure to separate fallow from works; inspect Tismana 1/2 pending.
+- **Commit:** pipeline/stage-persistence
+
 ## 2026-12-09 · P11 · First real check-run against ground truth
 - **Done:** re-extracted the 6 product parks with the 5-park classifier (Tismana 2 labels in), `python -m checks.check_run --run` against the validation team's `parcuri.csv` + `stadii_lunare.csv` (36 GT months per park). `checks/parc_ids.yaml` was already filled. A first attempt was stopped by Claude Code (machine low on memory) after Tismana 1; resumed.
 - **Why:** first measurement of stages and dates; until now only MWp had been checked.

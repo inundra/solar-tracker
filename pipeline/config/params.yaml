@@ -25,6 +25,7 @@ stage:
   confirm_n: 2              # consecutive clear observations to confirm an event
   window_days: 45
   min_obs_window: 2         # fewer clear S2 obs than this in the window → candidate for nesigur
+  peak_months: [5, 6, 7, 8] # a clearing counts only if vegetation stays down through the next one of these (crop rotation, decided 2026-12-09)
 
 mwp:
   density_mwp_per_ha: null  # not set by hand: src/mwp.py fits it per park from the OTHER parks' reported_mwp (P8)

@@ -3,8 +3,8 @@ import pandas as pd
 from src import extract, params, stage
 
 P = {"stage": {"veg_drop": 0.40, "bare_min": 0.25, "panel_min": 0.20, "built_frac": 0.90, "confirm_n": 2,
-               "window_days": 45, "min_obs_window": 2, "plateau_growth": 0.10},
-     "s1": {"decisive_db": 1.5}}
+               "window_days": 45, "min_obs_window": 2, "plateau_growth": 0.10, "peak_months": [5, 6, 7, 8]},
+     "s1": {"decisive_db": 1.5}, "mwp": {"area_months": [4, 5, 6, 7, 8, 9, 10]}}
 NOT, BUILDING, BUILT, UNSURE = "neînceput", "în construcție", "construit", "nesigur"
 
 
@@ -52,7 +52,7 @@ def test_clean_build():
 
 
 def test_event_cites_confirming_images():
-    rows = farm(every("2023-01-01", "2023-12-31")) + [s2(d, 0.3, 0.5) for d in every("2024-01-05", "2024-03-01")]
+    rows = farm(every("2023-01-01", "2023-12-31")) + [s2(d, 0.3, 0.5) for d in every("2024-01-05", "2024-08-31")]
     ev = stage.decide(frame(rows), P)["clearing_date"]
     assert ev["image_ids"] == ["img_2024-01-05", "img_2024-01-15"]
 
@@ -116,8 +116,52 @@ def test_no_observations_at_all_is_nesigur():
     assert res["current_stage"] == UNSURE and res["clearing_date"] is None
 
 
+def test_crop_rotation_is_not_clearing():
+    """A field bare one summer and green again the next is farming, not works (check-run 2026-12-09: Titu 2023)."""
+    rows = farm(every("2022-01-01", "2023-05-31"))
+    rows += [s2(d, 0.3, 0.5) for d in every("2023-06-05", "2023-10-31")]        # harvested early, ploughed
+    rows += farm(every("2023-11-05", "2024-12-31"))                              # green again next summer
+    res = stage.decide(frame(rows), P)
+    assert res["clearing_date"] is None and res["current_stage"] == NOT
+
+
+def test_clearing_waits_for_next_summer():
+    """Cleared, but the next May-August not seen yet: nesigur, not a confident în construcție."""
+    rows = farm(every("2023-01-01", "2024-08-31")) + [s2(d, 0.3, 0.5) for d in every("2024-09-05", "2024-12-31")]
+    res = stage.decide(frame(rows), P)
+    assert res["clearing_date"] is None
+    st = stages(res)
+    assert st[st.index <= "2024-08-31"].iloc[-1] == NOT and res["current_stage"] == UNSURE
+
+
+def test_winter_panel_spike_is_not_modules():
+    """Winter scenes misread as panel (Ișalnița Dec 2022, 54%) must not date the modules."""
+    rows = farm(every("2023-01-01", "2025-06-30"))
+    rows = [s2(r["date"], 0.3, 0.2, 0.5) if r["date"][5:7] in ("12", "01") and r["date"][:4] == "2024" else r
+            for r in rows]
+    res = stage.decide(frame(rows), P)
+    assert res["modules_date"] is None
+
+
+def test_dip_then_green_summer_is_not_the_clearing():
+    """A spring dip followed by a green summer is not the start, even if the next year is bare (Văcărești 2023)."""
+    rows = farm(every("2022-01-01", "2023-04-30"))
+    rows += [s2(d, 0.3, 0.5) for d in every("2023-05-05", "2023-05-25")]         # short dip
+    rows += farm(every("2023-06-04", "2023-12-31"))                              # green all summer
+    rows += [s2(d, 0.2, 0.6) for d in every("2024-03-01", "2025-09-30")]         # real works from March 2024
+    res = stage.decide(frame(rows), P)
+    assert res["clearing_date"]["to"][:7] == "2024-03"
+
+
+def test_panel_spike_one_summer_only_is_not_modules():
+    """Panel read in one leaf-on season and gone the next is not modules (Ișalnița Aug 2022, dark ground)."""
+    rows = farm(every("2022-01-01", "2024-09-30"))
+    rows = [s2(r["date"], 0.3, 0.2, 0.5) if "2022-08-01" <= r["date"] <= "2022-08-31" else r for r in rows]
+    assert stage.decide(frame(rows), P)["modules_date"] is None
+
+
 def test_params_block():
     p = params.load()["stage"]
     assert {"veg_drop", "bare_min", "panel_min", "built_frac", "confirm_n", "window_days", "min_obs_window",
-            "plateau_growth"} <= set(p)
+            "plateau_growth", "peak_months"} <= set(p)
     assert stage.STAGES == (NOT, BUILDING, BUILT, UNSURE)
