@@ -52,12 +52,15 @@ osm_panels:                 # P16: binary panel detector trained on OSM solar pa
   max_ha: 300
   min_km_from_sites: 5      # centroid distance to every park in sites.yaml (scored + CALIB): none of them is trained on
   scenes: ["2026-06-01", "2026-09-01"]   # leaf-on summer closest to the OSM snapshot (Dec 2026), so mapped parks are built
+                            # (Apr-Oct x both orbits tried 2026-12-10: worse on our parks, more false panels; see LOG)
   n_scenes: 3               # least cloudy scenes per park
   min_clear_frac: 0.95      # Cloud Score+ clear share of the park + ring for a scene to be sampled
   inner_buffer_m: -20       # positives: inside the outline, 2 pixels off its edge (mixed pixels)
   ring_m: [100, 600]        # negatives: this ring around the outline, other OSM solar polygons removed
   neighbour_km: 3           # OSM solar polygons this close to a chosen park are kept out of its ring
   points: 150               # random points per class per park (sampled on each scene)
+  drop: [osm-w1530761807, osm-w1395681895]   # not trained on, kept out of rings: Stalpu 2 (reported as a ground-truth park,
+                            # bare in 2026) and a 12 ha park mostly not panel (external review, 2026-12-10)
   folds: 6                  # grouped k-fold over the OSM parks
   ratios: [swir_ratio, blue_red, ndwi, mndwi, blue_swir, nir_swir2]   # features for P16 runs only (step 3, offline check 2026-12-10)
 

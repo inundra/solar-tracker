@@ -83,6 +83,13 @@ def pick(cands: list[dict], p: dict) -> list[dict]:
     return sorted(chosen, key=lambda f: f["properties"]["osm_id"])
 
 
+def mark(chosen: list[dict], p: dict) -> list[dict]:
+    """role 'train', or 'exclude' for parks in osm_panels.drop (still kept out of the other parks' rings)."""
+    for c in chosen:
+        c["properties"]["role"] = "exclude" if c["properties"]["osm_id"] in p["osm_panels"]["drop"] else "train"
+    return chosen
+
+
 def neighbours(features: list[dict], chosen: list[dict], p: dict) -> list[dict]:
     """Every other OSM solar polygon (any size or stage) within neighbour_km of a chosen park, role 'exclude':
     sample() keeps them out of the not-panel ring."""
@@ -242,9 +249,7 @@ def main(argv=None) -> None:
         with open(args.osm, encoding="utf-8") as f:
             feats = json.load(f)["features"]
         short = shortlist(feats, sites.load_all(), p)
-        chosen = pick(short, p)
-        for c in chosen:
-            c["properties"]["role"] = "train"
+        chosen = mark(pick(short, p), p)
         near = neighbours(feats, chosen, p)
         with open(PARKS, "w", encoding="utf-8") as f:
             json.dump({"type": "FeatureCollection", "attribution": ATTRIBUTION, "source": args.osm.name,

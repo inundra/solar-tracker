@@ -98,3 +98,9 @@ def test_with_ratios_turns_them_on_for_p16_only():
     p = {"classifier": {"bands": ["B2"], "ratios": []}, "osm_panels": {"ratios": ["ndwi"]}}
     assert osmpanels.with_ratios(p)["classifier"]["ratios"] == ["ndwi"]
     assert p["classifier"]["ratios"] == []
+
+
+def test_mark_keeps_dropped_parks_out_of_training_but_in_the_file():
+    p = {"osm_panels": {"drop": ["osm-w2"]}}
+    got = osmpanels.mark([{"properties": {"osm_id": "osm-w1"}}, {"properties": {"osm_id": "osm-w2"}}], p)
+    assert [f["properties"]["role"] for f in got] == ["train", "exclude"]
