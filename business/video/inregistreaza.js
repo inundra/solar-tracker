@@ -1,0 +1,53 @@
+const { chromium } = require('playwright');
+const U = (process.env.MWITNESS_URL || 'http://localhost:8000/') + '#';
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, recordVideo: { dir: 'video-brut', size: { width: 1440, height: 900 } } });
+  const pg = await ctx.newPage();
+  const W = ms => pg.waitForTimeout(Math.round(ms*1.45));
+  const sub = async t => pg.evaluate(t => {
+    let el = document.getElementById('subtitrare');
+    if (!el) { el = document.createElement('div'); el.id = 'subtitrare';
+      el.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:5000;max-width:900px;background:#0A1A30ee;color:#fff;font:500 20px/1.4 Inter,system-ui,sans-serif;padding:12px 20px;border-radius:10px;text-align:center;pointer-events:none';
+      document.body.appendChild(el); }
+    el.textContent = t; el.style.display = t ? '' : 'none';
+    const dr = location.hash.startsWith('#parc-');
+    el.style.left = dr ? 'auto' : '50%'; el.style.right = dr ? '40px' : 'auto'; el.style.transform = dr ? 'none' : 'translateX(-50%)';
+    el.style.maxWidth = dr ? '520px' : '900px'; el.style.bottom = dr ? '60px' : '28px';
+  }, t);
+  const nav = async h => { await pg.evaluate(h => { location.hash = h; }, h); await W(900); };
+  await pg.goto(U + 'harta'); await W(1500);
+  await sub('Statul a dat 1.432 de avize de racordare (ATR): 82 GW, la 847 de companii.'); await W(6000);
+  await sub('Nimeni nu verifică pe teren dacă se construiește ceva. Noi ne uităm din satelit, lună de lună.'); await W(6000);
+  await sub('Dolj are 5.478 MW aprobați. În stânga: parcurile verificate aici și cine are cei mai mulți MW.');
+  await nav('judet-DJ'); await W(4000);
+  await pg.click('#panou details summary'); await W(4500);
+  await sub('Titu, 54 MWp. Fiecare pătrățel de sub imagine e o lună, citită pe o imagine Sentinel-2.');
+  await nav('parc-DB-001'); await sub('Titu, 54 MWp. Fiecare pătrățel de sub imagine e o lună, citită pe o imagine Sentinel-2.'); await W(2500); await pg.evaluate(()=>window.scrollTo({top:150,behavior:'smooth'})); await W(2500);
+  await pg.click('#v-play'); await W(4000);
+  await sub('Teren gol până în aprilie 2025, șantier din mai, panouri din august, gata în martie 2026.'); await W(15000);
+  await sub('Înainte și după: aceeași bucată de câmp, ianuarie 2024 și decembrie 2026. Linia galbenă e gardul parcului.');
+  await pg.click('#v-comp'); await W(1200);
+  const box = await pg.locator('#vizor').boundingBox();
+  const y = box.y + box.height / 2;
+  await pg.mouse.move(box.x + box.width * .5, y);
+  for (const f of [.2, .85, .5]) { await pg.mouse.down(); await pg.mouse.move(box.x + box.width * f, y, { steps: 30 }); await pg.mouse.up(); await W(1200); }
+  await W(3000);
+  await sub('Asta primește clientul: un raport datat, cu ID-ul fiecărei imagini, pe care îl poate verifica oricine.');
+  await pg.click('#btn-raport'); await W(3000);
+  await pg.evaluate(() => document.querySelector('#dialog pre').scrollBy({ top: 400, behavior: 'smooth' })); await W(6000);
+  await pg.keyboard.press('Escape'); await W(800);
+  await sub('Sub raport sunt dovezile lunare: luna, etapa și imaginea Sentinel-2 folosită.');
+  await pg.click('#det-dovezi summary'); await W(1000); await pg.evaluate(()=>window.scrollBy({top:350,behavior:'smooth'})); await W(6000);
+  await pg.evaluate(()=>window.scrollTo({top:0,behavior:'smooth'})); await W(1000);
+  await sub('O bancă pornește de obicei de la o firmă. Căutăm CUI-ul OMV Petrom: 1590082.');
+  await pg.click('#cauta'); await pg.keyboard.type('1590082', { delay: 140 }); await W(1500);
+  await pg.keyboard.press('Enter'); await W(2500);
+  await sub('16 ATR-uri, 224 MW, și deocamdată niciunul verificat pe teren. Asta vrem să știm pentru fiecare.'); await W(7000);
+  await sub('MWitness: aprobat vs construit. Echipa Inundra, Rospin Data Processing Masterclass 2026.');
+  await nav('parcuri'); await sub('MWitness: aprobat vs construit. Echipa Inundra, Rospin Data Processing Masterclass 2026.'); await W(3000);
+  await pg.click('#filtre-parcuri button[data-f=constructie]'); await W(4000);
+  await sub('Demo: python backend/demo.py · cod: github.com/inundra/solar-tracker'); await W(5000);
+  const v = pg.video(); await ctx.close(); console.log(await v.path());
+  await b.close();
+})();

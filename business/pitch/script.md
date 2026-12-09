@@ -41,9 +41,9 @@ Regula pentru cifre (din #51): doar cifre care se pot verifica în repo sau în 
 Urmați scenariul din [`docs/demo.md`](../../docs/demo.md): harta națională → căutare după CUI → județ → pagina parcului de test (Titu) → raportul de dovezi. Dacă demo-ul live nu pornește în 20 de secunde, rulați video-ul (#50).
 
 ### 6. Cât de bine merge (0:45)
-„Am verificat modelul cinstit: fiecare parc e evaluat cu un model care nu l-a văzut la antrenare. Pe 6 parcuri din Dolj, Gorj și Dâmbovița, etapa lunară iese corectă în [X]% din luni. Pentru putere, valoarea raportată de dezvoltator cade în intervalul nostru la [Y] din [Z] parcuri. La 10 metri pe pixel nu putem promite ±8%, așa că dăm un interval. Cea mai mare problemă: rotația culturilor arată din satelit ca o defrișare.”
+„Am verificat modelul cinstit: fiecare parc e evaluat cu un model care nu l-a văzut la antrenare. Pe 6 parcuri din Dolj, Gorj și Dâmbovița, etapa lunară iese corectă în 89% din luni. Pe Titu, parcul din demo, data panourilor iese la 5 zile de adevăr. Unde nu suntem buni încă e puterea: la 10 metri pe pixel subestimăm panourile, așa că dăm un interval, și doar la unul din trei parcuri construite valoarea raportată cade în el. Și o spunem deschis: regulile au fost alese pe aceleași parcuri, deci cifrele sunt optimiste; testul curat e un parc nou.”
 
-Cifrele [X], [Y], [Z] se iau din `validare/rezultate/metrici_finale.md` (#42). Până atunci, ultima rulare de verificare dă 61% și 3 din 4, dar pe parcurile pe care am ales regula, deci optimist: spuneți asta dacă folosiți aceste cifre.
+Cifrele vin din [`validare/rezultate/metrici_finale.md`](../../validare/rezultate/metrici_finale.md) (#42). Dacă rularea finală (#41) le schimbă, se actualizează aici și pe slide-ul 6.
 
 ### 7. Piața și primul client (0:30)
 „Primul client: investitorii și echipele de M&A care cumpără proiecte cu ATR. După mai 2027, un ATR fără autorizație valorează zero, deci au nevoie să știe ce e real. Apoi băncile care finanțează parcuri în construcție. Piața adresabilă, la prețurile noastre, e în jur de 1–2 milioane de euro pe an în România, iar ținta pentru primul an e în jur de 60.000 de euro. Sunt ipoteze: interviurile cu clienți urmează.”

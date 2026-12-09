@@ -251,3 +251,4 @@ Thumbs.db
 
 # Descărcări mari ale backend-ului (județe, TZ-SAM, OSM), refăcute de incarca_tot.py
 backend/date_brute/cache/
+business/video/video-brut/
