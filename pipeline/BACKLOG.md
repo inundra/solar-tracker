@@ -48,6 +48,7 @@ Status: `todo` / `doing` / `done` / `blocked(<reason>)`. Do items in order unles
 | P12d | done | Modules on panel area (ha) or a jump over the pre-works level, not `frac_panel` ≥ 0.20; plateau over more scenes | Titu gets a modules date and MWp (2026-12-09: `panel_min` 0.20 → 0.10, in-sample; Titu modules +5 d, MWp [20.5, 27.8]) |
 | P12e | blocked(classifier: Ișalnița reads no panel in summer 2026, same Oct spike in 2025 before works; Titu undercount in a full summer window; see LOG 2026-12-09) | Panel mask window from the modules date / last K clear scenes | Ișalnița MWp error well under −95% |
 | P12f | todo | S1 vs same months of earlier years, sustained over passes; use for farmland works and `nesigur` | Fires on far fewer than 64–100% of obs |
+| P12g | done | Titu stage: clearing tied to modules (`max_lead_days`), plateau over windows, construit confirmed | Titu stage acc well over 26% (2026-12-09: 91%, mean 89%, in-sample) |
 | P16 | todo | Binary panel detector trained on 25–40 OSM solar parks in Romania (none from `sites.yaml` / `validare/`) | Held-out panel accuracy per park beats the 2-park RF |
 | P17 | todo | GR-003 Giurgiu Simtel as out-of-sample CHECK park, outline drawn by us; score once after freeze | One clean, not in-sample, stage + MWp score |
 

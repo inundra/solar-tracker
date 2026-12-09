@@ -3,7 +3,8 @@ import pandas as pd
 from src import extract, params, stage
 
 P = {"stage": {"veg_drop": 0.40, "bare_min": 0.25, "panel_min": 0.20, "built_frac": 0.90, "confirm_n": 2,
-               "window_days": 45, "min_obs_window": 2, "plateau_growth": 0.10, "peak_months": [5, 6, 7, 8]},
+               "window_days": 45, "min_obs_window": 2, "plateau_growth": 0.10, "peak_months": [5, 6, 7, 8],
+               "max_lead_days": 548},
      "s1": {"decisive_db": 1.5}, "mwp": {"area_months": [4, 5, 6, 7, 8, 9, 10]}}
 NOT, BUILDING, BUILT, UNSURE = "neînceput", "în construcție", "construit", "nesigur"
 
@@ -44,7 +45,7 @@ def test_clean_build():
     assert (res["modules_date"]["from"], res["modules_date"]["to"]) == ("2024-08-23", "2024-09-15")
     st = stages(res)
     assert st["2024-04-24"] == NOT and st["2024-05-15"] == BUILDING and st["2024-09-05"] == BUILDING
-    assert st["2024-09-15"] == BUILT and res["current_stage"] == BUILT
+    assert st["2024-09-15"] == BUILDING and st["2024-09-25"] == BUILT and res["current_stage"] == BUILT  # construit confirmed like any event
     order = {NOT: 0, BUILDING: 1, BUILT: 2}
     known = res["series"]["stage"][res["series"]["stage"] != UNSURE]
     assert known.map(order).is_monotonic_increasing
@@ -183,8 +184,32 @@ def test_decisive_s1_does_not_confirm_a_pending_clearing():
     assert res["clearing_date"] is None and res["current_stage"] == UNSURE
 
 
+def test_noisy_stable_panels_reach_construit():
+    """Per-scene panel noise of +-0.1 around a flat level is a plateau; a last-two-scenes test misses it (Titu 2026)."""
+    rows = farm(every("2023-01-01", "2023-12-31"))
+    rows += [s2(d, 0.3, 0.5) for d in every("2024-01-05", "2024-03-31")]
+    noise = [0.30, 0.22, 0.36, 0.26, 0.34]
+    rows += [s2(d, 0.3, 0.3, noise[i % 5]) for i, d in enumerate(every("2024-04-05", "2025-10-10", 3))]  # Titu cadence
+    rows += [s2("2025-10-15", 0.3, 0.3, 0.45)]                                      # autumn high at the very end
+    res = stage.decide(frame(rows), P)
+    assert res["modules_date"] is not None and res["current_stage"] == BUILT
+
+
+def test_clearing_long_before_modules_is_not_the_start():
+    """Fallow farmland years before the works looks cleared and lasts; panels 2 years later date the start
+    (Titu: bare 2023-24, works 2025-05, panels 2025-08)."""
+    rows = farm(every("2022-01-01", "2023-05-31"))
+    rows += [s2(d, 0.3, 0.5) for d in every("2023-06-05", "2025-07-31")]            # fallow, then works
+    rows += [s2(d, 0.3, 0.3, 0.30) for d in every("2025-08-05", "2026-10-31")]      # panels
+    res = stage.decide(frame(rows), P)
+    assert res["clearing_date"] is None and res["modules_date"]["to"][:7] == "2025-08"
+    st = stages(res)
+    to = res["modules_date"]["to"]
+    assert st[st.index < to].iloc[-1] == NOT and st[to] == BUILDING
+
+
 def test_params_block():
     p = params.load()["stage"]
     assert {"veg_drop", "bare_min", "panel_min", "built_frac", "confirm_n", "window_days", "min_obs_window",
-            "plateau_growth", "peak_months"} <= set(p)
+            "plateau_growth", "peak_months", "max_lead_days"} <= set(p)
     assert stage.STAGES == (NOT, BUILDING, BUILT, UNSURE)

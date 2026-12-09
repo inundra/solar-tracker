@@ -74,17 +74,19 @@ def lasting(o: pd.DataFrame, ev: dict, ok, p: dict, modules: dict | None = None)
 
 
 def plateau(o: pd.DataFrame, n: int, window_days: int, growth: float) -> float | None:
-    """Final panel level if it has stopped growing, else None.
+    """Final panel level if it has stopped growing, else None: median panel of the obs in the last window_days vs
+    the window_days before it (>= n obs each), so one noisy scene does not decide (Titu, P12 2026-12-09).
     shortcut: judged once at the series end and applied to all dates, so a noisy last window can remove construit
     from a park finished years ago; judge as-of each date if P11 shows it."""
-    if len(o) < n:
+    if o.empty:
         return None
-    end = o["frac_panel"].iloc[-n:].median()
-    before = o[o["date"] <= o["date"].iloc[-1] - pd.Timedelta(days=window_days)]
-    if end <= 0 or len(before) < n:
+    last, w = o["date"].iloc[-1], pd.Timedelta(days=window_days)
+    end_w = o.loc[o["date"] > last - w, "frac_panel"]
+    start_w = o.loc[(o["date"] > last - 2 * w) & (o["date"] <= last - w), "frac_panel"]
+    if len(end_w) < n or len(start_w) < n:
         return None
-    start = before["frac_panel"].iloc[-n:].median()
-    return end if end - start <= growth * end else None
+    end, start = end_w.median(), start_w.median()
+    return end if end > 0 and end - start <= growth * end else None
 
 
 def use_zone(df: pd.DataFrame) -> pd.DataFrame:
@@ -110,7 +112,10 @@ def decide(df: pd.DataFrame, p: dict) -> dict:
                         if lasting(o, ev, panel_ok, p) is not False), None)
         hit_clear = (o["frac_vegetation"] <= (1 - ps["veg_drop"]) * veg_baseline(o)) & (o["frac_bare"] >= ps["bare_min"])
         pending = None
+        lead = pd.Timedelta(days=ps["max_lead_days"])
         for ev in runs(o, hit_clear, n):
+            if modules and not pd.Timedelta(0) <= pd.Timestamp(modules["to"]) - pd.Timestamp(ev["to"]) <= lead:
+                continue  # after the panels, or fallow farmland years before them: not the works (Titu 2023)
             in_peak = o["date"].dt.month.isin(ps["peak_months"])
             base = o.loc[in_peak & (o["date"].dt.year < pd.Timestamp(ev["to"]).year), "frac_vegetation"].median()
             veg_ok = lambda g: g["frac_vegetation"].median() <= (1 - ps["veg_drop"]) * base
@@ -126,7 +131,8 @@ def decide(df: pd.DataFrame, p: dict) -> dict:
         built = None
         if level is not None:
             ok = (leaf["date"] >= pd.Timestamp(modules["to"])) & (leaf["frac_panel"] >= ps["built_frac"] * level)
-            built = leaf.loc[ok, "date"].min() if ok.any() else None
+            ev = confirmed(leaf, ok, n)
+            built = pd.Timestamp(ev["to"]) if ev else None
         obs_stage = pd.Series([BUILT if built is not None and t >= built else
                                BUILDING if started is not None and t >= started else
                                UNSURE if pending is not None and t >= pending else NOT for t in o["date"]],
