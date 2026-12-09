@@ -11,7 +11,7 @@ Pașii, în ordine:
  3. conturul județelor (geoBoundaries ROU ADM1, CC BY 4.0), descărcat o dată în date_brute/cache/;
  4. ATR-urile din date_brute/atr_guvern_2026.csv (lista Guvernului);
  5. setul de adevăr: validare/parcuri.csv și validare/stadii_lunare.csv;
- 6. ieșirile pipeline-ului: pipeline/outputs/*.json (#40), dacă există;
+ 6. ieșirile pipeline-ului: backend/date_brute/pipeline/*.json (puse în repo prin PR, #41), altfel pipeline/outputs/*.json (#40), dacă există;
  7. parcurile deja construite din TZ-SAM și OSM, din date_brute/cache/ (#39), dacă au fost descărcate;
  8. candidații ATR pentru fiecare detecție (leaga_atr.py propune);
  9. totalurile, ca în /api/sanatate și /api/judete.
@@ -41,6 +41,9 @@ JUDETE_SHA256 = "575dd44adcf34264baf4cf9fe5e4d5ed79dabcd1ccc11e592cb4c4a5895d696
 JUDETE_FISIER = CACHE / "geoBoundaries-ROU-ADM1_simplified.geojson"
 
 ATR_CSV = BACKEND / "date_brute" / "atr_guvern_2026.csv"
+# #41: ieșirile finale intră în repo prin PR în backend/date_brute/pipeline/ (pipeline/outputs/ e în .gitignore).
+# Dacă acolo nu e nimic, se folosesc cele de pe calculatorul care a rulat pipeline-ul.
+PIPELINE_OUTPUTS_REPO = BACKEND / "date_brute" / "pipeline"
 PIPELINE_OUTPUTS = REPO / "pipeline" / "outputs"
 OFICIAL_RACORDAT_2026 = 2514  # MW racordați în 2026, cifra din issue #39 (de confirmat cu sursa)
 SURSE_CONSTRUITE = [("tz-sam", CACHE / "tz_sam_romania.geojson"), ("osm", CACHE / "osm_solar_romania.geojson")]
@@ -133,10 +136,16 @@ def main(argv: list[str]) -> int:
     pas("5. setul de adevăr (validare/)")
     ruleaza("importa_csv.py")
 
-    pas("6. ieșirile pipeline-ului (pipeline/outputs/*.json)")
-    iesiri = sorted(PIPELINE_OUTPUTS.glob("*.json")) if PIPELINE_OUTPUTS.exists() else []
+    pas("6. ieșirile pipeline-ului (backend/date_brute/pipeline/ sau pipeline/outputs/)")
+    iesiri = []
+    for folder in (PIPELINE_OUTPUTS_REPO, PIPELINE_OUTPUTS):
+        iesiri = sorted(folder.glob("*.json")) if folder.exists() else []
+        if iesiri:
+            print(f"din {folder.relative_to(REPO)}/: {len(iesiri)} fișiere")
+            break
     if not iesiri:
-        print(f"sărit: nu există {PIPELINE_OUTPUTS.relative_to(REPO)}/*.json (rulați pipeline-ul sau copiați ieșirile)")
+        print(f"sărit: nu există {PIPELINE_OUTPUTS_REPO.relative_to(REPO)}/*.json sau "
+              f"{PIPELINE_OUTPUTS.relative_to(REPO)}/*.json (rulați pipeline-ul sau copiați ieșirile, #41)")
     elif not (SRC / "importa_iesiri_pipeline.py").exists():
         print("sărit: lipsește importa_iesiri_pipeline.py (#40)")
     else:
