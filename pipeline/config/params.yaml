@@ -47,7 +47,7 @@ classifier:
 labels:                     # P5 hand-drawn training points, labels/<site>.geojson
   min_per_class: 50         # done-when target per class per park
   panel_sites: [titu, vacaresti, isalnita]   # parks with panels built; panel points required only here (decided 2026-12-01)
-  no_other_sites: [tismana_2]   # no water, road, roof or concrete inside the outline: other not required (decided 2026-12-08, PR #69)
+  no_other_sites: [tismana_2, rovinari]   # no water, road, roof or concrete inside the outline: other not required (decided 2026-12-08, PR #69; rovinari 2026-12-09)
 
 timelapse:                  # P10 GIFs, display only: never changes reported results
   fps: 4
