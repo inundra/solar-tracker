@@ -206,8 +206,11 @@ def detector(site_id: str, osm: pd.DataFrame, p: dict):
     cols = s2.feature_names(p)
     panel = p["classifier"]["classes"].index("panel")
     osm = s2.add_ratios(osm, p)
-    up = ee.FeatureCollection([ee.Feature(None, {**{c: float(r[c]) for c in cols}, "cls": int(r["cls"])})
-                               for _, r in osm.iterrows()])
+    # column names sent once, rows as number lists rounded to 1e-5 (EE's 10 MB request limit; a feature dict per row
+    # repeats every key). Rebuilt into features server-side.
+    keys = ee.List(cols + ["cls"])
+    data = osm[cols + ["cls"]].round(5).to_numpy().tolist()
+    up = ee.FeatureCollection(ee.List(data).map(lambda r: ee.Feature(None, ee.Dictionary.fromLists(keys, r))))
     hand = [x for x in classify.labelled_parks() if x != site_id]
     own = classify.training_set(hand, p).map(lambda f: f.set("cls", ee.Number(f.get("class")).eq(panel)))
     clf = ee.Classifier.smileRandomForest(numberOfTrees=p["classifier"]["trees"], seed=p["seed"]).train(
