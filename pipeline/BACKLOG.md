@@ -43,7 +43,7 @@ Status: `todo` / `doing` / `done` / `blocked(<reason>)`. Do items in order unles
 
 | ID | Status | Task | Done when |
 |---|---|---|---|
-| P12b | todo | Re-extract the 5 parks still on the old zone reduce (all but Titu) | Same check-run numbers source for all 6 |
+| P12b | done | Re-extract the 5 parks still on the old zone reduce (all but Titu) | Same check-run numbers source for all 6 (2026-12-09: all 6 + CALIB masks; mean stage 81%, see LOG) |
 | P12c | todo | Zone clean-up: drop small patches (`connectedPixelCount`), keep the latest contiguous change | Rovinari back near +32 d without losing Tismana 1/2 |
 | P12d | done | Modules on panel area (ha) or a jump over the pre-works level, not `frac_panel` ≥ 0.20; plateau over more scenes | Titu gets a modules date and MWp (2026-12-09: `panel_min` 0.20 → 0.10, in-sample; Titu modules +5 d, MWp [20.5, 27.8]) |
 | P12e | blocked(classifier: Ișalnița reads no panel in summer 2026, same Oct spike in 2025 before works; Titu undercount in a full summer window; see LOG 2026-12-09) | Panel mask window from the modules date / last K clear scenes | Ișalnița MWp error well under −95% |
