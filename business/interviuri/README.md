@@ -1,48 +1,55 @@
-# Interviuri cu clienți (#17)
+# Interviuri cu clienți
 
-**Scop:** 5 mesaje sau discuții cu bănci, investitori și traderi, cu întrebarea „ce ați plăti ca să știți asta?”. Rezultatele validează sau infirmă ipotezele H1–H3 din [`../bmc/README.md`](../bmc/README.md) și prețul din [`../pret.md`](../pret.md).
+**Issue:** #17 · **Stare la 9 decembrie 2026:** în repo nu e notat niciun mesaj trimis și niciun răspuns. Prețul ([`../pret.md`](../pret.md)), piața ([`../piata.md`](../piata.md)) și canvas-ul ([`../bmc/`](../bmc/)) sunt deci **ipoteze**.
 
-> **Stare (9 decembrie 2026):** niciun interviu notat încă. Mesajele de mai jos sunt gata de trimis. Un om din echipa Business le trimite și notează aici cine, când, pe ce canal.
+Aici notăm fiecare contact. Un fișier per interviu: `AAAA-LL-ZZ_organizatie.md`. **Fără nume de persoane și fără date personale** fără acordul lor (vezi `business/README.md`).
 
-## Pe cine contactăm
+## Jurnalul contactelor
 
-Câte unul din fiecare segment (`../piata.md`). Numele persoanelor nu intră în repo fără acordul lor; scrieți organizația și rolul.
+Completați câte o linie pentru fiecare mesaj trimis, chiar dacă nu răspunde nimeni. Primul criteriu din #17 cere doar mesajul trimis: cine, când, pe ce canal.
 
-| # | Segment | Organizație (propunere) | Rolul căutat | Canal | Trimis (data) | Răspuns |
+| # | Tip de organizație | Organizația | Data | Canal | Trimis de | Răspuns |
 |---|---|---|---|---|---|---|
-| 1 | Investitor / M&A | un IPP care cumpără proiecte în RO (ex. PPC Renewables, Nofar, Econergy, Renalfa) | director de dezvoltare / M&A | LinkedIn | | |
-| 2 | Investitor / M&A | un fond de infrastructură sau un consultant de tranzacții | analist / associate | LinkedIn, e-mail | | |
-| 3 | Bancă | echipa de project finance (BCR, Banca Transilvania, Raiffeisen, UniCredit) | relationship manager energie | LinkedIn, e-mail | | |
-| 4 | Consultant tehnic al băncii | DNV, TÜV Rheinland sau un inginer independent local | lender's technical advisor | LinkedIn | | |
-| 5 | Trader | un trader de energie activ în RO (ex. Tinmar, Electrica Furnizare, OMV Petrom trading) | analist de piață / origination | LinkedIn | | |
+| 1 | | | | | | |
+| 2 | | | | | | |
+| 3 | | | | | | |
+| 4 | | | | | | |
+| 5 | | | | | | |
 
-## Mesajul (română)
+Tipuri: `bancă` (project finance), `investitor / M&A` (fond, IPP, utilitate), `trader / furnizor`, `consultant tehnic`, `instituție` (ANRE, Transelectrica).
 
-> Bună ziua, sunt [nume], din echipa MWitness (Satellite Data Processing Masterclass, Rospin). Am construit un instrument care arată, din imagini Sentinel, ce se întâmplă pe teren cu proiectele solare cu ATR din România: neînceput, șantier sau construit, lună de lună din 2024, cu imaginea datată ca dovadă și legat de titular și CUI. Vă pot cere 15 minute? Mă interesează trei lucruri: cum aflați acum dacă un proiect cu ATR se construiește, ce v-ar folosi dintr-un raport ca ăsta și cât ați plăti pentru el (de exemplu pe ATR verificat sau pe proiect monitorizat pe lună). Vă pot trimite un exemplu de raport. Mulțumesc!
+## Pe cine contactăm (din surse publice, `piata.md`)
 
-## The message (English)
+- **Bănci care au finanțat parcuri în România:** BCR, Banca Transilvania, Raiffeisen, UniCredit, ProCredit, BERD, BEI. Echipa de project finance / energie.
+- **Investitori și cumpărători de proiecte:** cumpărători din tranzacțiile recente (de exemplu PPC, care a cumpărat EVRYO), fonduri și IPP-uri active în România, dezvoltatori care își vând portofoliul (de exemplu Sol Renewables).
+- **Traderi și furnizori** care semnează PPA-uri.
+- **Consultanți tehnici** pentru bănci (DNV, TÜV Rheinland etc.): pot fi clienți, nu doar concurenți (`concurenta.md`).
 
-> Hello, I'm [name] from the MWitness team (Satellite Data Processing Masterclass, Rospin). We built a tool that shows, from Sentinel imagery, what is happening on the ground for Romanian solar projects that hold a grid connection permit (ATR): not started, under construction or built, month by month since 2024, with the dated image as evidence and linked to the permit holder. Could I have 15 minutes? I'd like to learn how you check today whether a permitted project is being built, what would be useful in such a report, and what you would pay for it (e.g. per permit screened or per project monitored monthly). Happy to send a sample report. Thank you!
+Canal: LinkedIn sau adresa de contact publică a departamentului. Fără liste cumpărate.
 
-## Întrebările din discuție
+## Mesajul
 
-1. Cum aflați acum dacă un proiect cu ATR a început lucrările? Cât durează și cât costă?
-2. Ce folosiți deja (Blackridge, Rystad, consultanți tehnici, vizite, Google Earth)? Ce le lipsește?
-3. Ați plăti 200 € pe ATR pentru un raport de dovezi datat? Ce preț ar fi „prea scump” și ce preț „prea ieftin ca să fie serios”? (din `../pret.md`)
-4. Pentru proiectele finanțate: 125 € pe proiect pe lună pentru monitorizare ar înlocui sau ar completa ce face consultantul tehnic?
-5. Ce ar trebui să conțină raportul ca să-l puneți în dosarul de finanțare sau în data room?
-6. Pe cine altcineva ar trebui să întrebăm?
+**Română:**
 
-## Cum notăm un interviu
+> Bună ziua, suntem echipa MWitness (Masterclass Rospin, Satellite Data Processing). Folosim imagini Sentinel-1 și Sentinel-2 ca să arătăm care dintre cele peste 1.600 de proiecte cu ATR din România se construiesc cu adevărat: stadiul pe teren lună de lună, cu imaginea și data ca dovadă, și MWp estimat față de MW aprobați. O întrebare scurtă: **ce ați plăti ca să știți asta** pentru proiectele pe care le evaluați sau le finanțați? Ar ajuta și 2 rânduri de răspuns. Mulțumim!
 
-Un fișier per interviu: `AAAA-LL-ZZ_organizatie.md`, cu:
+**English:**
 
-```markdown
-# Interviu: <organizație>, <rol>
-- Data, canal, cine a vorbit din echipă
-- Cum află acum: ...
-- Ce le lipsește: ...
-- Preț: ce au spus (citat scurt) ...
-- Ipoteze (../bmc/README.md): H1 confirmată / infirmată / neclar, de ce ...
-- Pas următor: ...
-```
+> Hello, we are the MWitness team (Rospin Satellite Data Processing Masterclass). We use Sentinel-1 and Sentinel-2 imagery to show which of Romania's 1,600+ grid-connection permits (ATR) are actually being built: the on-site stage month by month, with the dated image as evidence, and estimated MWp against approved MW. One short question: **what would you pay to know this** for the projects you assess or finance? Two lines of reply would already help. Thank you!
+
+## Întrebările, dacă acceptă o discuție (10–15 minute)
+
+1. Cum aflați acum dacă un proiect cu ATR se construiește? Cât vă costă (bani, timp)?
+2. Câte ATR-uri sau proiecte evaluați pe an?
+3. Ați plăti 200 € pe ATR pentru un raport de dovezi datat? Ce preț e „prea scump” și ce preț e „prea ieftin ca să fie serios”?
+4. (Bănci) Câte proiecte în construcție urmăriți acum? Cât costă o vizită a consultantului tehnic?
+5. Preferați plata pe proiect, pe portofoliu sau un abonament anual?
+
+## Ce notăm după fiecare răspuns
+
+Fișierul `AAAA-LL-ZZ_organizatie.md`: tipul organizației, data, canalul, răspunsul pe scurt (citat doar cu acord), ce confirmă sau infirmă din ipotezele H1–H… din [`../bmc/README.md`](../bmc/README.md) și ce schimbăm în `pret.md` sau `piata.md`.
+
+## Ce nu facem
+
+- Nu prezentăm cercetarea din surse publice drept interviuri.
+- Nu scriem răspunsuri pe care nu le-am primit și nu „rotunjim” un răspuns politicos în „ar plăti”.
