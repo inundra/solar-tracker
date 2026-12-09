@@ -45,7 +45,7 @@ Status: `todo` / `doing` / `done` / `blocked(<reason>)`. Do items in order unles
 |---|---|---|---|
 | P12b | todo | Re-extract the 5 parks still on the old zone reduce (all but Titu) | Same check-run numbers source for all 6 |
 | P12c | todo | Zone clean-up: drop small patches (`connectedPixelCount`), keep the latest contiguous change | Rovinari back near +32 d without losing Tismana 1/2 |
-| P12d | todo | Modules on panel area (ha) or a jump over the pre-works level, not `frac_panel` ≥ 0.20; plateau over more scenes | Titu gets a modules date and MWp |
+| P12d | done | Modules on panel area (ha) or a jump over the pre-works level, not `frac_panel` ≥ 0.20; plateau over more scenes | Titu gets a modules date and MWp (2026-12-09: `panel_min` 0.20 → 0.10, in-sample; Titu modules +5 d, MWp [20.5, 27.8]) |
 | P12e | todo | Panel mask window from the modules date / last K clear scenes | Ișalnița MWp error well under −95% |
 | P12f | todo | S1 vs same months of earlier years, sustained over passes; use for farmland works and `nesigur` | Fires on far fewer than 64–100% of obs |
 | P16 | todo | Binary panel detector trained on 25–40 OSM solar parks in Romania (none from `sites.yaml` / `validare/`) | Held-out panel accuracy per park beats the 2-park RF |

@@ -16,6 +16,14 @@ Template:
 
 ---
 
+## 2026-12-09 · P12d · Modules threshold `panel_min` 0.20 → 0.10 (in-sample)
+- **Done:** `stage.panel_min` 0.20 → 0.10 in `config/params.yaml`; no code change. Tried a jump over the pre-works level instead: pre-works leaf-on panel medians are ~0.01 at Titu / Văcărești, so it is the same rule with one more param; not taken.
+- **Why:** Titu (CHECK, built) had no modules date and so no MWp: its 2026 leaf-on panel median is 0.12 (max 0.26) < 0.20. GT-free reason for 0.10: highest May–Aug panel median in no-panel seasons is 0.091 (Ișalnița 2022–23; Tismana 1/2, Rovinari ≤ 0.039 all years; Titu / Văcărești pre-2025 ≤ 0.015). **In-sample:** 0.10 chosen after scoring 0.20 / 0.12 / 0.10 on the check-run (0.12 gave Titu +250 d). Human decision 2026-12-09.
+- **Result (check-run, cached series, `data/check_runs/2026-12-09_1f8e174-dirty.md`; baseline at 0.20 `2026-12-09_1f8e174.md`; Titu run log `data/logs/titu_20261209-144836.log`):** Titu modules none → 2025-09-04 (err +5 d), MWp null → [20.5, 27.8] vs 54.28 reported (−55%, mask undercount, P12e); Ișalnița modules err 150 → 105 d; Văcărești 120 → 108 d; mean |modules err| 135 → 73 d. Stage acc unchanged (mean 73%, Titu 26%: clearing −600 d and no `construit`). No false modules at Tismana 1/2, Rovinari (checked down to 0.08). Offline tests 83 passed.
+- **Not checked / risks:** thin margin (Titu 2026 median 0.12 vs 0.10). Ișalnița pre-works 0.091 may be the coal plant's roofs, close to the threshold. Cached `frac_*` predate the Rovinari labels (P12b re-extract will move them). Titu is the demo park and still reads `în construcție` for a finished park: needs clearing fix (cropland) and `construit`.
+- **Next:** P12e (panel mask window from the modules date: Titu −55%, Ișalnița −95%), then Titu `construit`.
+- **Commit:** pipeline/p12d-modules-area
+
 ## 2026-12-09 · P5 · Rovinari labels merged; all 6 parks labelled
 - **Done:** merged `origin/pipeline/labels-rovinari` (439 pts) into `main`; `rovinari` added to `labels.no_other_sites` (human decision 2026-12-09, same reason as Tismana 2: no water, road, roof or concrete in the dump outline). `python -m src.labels`: all 6 ok. Committed `opinion.md` and the `p5_draw_labels.ipynb` edits (human decision).
 - **Result:** `python -m src.classify` (log `data/logs/classify_20261209-143818.log`), held-out accuracy: Rovinari 0.982, Tismana 2 1.000, Titu 0.914, Ișalnița 0.820, Văcărești 0.761, Tismana 1 0.656 (its 55 lake `other` all called vegetation).
