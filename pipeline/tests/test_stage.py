@@ -175,13 +175,12 @@ def test_partial_clearing_found_inside_the_change_zone():
     assert plain["clearing_date"] is None                      # same series without a zone: diluted, not found
 
 
-def test_pending_clearing_confirmed_early_by_decisive_s1():
+def test_decisive_s1_does_not_confirm_a_pending_clearing():
+    """Single-pass S1 vs a 90-day baseline is 'decisive' near 64-100% of S2 obs (2026-12-09): no early confirm."""
     rows = farm(every("2023-01-01", "2024-08-31")) + [s2(d, 0.3, 0.5) for d in every("2024-09-05", "2024-12-31")]
     loud = [s1(d, 2.5) for d in every("2024-09-01", "2024-12-31", 12)]
     res = stage.decide(frame(rows + loud), P)
-    assert res["clearing_date"] is not None and res["current_stage"] == BUILDING
-    quiet = [s1(d, 0.3) for d in every("2024-09-01", "2024-12-31", 12)]
-    assert stage.decide(frame(rows + quiet), P)["current_stage"] == UNSURE
+    assert res["clearing_date"] is None and res["current_stage"] == UNSURE
 
 
 def test_params_block():

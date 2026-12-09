@@ -14,8 +14,6 @@ Only clear S2 observations (obs) with class fractions count as evidence; fractio
   by <= plateau_growth of its level over the last window_days; a park still filling up stays în construcție.
 - change zone (src/changezone.py): when the series has zone_frac_* values, clearing / modules / construit use
   those instead of the whole-AOI frac_* (a partly cleared outline is not diluted by the rest); else frac_*.
-- a clearing run whose next summer is not seen yet is still accepted if S1 shows a decisive change
-  (|log-ratio| >= s1.decisive_db) within window_days of it (shortcut: S1 over the whole AOI, not the zone).
 - nesigur: fewer than min_obs_window clear S2 obs in (t - window_days, t] and no decisive S1 change
   (|log-ratio| >= s1.decisive_db) in that window.
 """
@@ -117,9 +115,6 @@ def decide(df: pd.DataFrame, p: dict) -> dict:
             base = o.loc[in_peak & (o["date"].dt.year < pd.Timestamp(ev["to"]).year), "frac_vegetation"].median()
             veg_ok = lambda g: g["frac_vegetation"].median() <= (1 - ps["veg_drop"]) * base
             ok = None if pd.isna(base) else lasting(o, ev, veg_ok, p, modules)
-            if ok is None:  # next summer unseen: a decisive S1 change near the run confirms it early
-                near = (s1["date"] >= pd.Timestamp(ev["to"]) - window) & (s1["date"] <= pd.Timestamp(ev["to"]) + window)
-                ok = True if bool(s1_change[near.to_numpy()].any()) else None
             if ok:
                 clearing = ev
                 break

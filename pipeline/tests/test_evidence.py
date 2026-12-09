@@ -66,3 +66,6 @@ def test_output_matches_contract_schema():
     assert gif["timelapse"] == "data/timelapse/titu.gif"
     leaked = run.build_output(site, df, {**meta, "classifier_trained_on": ["titu"]}, stage.decide(df, P), 50.0, est, "a", "h")
     assert leaked["provenance"]["held_out"] is False
+    unbuilt = run.build_output(site, df, meta, {**stage.decide(df, P), "modules_date": None}, 0.05, est, "a", "h")
+    jsonschema.validate(unbuilt, SCHEMA)
+    assert unbuilt["mwp"] is None and unbuilt["mwac"] is None     # no modules seen: no MWp, not a tiny one

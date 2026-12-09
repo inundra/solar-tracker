@@ -49,6 +49,9 @@ def scene_rows(aoi, start: str, end: str, p: dict, clf=None, zone=None):
     import ee
 
     th, scale = p["s2"]["clear_threshold"], p["s2"]["scale_m"]
+    # zone as a raster mask: one reduceRegion per scene for both frac_* and zone_frac_* (a second reduce over
+    # the zone geometry timed out at Titu, 2026-12-09)
+    in_zone = ee.Image(0).paint(ee.FeatureCollection([ee.Feature(zone)]), 1) if zone is not None else None
 
     def row(img):
         crs = img.select("B4").projection()  # reduce on the scene's own 10 m UTM grid
@@ -62,10 +65,9 @@ def scene_rows(aoi, start: str, end: str, p: dict, clf=None, zone=None):
         if clf is not None:
             cls = features(img, p).updateMask(clear).classify(clf)
             frac = ee.Image.cat([cls.eq(i).rename(f) for i, f in enumerate(FRAC)])
+            if in_zone is not None:
+                frac = frac.addBands(frac.rename(ZONE).updateMask(in_zone))
             means = means.combine(frac.reduceRegion(ee.Reducer.mean(), aoi, scale, crs=crs, maxPixels=1e9))
-            if zone is not None:
-                means = means.combine(frac.rename(ZONE).reduceRegion(ee.Reducer.mean(), zone, scale, crs=crs,
-                                                                     maxPixels=1e9))
         return ee.Feature(None, means.combine(fracs).combine({
             "date": img.date().format("YYYY-MM-dd"),
             "system_index": img.get("system:index"),

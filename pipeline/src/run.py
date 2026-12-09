@@ -33,6 +33,8 @@ def git_commit() -> str:
 def build_output(site: dict, df, meta: dict, res: dict, area, est: dict | None, commit: str, phash: str,
                  timelapse_path: str | None = None) -> dict:
     series, ev = evidence.build(df, res)
+    if res["modules_date"] is None:  # no modules seen: report no MWp rather than one from mask noise
+        est = None
     trained_on = meta.get("classifier_trained_on", [])
     held_out = site["id"] not in trained_on and (est is None or site["id"] not in est["train_parks"])
     interval = lambda e: {"from": e["from"], "to": e["to"]} if e else None
