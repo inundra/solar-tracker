@@ -45,6 +45,20 @@ classifier:
   classes: [panel, bare, vegetation, other]
   bands: [B2, B3, B4, B8, B11, B12]   # S2 reflectance inputs; ndvi, ndbi, bsi are always added (P6)
 
+osm_panels:                 # P16: binary panel detector trained on OSM solar parks (src/osmpanels.py); not used in outputs yet
+  n_parks: 36               # chosen with `seed` from the shortlist
+  min_ha: 10                # smaller parks have few pure 10 m panel pixels once the edge is dropped
+  max_ha: 300
+  min_km_from_sites: 5      # centroid distance to every park in sites.yaml (scored + CALIB): none of them is trained on
+  scenes: ["2026-06-01", "2026-09-01"]   # leaf-on summer closest to the OSM snapshot (Dec 2026), so mapped parks are built
+  n_scenes: 3               # least cloudy scenes per park
+  min_clear_frac: 0.95      # Cloud Score+ clear share of the park + ring for a scene to be sampled
+  inner_buffer_m: -20       # positives: inside the outline, 2 pixels off its edge (mixed pixels)
+  ring_m: [100, 600]        # negatives: this ring around the outline, other OSM solar polygons removed
+  neighbour_km: 3           # OSM solar polygons this close to a chosen park are kept out of its ring
+  points: 150               # random points per class per park (sampled on each scene)
+  folds: 6                  # grouped k-fold over the OSM parks
+
 labels:                     # P5 hand-drawn training points, labels/<site>.geojson
   min_per_class: 50         # done-when target per class per park
   panel_sites: [titu, vacaresti, isalnita]   # parks with panels built; panel points required only here (decided 2026-12-01)

@@ -1,0 +1,249 @@
+"""P16: binary panel detector trained on OSM solar parks in Romania, none of them in sites.yaml.
+
+Labels come from OSM outlines, not from people: points inside an outline (off its edge) are panel, points in a ring
+around it (other OSM solar polygons removed) are not. Sampled on the least cloudy summer-2026 scenes, closest to the
+OSM snapshot, so a mapped park is built. Not used in outputs: `evaluate` compares it with today's 4-class RF on our
+hand-labelled points (labels/<site>.geojson), each park scored by models that never saw it.
+
+CLI (run with the project venv; EE work one park per command, see LOG):
+  python -m src.osmpanels select --osm data/p16/osm_solar_romania.geojson   -> labels/osm_parks.geojson
+  python -m src.osmpanels sample --park osm-w123                            -> data/p16/samples/osm-w123.csv
+  python -m src.osmpanels sample --hand titu                                -> data/p16/hand/titu.csv
+  python -m src.osmpanels evaluate                                          -> per-park table in the log
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import math
+import random
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from src import classify, ee_client, labels, params, s2, sites
+from src.log import setup_logging
+
+PARKS = labels.DIR / "osm_parks.geojson"
+DATA = Path(__file__).resolve().parents[1] / "data" / "p16"
+ATTRIBUTION = "© OpenStreetMap contributors, ODbL 1.0 (Overpass, power=plant/generator solar)"
+log = logging.getLogger(__name__)
+
+
+def rings(geom: dict) -> list[list[list[float]]]:
+    """Outer rings of a Polygon / MultiPolygon."""
+    return [geom["coordinates"][0]] if geom["type"] == "Polygon" else [p[0] for p in geom["coordinates"]]
+
+
+def ring_ha(ring: list[list[float]]) -> float:
+    """Area of a lon/lat ring, local equirectangular projection (parks are a few km across)."""
+    lat0 = math.radians(sum(pt[1] for pt in ring) / len(ring))
+    kx, ky = 111_320 * math.cos(lat0), 110_540
+    s = sum(a[0] * kx * b[1] * ky - b[0] * kx * a[1] * ky for a, b in zip(ring, ring[1:]))
+    return abs(s) / 2 / 1e4
+
+
+def centroid(rs: list[list[list[float]]]) -> tuple[float, float]:
+    pts = [pt for r in rs for pt in r]
+    return sum(pt[0] for pt in pts) / len(pts), sum(pt[1] for pt in pts) / len(pts)
+
+
+def km(a: tuple[float, float], b: tuple[float, float]) -> float:
+    return math.hypot((a[0] - b[0]) * 111.32 * math.cos(math.radians(a[1])), (a[1] - b[1]) * 110.54)
+
+
+def shortlist(features: list[dict], site_list: list[dict], p: dict) -> list[dict]:
+    """Finished OSM parks in the size range, far from every sites.yaml park; properties {osm_id, ha, name}, by id."""
+    o = p["osm_panels"]
+    near = [centroid([s["geometry"][0]]) for s in site_list]
+    out = []
+    for f in features:
+        pr = f["properties"]
+        if pr.get("stadiu_curent") != "gata":
+            continue
+        rs = rings(f["geometry"])
+        ha, c = sum(ring_ha(r) for r in rs), centroid(rs)
+        if o["min_ha"] <= ha <= o["max_ha"] and all(km(c, s) >= o["min_km_from_sites"] for s in near):
+            out.append({"type": "Feature", "geometry": f["geometry"],
+                        "properties": {"osm_id": pr["detectie_id"], "ha": round(ha, 1), "name": pr.get("nume") or ""}})
+    return sorted(out, key=lambda f: f["properties"]["osm_id"])
+
+
+def pick(cands: list[dict], p: dict) -> list[dict]:
+    """n_parks of the shortlist, chosen with the global seed; order of the input doesn't matter."""
+    cands = sorted(cands, key=lambda f: f["properties"]["osm_id"])
+    chosen = random.Random(p["seed"]).sample(cands, min(p["osm_panels"]["n_parks"], len(cands)))
+    return sorted(chosen, key=lambda f: f["properties"]["osm_id"])
+
+
+def neighbours(features: list[dict], chosen: list[dict], p: dict) -> list[dict]:
+    """Every other OSM solar polygon (any size or stage) within neighbour_km of a chosen park, role 'exclude':
+    sample() keeps them out of the not-panel ring."""
+    ids = {c["properties"]["osm_id"] for c in chosen}
+    cs = [centroid(rings(c["geometry"])) for c in chosen]
+    out = []
+    for f in features:
+        fid = f["properties"]["detectie_id"]
+        if fid not in ids and any(km(centroid(rings(f["geometry"])), c) < p["osm_panels"]["neighbour_km"] for c in cs):
+            out.append({"type": "Feature", "geometry": f["geometry"], "properties": {"osm_id": fid, "role": "exclude"}})
+    return sorted(out, key=lambda f: f["properties"]["osm_id"])
+
+
+def load_parks(path: Path = PARKS) -> list[dict]:
+    """All features of labels/osm_parks.geojson: role 'train' (chosen parks) and 'exclude' (their neighbours)."""
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)["features"]
+
+
+def sample_park(park: dict, others: list[dict], p: dict):
+    """ee.FeatureCollection of features at panel (cls 1) / not-panel (cls 0) points on the park's scenes."""
+    import ee
+
+    o, th = p["osm_panels"], p["s2"]["clear_threshold"]
+    geom = ee.Geometry(park["geometry"])
+    region = geom.buffer(o["ring_m"][1])
+    ring = region.difference(geom.buffer(o["ring_m"][0]), 1)
+    if others:  # neighbouring OSM solar parks are not "not panel"
+        polys = [[r] for f in others for r in rings(f["geometry"])]
+        ring = ring.difference(ee.Geometry.MultiPolygon(polys).buffer(o["ring_m"][0]), 1)
+    pts = ee.FeatureCollection.randomPoints(geom.buffer(o["inner_buffer_m"]), o["points"], p["seed"]).map(
+        lambda f: f.set("cls", 1)).merge(
+        ee.FeatureCollection.randomPoints(ring, o["points"], p["seed"]).map(lambda f: f.set("cls", 0)))
+
+    def clear_share(img):
+        c = img.select("cs_cdf").gte(th).unmask(0).reduceRegion(ee.Reducer.mean(), region, 20, maxPixels=1e9)
+        return img.set("clear_share", c.get("cs_cdf"))
+
+    col = (s2.collection(region, *o["scenes"]).map(clear_share).filter(ee.Filter.gte("clear_share", o["min_clear_frac"]))
+           .sort("CLOUDY_PIXEL_PERCENTAGE").limit(o["n_scenes"]))
+
+    def one(img):
+        clear = img.select("cs_cdf").gte(th)
+        return s2.features(img, p).updateMask(clear).sampleRegions(pts, ["cls"], p["s2"]["scale_m"]).map(
+            lambda f: f.set("scene", img.get("system:index")))
+
+    return ee.FeatureCollection(col.map(one)).flatten()
+
+
+def to_frame(fc: dict, park_id: str) -> pd.DataFrame:
+    df = pd.DataFrame([f["properties"] for f in fc["features"]])
+    df.insert(0, "park", park_id)
+    return df
+
+
+def scores(y: np.ndarray, pred: np.ndarray) -> dict:
+    """Panel (1) vs not (0): precision, recall, share of not-panel points called panel."""
+    tp, fp = int(((pred == 1) & (y == 1)).sum()), int(((pred == 1) & (y == 0)).sum())
+    n_pos, n_neg = int((y == 1).sum()), int((y == 0).sum())
+    return {"precision": tp / (tp + fp) if tp + fp else float("nan"),
+            "recall": tp / n_pos if n_pos else float("nan"),
+            "false_panel": fp / n_neg if n_neg else float("nan"), "n_panel": n_pos, "n": len(y)}
+
+
+def park_folds(df: pd.DataFrame, p: dict):
+    from sklearn.model_selection import GroupKFold
+
+    return list(GroupKFold(n_splits=p["osm_panels"]["folds"]).split(df, df["cls"], df["park"]))
+
+
+def forest(p: dict):
+    """Same settings as the EE classifier (trees, seed); sklearn here because evaluation is offline."""
+    from sklearn.ensemble import RandomForestClassifier
+
+    return RandomForestClassifier(n_estimators=p["classifier"]["trees"], random_state=p["seed"], n_jobs=-1)
+
+
+def read_dir(d: Path) -> pd.DataFrame:
+    files = sorted(d.glob("*.csv"))
+    return pd.concat([pd.read_csv(f) for f in files], ignore_index=True) if files else pd.DataFrame()
+
+
+def evaluate(osm: pd.DataFrame, hand: pd.DataFrame, p: dict) -> pd.DataFrame:
+    """Per hand-labelled park: OSM detector (trained on OSM parks only) vs 4-class RF trained on the other
+    hand-labelled parks, both scored as panel / not panel on that park's points. Plus OSM grouped CV rows."""
+    cols = s2.feature_names(p)
+    panel = p["classifier"]["classes"].index("panel")
+    rows = []
+    for train, test in park_folds(osm, p):
+        m = forest(p).fit(osm.iloc[train][cols], osm.iloc[train]["cls"])
+        t = osm.iloc[test]
+        rows.append({"park": f"osm fold ({t['park'].nunique()} parks)", "model": "osm",
+                     **scores(t["cls"].to_numpy(), m.predict(t[cols]))})
+    osm_model = forest(p).fit(osm[cols], osm["cls"])
+    for site in sorted(hand["site"].unique()):
+        t, rest = hand[hand["site"] == site], hand[hand["site"] != site]
+        y = (t["class"] == panel).astype(int).to_numpy()
+        pred4 = forest(p).fit(rest[cols], rest["class"]).predict(t[cols])
+        rows.append({"park": site, "model": "rf4 (other hand parks)", **scores(y, (pred4 == panel).astype(int)),
+                     "acc4": float((pred4 == t["class"]).mean())})
+        rows.append({"park": site, "model": "osm", **scores(y, osm_model.predict(t[cols]))})
+        both = pd.concat([osm[cols + ["cls"]], rest[cols].assign(cls=(rest["class"] == panel).astype(int))])
+        rows.append({"park": site, "model": "osm + other hand parks",
+                     **scores(y, forest(p).fit(both[cols], both["cls"]).predict(t[cols]))})
+    return pd.DataFrame(rows)
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser(prog="src.osmpanels")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sel = sub.add_parser("select")
+    sel.add_argument("--osm", type=Path, required=True, help="Overpass download (detectie features)")
+    smp = sub.add_parser("sample")
+    who = smp.add_mutually_exclusive_group(required=True)
+    who.add_argument("--park", help="osm id from labels/osm_parks.geojson")
+    who.add_argument("--hand", help="sites.yaml id with labels/<id>.geojson")
+    sub.add_parser("evaluate")
+    args = ap.parse_args(argv)
+    p = params.load()
+    path = setup_logging(f"osmpanels-{args.cmd}")
+    log.info("log=%s params_hash=%s osm_panels=%s", path, params.hash_(), p["osm_panels"])
+
+    if args.cmd == "select":
+        with open(args.osm, encoding="utf-8") as f:
+            feats = json.load(f)["features"]
+        short = shortlist(feats, sites.load_all(), p)
+        chosen = pick(short, p)
+        for c in chosen:
+            c["properties"]["role"] = "train"
+        near = neighbours(feats, chosen, p)
+        with open(PARKS, "w", encoding="utf-8") as f:
+            json.dump({"type": "FeatureCollection", "attribution": ATTRIBUTION, "source": args.osm.name,
+                       "features": chosen + near}, f, ensure_ascii=False)
+        log.info("%d OSM polygons, %d shortlisted, %d chosen (%.0f ha), %d neighbours kept out of the rings -> %s",
+                 len(feats), len(short), len(chosen), sum(c["properties"]["ha"] for c in chosen), len(near), PARKS)
+        return
+    if args.cmd == "evaluate":
+        res = evaluate(read_dir(DATA / "samples"), read_dir(DATA / "hand"), p)
+        log.info("\n%s", res.to_string(index=False, float_format="%.3f"))
+        return
+
+    try:
+        project = ee_client.init()
+    except RuntimeError as e:
+        raise SystemExit(str(e))
+    if args.park:
+        parks = load_parks()
+        park = next((f for f in parks if f["properties"]["osm_id"] == args.park and f["properties"]["role"] == "train"), None)
+        if park is None:
+            raise SystemExit(f"unknown OSM park {args.park!r}; see {PARKS}")
+        c = centroid(rings(park["geometry"]))
+        others = [f for f in parks if f is not park
+                  and km(centroid(rings(f["geometry"])), c) < p["osm_panels"]["neighbour_km"]]
+        df = to_frame(sample_park(park, others, p).getInfo(), args.park)
+        out = DATA / "samples" / f"{args.park}.csv"
+    else:
+        site = sites.get(args.hand)
+        pts = classify.usable(labels.load(labels.path(args.hand)), site)
+        df = to_frame(classify.sample(args.hand, pts, p).getInfo(), args.hand).drop(columns="park")
+        out = DATA / "hand" / f"{args.hand}.csv"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(out, index=False, encoding="utf-8")
+    by = df.groupby("cls" if args.park else "class").size().to_dict() if len(df) else {}
+    log.info("ee_project=%s %s: %d points %s, scenes %s -> %s", project, args.park or args.hand, len(df), by,
+             sorted(df["scene"].unique()) if "scene" in df else "per label", out)
+
+
+if __name__ == "__main__":
+    main()
