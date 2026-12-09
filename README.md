@@ -54,13 +54,14 @@ apoi <http://localhost:8000/>. Pașii, scenariul de 3 minute și ce faceți dac�
 
 ## Rezultate pe scurt
 
-Validarea e **leave-one-park-out**: fiecare parc e evaluat cu un model care nu l-a văzut la antrenare. Tabelul final, cu comanda și commit-ul din care a ieșit, e în [`validare/rezultate/`](validare/rezultate/) (#42). Cifrele de mai jos sunt din ultima rulare de verificare (`pipeline/LOG.md`, 9 decembrie) și se înlocuiesc cu cele finale:
+Validarea e **leave-one-park-out**: fiecare parc e evaluat cu un model care nu l-a văzut la antrenare. Tabelul complet, cu comanda și commit-ul: [`validare/rezultate/metrici_finale.md`](validare/rezultate/metrici_finale.md) (#42).
 
-| Ce măsurăm | Rezultat | De știut |
+| Ce măsurăm | Rezultat (6 parcuri) | De știut |
 |---|---|---|
-| Etapa corectă pe lună, 6 parcuri | **61%** în medie (de la 36% la prima rulare) | regula a fost aleasă după ce am văzut scorurile, deci e o cifră optimistă |
-| MWp: valoarea raportată în intervalul nostru | **3 din 4** parcuri de calibrare; eroarea la mijlocul intervalului −1% … −22% | tot pe parcurile pe care s-a ales regula; de aceea raportăm interval |
-| Data defrișării | eroare medie ~1 an; Rovinari +32 de zile | rotația culturilor arată ca o defrișare: principala sursă de eroare |
+| Etapa corectă pe lună | **89%** în medie (36% la prima rulare); Titu, parcul de test: 91% | regulile au fost alese pe aceleași parcuri, deci cifra e optimistă |
+| Data defrișării | eroare medie **101 zile** | rotația culturilor arată ca o defrișare |
+| Data modulelor | eroare medie **73 de zile**; Titu: 5 zile | doar 3 parcuri au module |
+| MWp | **1 din 3** parcuri construite în interval (Văcărești); Titu −55%, Ișalnița −95% | la 10 m panourile sunt subestimate; de aceea raportăm interval |
 
 Etichetele pentru Titu și Văcărești nu au fost puse „orb” (setul de adevăr fusese citit înainte); spunem asta deschis în metrici.
 
