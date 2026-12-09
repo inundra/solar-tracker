@@ -3,6 +3,8 @@
 # Stage of a month: before santier_from -> teren_gol; >= santier_from -> santier;
 # >= panouri_from -> panouri; >= gata_from -> gata.
 # santier = cleared / levelled ground, roads, piles, no panels. panouri = panels visible but site not finished.
+# gata (#33, same definition as the shared CSV schema 0.2) = first month where every panel block inside the park polygon is
+# mounted (dark) and the next clear scene shows no change. Energisation / PIF date does not move it.
 # A park whose santier_from is still null is left out of training and testing (not labelled yet).
 # Never copy these from the ground-truth folder: look at the images (notebook w1_grafic_evolutie, "label helper").
 

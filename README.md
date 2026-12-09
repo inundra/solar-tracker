@@ -14,20 +14,63 @@ Investitorii, echipele de M&A, traderii și consultanții tehnici ai băncilor n
 
 ## Ce face
 
-- Caută un proiect după proprietar, CUI sau județ.
+- Caută un proiect după titular, CUI sau județ.
 - Îl arată pe hartă, cu imagini satelitare datate.
 - Dă stadiul: `neînceput`, `în construcție`, `construit` sau `nesigur` (când imaginile nu sunt concludente).
 - Estimează MWp din suprafața panourilor și un interval de MWac.
 - Leagă actele (ATR, CfD, tranzacții) și exportă un raport de dovezi datat.
 
-## Livrabile la 11 decembrie 2026
+## Stare la predare (11 decembrie 2026)
 
-1. Hartă națională cu totaluri pe județ: aprobat față de construit.
-2. 30 de proiecte legate manual, fiecare cu pagină proprie și time-lapse Sentinel-2.
-3. Defrișarea terenului și modulele finalizate, detectate și datate, cu categoria `nesigur`.
-4. Jurnal de modificări al dovezilor (data imaginii, produs, tile).
+| Livrabil promis | Stare | Unde |
+|---|---|---|
+| 1. Hartă națională cu totaluri pe județ: aprobat față de construit | **gata**: 1.432 de ATR-uri, 81,6 GW aprobați, 847 de companii, 42 de județe; construit din pipeline + OSM + TZ-SAM | `backend/`, [demo](docs/demo.md) |
+| 2. 30 de proiecte legate manual, cu pagină proprie și time-lapse | **parțial**: 30 de parcuri în `validare/parcuri.csv`, 9 legate de ATR-ul din lista Guvernului, restul cu motivul în `note`; 9 cu stadii lunare (ian. 2024 – dec. 2026) și 8 cu poligon; time-lapse pe cele 6 parcuri ale pipeline-ului | `validare/`, pagina `#parc/<id>` din hartă |
+| 3. Defrișarea și modulele detectate și datate, cu `nesigur` | **gata pe 6 parcuri** (4 în construcție, 2 terminate), cu intervale de date și dovada pe imagine; precizia e în [Rezultate](#rezultate-pe-scurt) | `pipeline/` |
+| 4. Jurnalul dovezilor (data imaginii, produs, tile) | **gata**: în fiecare `outputs/<site>.json` și în raportul de dovezi din hartă | `pipeline/CONTRACT.md`, `backend/src/raport.py` |
+| MWp din suprafața panourilor | **ca interval**, nu ca o singură cifră: ținta de ±8% nu se atinge la 10 m ([decizia](docs/decizii/2026-12-08_mwp-interval.md)) | `pipeline/src/mwp.py` |
+
+Ce **nu** e gata: MWp la ±8%, BESS (containerele nu se văd la 10 m), interviurile cu clienți (#17), legarea tuturor ATR-urilor de teren (lista publică dă doar județul, vezi [decizia detect-first](docs/decizii/2026-11-26_detect-first.md)).
 
 Mai târziu: MWp și stadiul pilonilor din imagini VHR plătite, numărarea containerelor BESS, Build-out Feed pentru traderi, radar de termene.
+
+## Demo
+
+Varianta rapidă, fără bază de date și fără Docker (doar Python 3, merge și fără internet), din rădăcina repo-ului:
+
+```bash
+python backend/demo.py
+```
+
+Se deschide <http://localhost:8000/>: harta pe județe, fișa fiecărui parc cu imaginile Sentinel-2 lună de lună și căutarea în ATR-uri. Există și un demo publicat, pe care echipa îl poate partaja.
+
+Varianta completă (baza + API), cu Docker Desktop pornit:
+
+```bash
+docker compose -f backend/docker-compose.yml up --build
+```
+
+apoi <http://localhost:8000/>. Pașii, scenariul de 3 minute și ce faceți dacă ceva nu merge: [`docs/demo.md`](docs/demo.md).
+
+## Rezultate pe scurt
+
+Validarea e **leave-one-park-out**: fiecare parc e evaluat cu un model care nu l-a văzut la antrenare. Tabelul final, cu comanda și commit-ul din care a ieșit, e în [`validare/rezultate/`](validare/rezultate/) (#42). Cifrele de mai jos sunt din ultima rulare de verificare (`pipeline/LOG.md`, 9 decembrie) și se înlocuiesc cu cele finale:
+
+| Ce măsurăm | Rezultat | De știut |
+|---|---|---|
+| Etapa corectă pe lună, 6 parcuri | **61%** în medie (de la 36% la prima rulare) | regula a fost aleasă după ce am văzut scorurile, deci e o cifră optimistă |
+| MWp: valoarea raportată în intervalul nostru | **3 din 4** parcuri de calibrare; eroarea la mijlocul intervalului −1% … −22% | tot pe parcurile pe care s-a ales regula; de aceea raportăm interval |
+| Data defrișării | eroare medie ~1 an; Rovinari +32 de zile | rotația culturilor arată ca o defrișare: principala sursă de eroare |
+
+Etichetele pentru Titu și Văcărești nu au fost puse „orb” (setul de adevăr fusese citit înainte); spunem asta deschis în metrici.
+
+## Prezentarea
+
+- Pitch deck-ul și scriptul: [`business/pitch/`](business/pitch/)
+- Business Model Canvas și ipotezele rămase: [`business/bmc/`](business/bmc/)
+- Video-ul demo: [`business/video/`](business/video/)
+- Piața, prețul, concurența, golul legal: [`business/`](business/)
+- Arhitectura și fluxul de date: [`docs/arhitectura.md`](docs/arhitectura.md)
 
 ## Zone de studiu
 
@@ -48,23 +91,24 @@ Validarea se face leave-one-park-out: modelul e evaluat pe un parc pe care nu l-
 
 Date administrative: lista guvernamentală de ATR-uri (deținător, CUI, MW, județ, etapă), rapoartele de racordare Transelectrica, Ordinul ANRE 15/2026, rezultatele licitațiilor CfD, MWp raportat de dezvoltatori (pentru validare).
 
-## Plan de lucru
+## Plan de lucru: ce am plănuit și ce s-a întâmplat
 
-| Săptămâna | Perioada | Ce se lucrează |
+| Săptămâna | Perioada | Plan | Ce s-a întâmplat |
+|---|---|---|---|
+| 1 | 7–13 nov | acces la date: ATR, Sentinel, arhivă | Ideea MWitness și repo-ul (12 nov), echipele și primele issue-uri; decizia despre Ordinul ANRE 15/2026 |
+| 2 | 14–20 nov | pipeline Sentinel-1/2; încep modelul de stadiu și MWp | Schema CSV comună și baza de date cu importul CSV (#22, #23); primele serii S1/S2 pe Tismana |
+| 3 | 21–27 nov | model de stadiu și MWp; hartă și pagini de proiect | Am aflat că ATR-urile publice au doar județul: trecem pe **detect-first** (#24); lista reală de ATR-uri importată (#25) |
+| 4 | 28 nov–4 dec | validare (MWp, leave-one-park-out); pitch și business | Pipeline-ul complet pe 6 parcuri (P0–P10), baseline-ul RF (#27), pragurile de etapă și MWp (#29) |
+| 5 | 5–11 dec | README, video demo, predare | Setul de adevăr pe 26 de parcuri (#30, #31, #62, #63); backend-ul cu demo într-o comandă (#55–#59); etichetele de antrenare pe toate parcurile; MWp ca interval; piața, prețul, concurența, pilotul (#60, #61, #66, #67); predarea |
+
+## Riscuri și plan B: ce s-a întâmplat
+
+| Risc | Plan B | Ce s-a întâmplat |
 |---|---|---|
-| 1 | 7–13 nov | acces la date: ATR, Sentinel, arhivă |
-| 2 | 14–20 nov | pipeline de filtrare Sentinel-1/2; încep modelul de stadiu și MWp |
-| 3 | 21–27 nov | model de stadiu și MWp; hartă și pagini de proiect; prezentarea intermediară (data se confirmă) |
-| 4 | 28 nov–4 dec | validare (MWp, leave-one-park-out); pitch și analiză de business |
-| 5 | 5–11 dec | README, video demo, predare pe 11 decembrie |
-
-## Riscuri și plan B
-
-| Risc | Plan B |
-|---|---|
-| Legarea ATR-urilor de amplasamente durează prea mult | limităm demo-ul la 30 de proiecte și parcuri ≥ 10 MWac |
-| Sentinel-2 nu estimează MWp la ±8% | raportăm MWp ca interval; vindem stadiul și datele |
-| Niciun client nu plătește peste datele gratuite | 10 interviuri înainte de 11 decembrie; resegmentăm dacă testul de disponibilitate de plată (V6) eșuează |
+| Legarea ATR-urilor de amplasamente durează prea mult | limităm demo-ul la 30 de proiecte și parcuri ≥ 10 MWac | S-a întâmplat: lista publică are doar județul. Am trecut pe detect-first (găsim șantierul, apoi propunem ATR-ul) și pe un pilot cu ANRE/Transelectrica pentru lista cu amplasamente. |
+| Sentinel-2 nu estimează MWp la ±8% | raportăm MWp ca interval; vindem stadiul și datele | S-a întâmplat: MWp e raportat ca interval (P13). |
+| Niciun client nu plătește peste datele gratuite | 10 interviuri înainte de 11 decembrie | Interviurile nu sunt încă făcute (#17); prețul și piața sunt ipoteze, cu planul de testare în [`business/bmc/`](business/bmc/). |
+| Earth Engine e gratuit doar pentru uz necomercial | openEO / CDSE ca alternativă | Rămâne de rezolvat la comercializare (≈ $500 / lună, vezi `business/pret.md`). |
 
 ## Structura repo-ului
 
@@ -74,7 +118,7 @@ Date administrative: lista guvernamentală de ATR-uri (deținător, CUI, MW, jud
 | [`backend/`](backend/) | Date / Backend | PostgreSQL + PostGIS: ATR-uri, companii, CUI-uri, amplasamente, CfD, tranzacții |
 | [`pipeline/`](pipeline/) | Pipeline Satelitar | Earth Engine / openEO, Sentinel-2, Sentinel-1, Cloud Score+, stadiu și MWp |
 | [`validare/`](validare/) | Setul de adevăr și validarea | 30 de proiecte cartate manual, legate de ATR-uri, metrici de validare |
-| [`docs/`](docs/) | toată echipa | arhitectură, decizii, note de întâlnire |
+| [`docs/`](docs/) | toată echipa | [arhitectură](docs/arhitectura.md), [decizii](docs/decizii/), [demo](docs/demo.md), [predare](docs/predare.md) |
 
 ## Cum lucrăm
 
