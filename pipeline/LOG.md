@@ -16,6 +16,17 @@ Template:
 
 ---
 
+## 2026-12-09 · session close · Hand-offs still open for the human (outside `pipeline/`)
+- **Done:** nothing new in code; recording what was only said in chat so it isn't lost.
+- **Why:** rule 5 / rule 7: these touch `docs/decizii/` and `validare/`, so they are proposed, not made.
+- **Result:** open items:
+  1. Decision note `docs/decizii/2026-12-09_stage-params.md` (draft, not filed): `stage.panel_min` 0.20 → 0.10 (P12d, Titu got a modules date), `stage.plateau_growth` 0.10 → 0.15 (Văcărești autumn swing), new `stage.max_lead_days` 548 (a clearing more than 18 months before modules is not the start; P12g); construit date taken from a confirmed run. All picked on the 6 scored parks: **in-sample**.
+  2. Decision note on the out-of-sample figure: Giurgiu (GR-003), scored once after the freeze at `8d89bfc` (params hash `d4a0c7efa73a`), stage 65%, MWp [47.4, 96.5] vs 52 reported. Quote 65% as the honest stage figure, 81% as in-sample.
+  3. Validation team: `validare/rezultate/metrici_finale.md` still quotes 89% mean stage from the pre-P12b caches. Current: 81% in-sample over 6 parks (P12b), Giurgiu 65% out-of-sample. They update it via their own PR.
+- **Not checked / risks:** none new. The pre-P12b cache backup and the Giurgiu renders were in the session scratchpad only and are gone after cleanup.
+- **Next:** P16 (OSM-trained panel detector, the only real fix for MWp); inspect why Tismana 1 ends `nesigur` (59%). No more tuning on the 7 scored parks.
+- **Commit:** main
+
 ## 2026-12-09 · P17 · Out-of-sample score: Giurgiu (Simtel, GR-003), scored once after freeze
 - **Done:** P12c tried and dropped first (modules from the whole outline: Titu modules +232 → +5 d but stage 91 → 68%; no-zone variant mean 70%; any zone rule would be fitted to the 6 scored parks, human chose to stop tuning). Added `giurgiu` to `config/sites.yaml` as CHECK, `calibration: false`, reported 52 MWp (Simtel press, source in yaml), S1 orbit 7 (7/109 tie at 205 dates, lowest). Outline drawn by the agent from S2 summer 2023 vs 2026 around the OSM "CET" stop (Șos. Sloboziei): one panel block, absent 2023, fence + ~150 m, 139 ha, the ~16 ha ash lake inside. Nothing from the ground-truth folder; `checks/parc_ids.yaml` giurgiu → GR-003 (check-run only). Then extract (first try: "EE memory capacity exceeded", retry ok), change zone, extract with zone, panel mask, `src.run`, check-run once. **Frozen:** code + params at main `8d89bfc`, params hash `d4a0c7efa73a`; no change made after seeing the score.
 - **Why:** every stage / MWp number so far is in-sample (rules picked on the 6 scored parks). One park never looked at gives the honest figure for the hand-in.
