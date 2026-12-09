@@ -16,6 +16,16 @@ Template:
 
 ---
 
+## 2026-12-09 · P12e · Panel mask window: not the cause, blocked
+- **Done:** looked at per-date leaf-on `frac_panel` since 2025-06 (cached series) against the mask windows (`data/panelmask/*.json`: 2025-10-29..2026-10-24) and the label scenes. No code change.
+- **Why:** P12e assumed the 12-month majority vote erases newly built parks. The data say otherwise:
+  - **Ișalnița:** labels show levelled ground 2026-05-27, every block mounted 2026-10-24. The classifier reads 0.00–0.07 panel all summer 2026 and high only on 2026-10-19 / 10-24 (0.22, 0.43), the **same spike as 2025-10-19 / 10-29 (0.26, 0.43), before the works**: an autumn misread, or panels only in the last 2 scenes. A window from the modules date or the last `min_obs` scenes keeps 2 panel votes of 6, so the area stays small; a smaller window would also turn the 2025 October misread into panel area. No window meets "done when" without fitting noise.
+  - **Titu:** window already covers a summer of steady panel (~0.13 per scene); −55% is classifier undercount (18.6 ha for 54.28 MWp = 2.9 MWp/ha vs Văcărești 1.16).
+- **Result:** P12e `blocked(classifier)`. Both MWp misses need a better panel detector (P16), not a window.
+- **Not checked / risks:** October scenes are in `mwp.area_months` (4–10) and gave Ișalnița a false panel spike in 2025: dropping October may be worth a look (in-sample). Ișalnița's modules date 2026-09-09 may sit on the same weak signal. Scenes not rendered.
+- **Next:** human decision: P16 (OSM-trained panel detector) vs Titu stage (clearing −600 d, no `construit`).
+- **Commit:** pipeline/p12e-mask-window
+
 ## 2026-12-09 · P12d · Modules threshold `panel_min` 0.20 → 0.10 (in-sample)
 - **Done:** `stage.panel_min` 0.20 → 0.10 in `config/params.yaml`; no code change. Tried a jump over the pre-works level instead: pre-works leaf-on panel medians are ~0.01 at Titu / Văcărești, so it is the same rule with one more param; not taken.
 - **Why:** Titu (CHECK, built) had no modules date and so no MWp: its 2026 leaf-on panel median is 0.12 (max 0.26) < 0.20. GT-free reason for 0.10: highest May–Aug panel median in no-panel seasons is 0.091 (Ișalnița 2022–23; Tismana 1/2, Rovinari ≤ 0.039 all years; Titu / Văcărești pre-2025 ≤ 0.015). **In-sample:** 0.10 chosen after scoring 0.20 / 0.12 / 0.10 on the check-run (0.12 gave Titu +250 d). Human decision 2026-12-09.
