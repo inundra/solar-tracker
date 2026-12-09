@@ -42,7 +42,7 @@ def area_ha(res: dict | None, p: dict) -> float | None:
     return float(res["panel_ha"])
 
 
-def make(site: dict, scenes: list[str], p: dict, clf=None, panel: int | None = None) -> dict:
+def make(site: dict, scenes: list[str], p: dict, clf=None, panel: int | None = None, aoi=None) -> dict:
     """{panel_ha, scenes, n_matched}: one getInfo. clf defaults to the site's held-out classifier; panel is the
     class value clf gives panels (default: the 4-class index; 1 for the P16 binary detector).
     Area summed on the first scene's 10 m UTM grid, as extract does per scene."""
@@ -52,7 +52,7 @@ def make(site: dict, scenes: list[str], p: dict, clf=None, panel: int | None = N
         clf, _ = classify.for_site(site["id"], p)
     if clf is None:
         raise ValueError(f"no classifier for {site['id']}: no labelled parks besides it")
-    aoi, pm = sites.aoi(site), p["panel_mask"]
+    aoi, pm = aoi or sites.aoi(site), p["panel_mask"]  # aoi: an ee.Geometry instead of the sites.yaml outline (P16 test parks)
     panel = p["classifier"]["classes"].index("panel") if panel is None else panel
 
     def votes(img):

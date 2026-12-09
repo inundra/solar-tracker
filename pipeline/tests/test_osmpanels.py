@@ -104,3 +104,24 @@ def test_mark_keeps_dropped_parks_out_of_training_but_in_the_file():
     p = {"osm_panels": {"drop": ["osm-w2"]}}
     got = osmpanels.mark([{"properties": {"osm_id": "osm-w1"}}, {"properties": {"osm_id": "osm-w2"}}], p)
     assert [f["properties"]["role"] for f in got] == ["train", "exclude"]
+
+
+def test_test_parks_need_a_mw_tag_and_distance_from_training_parks():
+    p = {**P, "osm_panels": {**P["osm_panels"], "min_km_from_sites": 5}}
+    tagged = lambda fid, lon, mw: {**osm(fid, lon, 45.0, 0.0025),
+                                   "properties": {"detectie_id": fid, "stadiu_curent": "gata", "nume": "", "mwp_estimat": mw}}
+    feats = [tagged("osm-w1", 26.0, 20.0),    # training park itself
+             tagged("osm-w2", 26.03, 20.0),   # 2.4 km from it: too close
+             tagged("osm-w3", 27.0, 15.0),    # far, tagged: kept
+             tagged("osm-w4", 28.0, None)]    # no MW tag
+    used = [{"geometry": feats[0]["geometry"], "properties": {"osm_id": "osm-w1", "role": "train"}}]
+    got = osmpanels.test_parks(feats, [SITE], used, p)
+    assert [(f["properties"]["osm_id"], f["properties"]["mw"]) for f in got] == [("osm-w3", 15.0)]
+
+
+def test_score_uses_calibration_density_never_the_test_park():
+    p = {"mwp": {"target_rel_error": 0.0, "density_quantiles": [0.0, 1.0], "dc_ac_ratio": [1.1, 1.4]}}
+    t = osmpanels.score({"x": 10.0}, {"x": 10.0}, {"a": 10.0, "b": 20.0}, {"a": 10.0, "b": 40.0}, p)
+    # densities 1.0 and 2.0 -> interval [10, 20] for 10 ha; tagged 10 MW sits on the low edge
+    assert t.loc[0, "mwp_low"] == pytest.approx(10.0) and t.loc[0, "mwp_high"] == pytest.approx(20.0)
+    assert bool(t.loc[0, "within"]) and t.loc[0, "mid_rel_error"] == pytest.approx(0.5)

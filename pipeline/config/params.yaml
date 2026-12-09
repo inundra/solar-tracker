@@ -62,6 +62,8 @@ osm_panels:                 # P16: binary panel detector trained on OSM solar pa
   drop: [osm-w1530761807, osm-w1395681895]   # not trained on, kept out of rings: Stalpu 2 (reported as a ground-truth park,
                             # bare in 2026) and a 12 ha park mostly not panel (external review, 2026-12-10)
   folds: 6                  # grouped k-fold over the OSM parks
+  test_window: ["2025-11-01", "2026-12-01"]   # OSM MWp test parks: scenes searched here, mask window as panel_mask
+  test_buffer_m: 200        # OSM MWp test parks: AOI = outline + this, like the sites.yaml outlines (fence + ~200 m)
   ratios: [swir_ratio, blue_red, ndwi, mndwi, blue_swir, nir_swir2]   # features for P16 runs only (step 3, offline check 2026-12-10)
 
 labels:                     # P5 hand-drawn training points, labels/<site>.geojson
