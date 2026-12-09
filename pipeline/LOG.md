@@ -16,6 +16,21 @@ Template:
 
 ---
 
+## 2026-12-09 · P16 · OSM-trained panel detector, step 1: labels, samples, offline comparison
+- **Done:** `src/osmpanels.py` (`select` / `sample --park|--hand` / `evaluate`), `tests/test_osmpanels.py` (8), `osm_panels` block in `params.yaml` (approved by the human; read only by this module, no output or score changes). `labels/osm_parks.geojson`: 36 OSM parks (role `train`, 10–170 ha, 1044 ha in all), seeded pick from 122 shortlisted (finished, 10–300 ha, ≥ 5 km from every `sites.yaml` park incl. CALIB and Giurgiu) of 588 OSM polygons (Overpass 2026-12-09, backend's query, ODbL), plus 36 neighbouring OSM polygons (role `exclude`) kept out of the negative rings. Positives: points ≥ 20 m inside the outline; negatives: 100–600 m ring; 3 least cloudy scenes Jun–Aug 2026 with ≥ 95% clear.
+- **Why:** MWp misses (Ișalnița −95%, Titu −40%) come from the panel classifier, trained on 3 parks; OSM gives dozens of independent panel outlines without touching ground truth. `validare/` can't be read from `src/` (rule 1), so overlap of the 36 with ground-truth parks is not checked here: the check-run must flag any GT park that overlaps a `train` polygon before calling it out-of-sample.
+- **Result:** 36 parks × ~900 points (two parks short of clear points: osm-w645479226 768, osm-w945875793 368), ~7 s per park; hand points sampled for the 6 labelled parks. Run logs `data/logs/osmpanels-select_20261209-223043.log`, `osmpanels-sample_*`, `osmpanels-evaluate_20261209-223742.log`. Offline sklearn RF (same trees / seed); the 4-class baseline reproduces EE's held-out accuracies (Titu 0.921 vs 0.914, Ișalnița 0.829 vs 0.820, Văcărești 0.764 vs 0.761, Tismana 1 0.646 vs 0.656). Grouped 6-fold CV over OSM parks: precision 0.88–0.99, recall 0.76–0.89. Panel vs not on our hand points (precision / recall / false-panel share):
+  | park | 4-class RF, other hand parks | OSM only | OSM + other hand parks |
+  |---|---|---|---|
+  | Ișalnița | 0.86 / 0.97 / 21% | 0.97 / 0.90 / 3% | **0.98 / 0.89 / 2%** |
+  | Titu | **0.95 / 0.98 / 3%** | 0.90 / 0.82 / 5% | 0.94 / 0.97 / 3% |
+  | Văcărești | **1.00 / 0.74 / 0%** | 0.84 / 0.73 / 12% | 0.88 / 0.75 / 9% |
+  | Tismana 1 / 2, Rovinari (no panels) | false panel 0.5% / 0% / 1.1% | 3.6% / 0% / 0% | 4.1% / 0% / 0.7% |
+  "Done when" (beats the RF on every panel park) **not met**: better on Ișalnița, equal or worse on Titu and Văcărești.
+- **Not checked / risks:** hand points are clicked on clean panel pixels and on May–Jul scenes, so they don't measure what breaks MWp (summer-2026 mask undercount); the per-pixel mask with the new detector was not run. Picking a model from these 3 parks is in-sample. OSM outlines include roads and gaps (CV recall ≤ 0.89). `pipeline-reviewer` subagent not available in this session: not run. No TRACK end-to-end run (not wired into outputs).
+- **Next:** panel mask (`src/panelmask.py`) with the "OSM + other hand parks" detector on Ișalnița, Titu, Văcărești, CALIB parks, on the branch only, to see whether MWp area moves; any switch in outputs needs the human and a `docs/decizii/` note, and a fresh park to score.
+- **Commit:** pipeline/p16-osm-panel-detector
+
 ## 2026-12-09 · session close · Hand-offs still open for the human (outside `pipeline/`)
 - **Done:** nothing new in code; recording what was only said in chat so it isn't lost.
 - **Why:** rule 5 / rule 7: these touch `docs/decizii/` and `validare/`, so they are proposed, not made.
