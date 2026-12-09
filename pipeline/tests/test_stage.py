@@ -160,6 +160,30 @@ def test_panel_spike_one_summer_only_is_not_modules():
     assert stage.decide(frame(rows), P)["modules_date"] is None
 
 
+def zoned(r, veg, bare, panel=0.0):
+    return {**r, "zone_frac_vegetation": veg, "zone_frac_bare": bare, "zone_frac_panel": panel,
+            "zone_frac_other": max(0.0, 1 - veg - bare - panel)}
+
+
+def test_partial_clearing_found_inside_the_change_zone():
+    """Half the outline cleared, the rest forest: the outline mean barely moves, the change zone drops (Tismana 1)."""
+    rows = [zoned(s2(d, 0.6, 0.3), 0.8, 0.1) for d in every("2022-01-01", "2024-03-31")]
+    rows += [zoned(s2(d, 0.45, 0.45), 0.1, 0.8) for d in every("2024-04-05", "2025-09-30")]
+    res = stage.decide(frame(rows), P)
+    assert res["clearing_date"]["to"][:7] == "2024-04" and res["current_stage"] == BUILDING
+    plain = stage.decide(frame([{k: v for k, v in r.items() if not k.startswith("zone_")} for r in rows]), P)
+    assert plain["clearing_date"] is None                      # same series without a zone: diluted, not found
+
+
+def test_pending_clearing_confirmed_early_by_decisive_s1():
+    rows = farm(every("2023-01-01", "2024-08-31")) + [s2(d, 0.3, 0.5) for d in every("2024-09-05", "2024-12-31")]
+    loud = [s1(d, 2.5) for d in every("2024-09-01", "2024-12-31", 12)]
+    res = stage.decide(frame(rows + loud), P)
+    assert res["clearing_date"] is not None and res["current_stage"] == BUILDING
+    quiet = [s1(d, 0.3) for d in every("2024-09-01", "2024-12-31", 12)]
+    assert stage.decide(frame(rows + quiet), P)["current_stage"] == UNSURE
+
+
 def test_params_block():
     p = params.load()["stage"]
     assert {"veg_drop", "bare_min", "panel_min", "built_frac", "confirm_n", "window_days", "min_obs_window",

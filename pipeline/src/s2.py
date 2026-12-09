@@ -14,8 +14,9 @@ from src.log import setup_logging
 S2 = "COPERNICUS/S2_SR_HARMONIZED"
 CSP = "GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED"
 FRAC = [f"frac_{c}" for c in params.load()["classifier"]["classes"]]  # class share of clear AOI pixels (P6)
-COLS = ["date", "system_index", "product_id", "tile", "csp_frac", "clear_frac", "ndvi", "ndbi", "bsi"] + FRAC
-NUM = ["csp_frac", "clear_frac", "ndvi", "ndbi", "bsi"] + FRAC
+ZONE = [f"zone_{f}" for f in FRAC]  # class share of clear pixels inside the change zone (src/changezone.py)
+COLS = ["date", "system_index", "product_id", "tile", "csp_frac", "clear_frac", "ndvi", "ndbi", "bsi"] + FRAC + ZONE
+NUM = ["csp_frac", "clear_frac", "ndvi", "ndbi", "bsi"] + FRAC + ZONE
 BSI = "((b('B11') + b('B4')) - (b('B8') + b('B2'))) / ((b('B11') + b('B4')) + (b('B8') + b('B2')))"
 log = logging.getLogger(__name__)
 
@@ -41,9 +42,10 @@ def features(img, p: dict):
     return img.select(p["classifier"]["bands"]).addBands(indices(img))
 
 
-def scene_rows(aoi, start: str, end: str, p: dict, clf=None):
+def scene_rows(aoi, start: str, end: str, p: dict, clf=None, zone=None):
     """ee.FeatureCollection, one feature per S2 scene touching the AOI. Nothing is fetched here.
-    With a trained ee.Classifier, each row also gets frac_<class> over the clear AOI pixels."""
+    With a trained ee.Classifier, each row also gets frac_<class> over the clear AOI pixels, and with a change
+    zone (ee.Geometry) zone_frac_<class> over the clear pixels inside it."""
     import ee
 
     th, scale = p["s2"]["clear_threshold"], p["s2"]["scale_m"]
@@ -61,6 +63,9 @@ def scene_rows(aoi, start: str, end: str, p: dict, clf=None):
             cls = features(img, p).updateMask(clear).classify(clf)
             frac = ee.Image.cat([cls.eq(i).rename(f) for i, f in enumerate(FRAC)])
             means = means.combine(frac.reduceRegion(ee.Reducer.mean(), aoi, scale, crs=crs, maxPixels=1e9))
+            if zone is not None:
+                means = means.combine(frac.rename(ZONE).reduceRegion(ee.Reducer.mean(), zone, scale, crs=crs,
+                                                                     maxPixels=1e9))
         return ee.Feature(None, means.combine(fracs).combine({
             "date": img.date().format("YYYY-MM-dd"),
             "system_index": img.get("system:index"),

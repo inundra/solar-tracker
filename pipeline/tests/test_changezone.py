@@ -1,0 +1,32 @@
+import pandas as pd
+import pytest
+
+from src import changezone, ee_client, extract, params, sites
+
+P = {"mwp": {"area_months": [4, 5, 6, 7, 8, 9, 10]}}
+
+
+def frame(rows):
+    return pd.DataFrame([{"sensor": "S2", "date": d, "system_index": i, "obs": o} for d, i, o in rows]).reindex(
+        columns=extract.COLS).assign(date=lambda d: pd.to_datetime(d["date"]))
+
+
+def test_seasons_group_clear_leaf_on_scenes_by_year_one_per_date():
+    df = frame([("2023-03-01", "winter", True), ("2023-05-01", "a", True), ("2023-05-01", "a2", True),
+                ("2023-06-01", "cloudy", False), ("2024-07-01", "b", True), ("2024-11-01", "late", True)])
+    assert changezone.seasons(df, P) == {2023: ["a"], 2024: ["b"]}
+    assert changezone.seasons(df.iloc[0:0], P) == {}
+
+
+def test_load_missing_zone_is_none(tmp_path):
+    assert changezone.load("nowhere", tmp_path) is None
+
+
+@pytest.mark.ee
+def test_zone_ee_small():
+    ee_client.init()
+    p = params.load()
+    df, _ = extract.load("tismana_2")
+    s = {y: ids[:6] for y, ids in changezone.seasons(df, p).items() if y >= 2024}
+    fc = changezone.make(sites.get("tismana_2"), s, p)
+    assert fc["type"] == "FeatureCollection"
