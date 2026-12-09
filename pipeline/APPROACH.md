@@ -1,6 +1,6 @@
 # Pipeline approach (living document)
 
-**Last updated:** 2026-12-09 · **by:** P12d modules threshold · **backlog at:** P5 5 of 6 labelled; P8 calibrated (in-sample); P12 stages: lasting events + change zone, 36% → 73%; next: zone clean-up, modules on panel area, OSM-trained panel detector (BACKLOG "Next after P12")
+**Last updated:** 2026-12-09 · **by:** P12d modules threshold · **backlog at:** P5 all 6 labelled; P8 calibrated (in-sample); P12 stages: lasting events + change zone, 36% → 73%; P12d panel_min 0.10 (in-sample); next: panel mask window (P12e), zone clean-up, OSM-trained panel detector (BACKLOG "Next after P12")
 
 > This file describes the approach **as it is right now**. Rewrite sections when the approach changes. Don't append history here; history goes in `LOG.md`.
 > Update it at the end of every task that changes *what* the pipeline does or *why*. Keep it readable in 5 minutes by a teammate who missed a week.
