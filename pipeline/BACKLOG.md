@@ -39,6 +39,18 @@ Status: `todo` / `doing` / `done` / `blocked(<reason>)`. Do items in order unles
 | P14 | todo | Freeze params; run all sites; export final outputs for backend import | Outputs carry the commit hash in `provenance` |
 | P15 | todo | Update `pipeline/README.md` (English, short): add what each output field means; setup and run steps already there | Teammate can run one site from scratch following it |
 
+## Next after P12 (from the 2026-12-09 handover in LOG.md; in-sample unless noted)
+
+| ID | Status | Task | Done when |
+|---|---|---|---|
+| P12b | todo | Re-extract the 5 parks still on the old zone reduce (all but Titu) | Same check-run numbers source for all 6 |
+| P12c | todo | Zone clean-up: drop small patches (`connectedPixelCount`), keep the latest contiguous change | Rovinari back near +32 d without losing Tismana 1/2 |
+| P12d | todo | Modules on panel area (ha) or a jump over the pre-works level, not `frac_panel` ≥ 0.20; plateau over more scenes | Titu gets a modules date and MWp |
+| P12e | todo | Panel mask window from the modules date / last K clear scenes | Ișalnița MWp error well under −95% |
+| P12f | todo | S1 vs same months of earlier years, sustained over passes; use for farmland works and `nesigur` | Fires on far fewer than 64–100% of obs |
+| P16 | todo | Binary panel detector trained on 25–40 OSM solar parks in Romania (none from `sites.yaml` / `validare/`) | Held-out panel accuracy per park beats the 2-park RF |
+| P17 | todo | GR-003 Giurgiu Simtel as out-of-sample CHECK park, outline drawn by us; score once after freeze | One clean, not in-sample, stage + MWp score |
+
 ## Later (not before 11 Dec)
 
 VHR imagery for MWp and pile stage, BESS container counting, national-scale run over all ATR sites, Build-out Feed.
