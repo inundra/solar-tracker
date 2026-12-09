@@ -389,7 +389,8 @@ class TestApi(unittest.TestCase):
         return r
 
     def test_harta_se_serveste(self):
-        self.assertIn("MWitness", self.get("/").text)
+        self.assertIn("MWitness", self.get("/").text)  # interfața nouă (web/app/)
+        self.assertIn("MWitness", self.get("/harta").text)  # harta veche
 
     def test_judete(self):
         fc = self.get("/api/judete").json()

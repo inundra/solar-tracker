@@ -21,13 +21,16 @@ Lucrăm pe planul **detect-first** ([decizia](../docs/decizii/2026-11-26_detect-
   - `importa_stadii_pipeline.py`: stadiul prezis lună de lună pentru parcurile din setul de adevăr (pentru validare).
   - `leaga_atr.py`: propune ATR-uri candidate pentru fiecare detecție; un om le confirmă sau le respinge.
   - `api.py` + `raport.py`: API-ul (FastAPI), harta și rapoartele de dovezi (#16).
-- `web/harta.html`: harta (Leaflet), servită de API la `/`.
+- `web/app/`: interfața demo (hartă pe județe, fișa fiecărui parc cu imaginile Sentinel-2 lună de lună, căutare în ATR-uri și companii). Citește doar pachetul static `web/app/json/`, deci merge servită de API (`/` → `/web/app/`), fără bază (`python backend/demo.py`) sau publicată ca pagină.
+  - `src/imagini_sentinel.py`: decupează din arhiva publică Sentinel-2 L2A (AWS) imaginile citate în `stadii_adevar` (sau câte o vară pe an), în `date_brute/cache/imagini/`.
+  - `src/exporta_demo.py`: scrie pachetul `web/app/json/` din API (plus imaginile, ca data: URI).
+- `web/harta.html`: harta veche (Leaflet), servită de API la `/harta`.
 - `teste/`: teste pe o bază reală.
 - `date_brute/`: doar fișiere mici: exemplele (inventate) și CSV-ul extras din lista ATR. Datele mari nu intră în repo.
 
 ## Totul de la zero, cu o comandă
 
-Demo-ul complet (baza + API + harta, cu datele reale), din rădăcina repo-ului: `docker compose -f backend/docker-compose.yml up --build`, apoi <http://localhost:8000/>. Scenariul de prezentare e în [`docs/demo.md`](../docs/demo.md).
+Demo-ul fără bază și fără Docker (doar Python 3): `python backend/demo.py`, apoi <http://localhost:8000/>. Demo-ul complet (baza + API + interfața, cu datele reale): `docker compose -f backend/docker-compose.yml up --build`, apoi <http://localhost:8000/>. Scenariul de prezentare e în [`docs/demo.md`](../docs/demo.md).
 
 Fără Docker pentru API:
 
@@ -150,7 +153,7 @@ Scorul se bazează pe județ, MW (MWp detectați comparați cu MW din ATR), loca
 
 | Ruta | Ce dă |
 |---|---|
-| `GET /` | harta |
+| `GET /` | interfața demo (`/web/app/`); harta veche la `/harta` |
 | `GET /api/judete` | GeoJSON, pe județ: MW aprobați, MWp construiți și în construcție, % vizibil pe teren |
 | `GET /api/detectii?judet=&stadiu=&sursa=` | GeoJSON cu detecțiile |
 | `GET /api/detectii/{id}` | o detecție, cu jurnalul de imagini și ATR-urile candidate |

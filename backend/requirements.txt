@@ -9,3 +9,9 @@ reportlab>=4
 # importa_iesiri_pipeline.py (#40): AOI-urile din pipeline/config/sites.yaml și validarea după CONTRACT.schema.json
 pyyaml>=6
 jsonschema>=4
+# doar pentru imagini_sentinel.py (decupajele Sentinel-2 din arhiva publică AWS pentru interfața demo):
+rasterio>=1.3
+mgrs>=1.4
+pyproj>=3.6
+pillow>=10
+numpy>=1.26
