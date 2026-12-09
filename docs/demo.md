@@ -1,6 +1,6 @@
 # Demo MWitness: pornire și scenariul de 3 minute
 
-Pentru predarea din 11 decembrie 2026 (issue #45, #50). Demo-ul arată datele reale din repo: lista ATR a Guvernului, setul de adevăr (26 de parcuri, 9 verificate lună de lună) și imaginile Sentinel-2 citate pentru fiecare lună.
+Pentru predarea din 11 decembrie 2026 (issue #45, #50). Demo-ul arată datele reale din repo: lista ATR a Guvernului, setul de adevăr (30 de parcuri, 9 verificate lună de lună) și imaginile Sentinel-2 citate pentru fiecare lună.
 
 ## Pornire
 
@@ -40,11 +40,11 @@ python backend/src/exporta_demo.py          # pachetul interfeței
 
 | # | Timp | Ce faceți | Ce spuneți |
 |---|---|---|---|
-| 1 | 0:00–0:30 | Pagina de start (`#harta`). Arătați cifrele de sus și harta pe județe. | „Guvernul a publicat 1.432 de ATR-uri: 81.637 MW aprobați în rețea, la 847 de companii. Nimeni nu verifică public dacă se construiește ceva. Noi verificăm din satelit, lună de lună.” |
-| 2 | 0:30–1:00 | Click pe Dolj pe hartă (sau în lista din dreapta). | „Pe județe: Dolj are 5.478 MW aprobați. Vedem cei mai mari titulari și parcurile pe care le-am verificat aici, de exemplu Ișalnița.” |
-| 3 | 1:00–2:15 | Deschideți Titu (`#parc-DB-001`). Apăsați „Pornește”, apoi „Înainte / după” și trageți linia peste imagine. | „Titu, 54 MWp. Fiecare pătrățel e o lună, citită pe o imagine Sentinel-2 anume: teren gol până în aprilie 2025, șantier din mai, panouri din august, gata în martie 2026. Linia galbenă e gardul parcului.” |
-| 4 | 2:15–2:40 | Apăsați „Raportul de dovezi datat”. | „Asta primește clientul: un raport datat, cu ID-ul fiecărei imagini, pe care oricine îl poate verifica. Îl pune în dosarul de finanțare sau îl trimite la ANRE.” |
-| 5 | 2:40–3:00 | În căutarea de sus scrieți `1590082` și alegeți OMV Petrom. | „Un investitor sau o bancă pornește de la o companie: OMV Petrom are 16 ATR-uri, 224 MW. Pentru fiecare vom ști dacă există un șantier pe teren.” |
+| 1 | 0:00–0:30 | Pagina de start (`#harta`). Arătați titlul din stânga și harta pe județe. | „Statul a dat 1.432 de avize de racordare, adică 82 GW, la 847 de companii. Nimeni nu verifică pe teren dacă se construiește ceva. Noi ne uităm din satelit, lună de lună.” |
+| 2 | 0:30–1:00 | Apăsați pe Dolj pe hartă. | „Dolj are 5.478 MW aprobați. În stânga apar parcurile pe care le-am verificat aici, de exemplu Ișalnița, și cine are cei mai mulți MW.” |
+| 3 | 1:00–2:15 | Deschideți Titu (`#parc-DB-001`). Apăsați „Redă”, apoi „Înainte și după” și trageți linia peste imagine. | „Titu, 54 MWp. Fiecare pătrățel de sub imagine e o lună, citită pe o imagine Sentinel-2 anume: teren gol până în aprilie 2025, șantier din mai, panouri din august, gata în martie 2026. Linia galbenă e gardul parcului.” |
+| 4 | 2:15–2:40 | Apăsați „Raportul de dovezi”. | „Asta primește clientul: un raport datat, cu ID-ul fiecărei imagini, pe care îl poate verifica oricine. Îl pune în dosarul de finanțare sau îl trimite la ANRE.” |
+| 5 | 2:40–3:00 | În căutarea de sus scrieți `1590082` și alegeți OMV Petrom. | „O bancă pornește de obicei de la o firmă. OMV Petrom are 16 ATR-uri, 224 MW, și deocamdată niciunul verificat pe teren. Asta vrem să știm pentru fiecare.” |
 
 Adrese directe (se adaugă după adresa demo-ului, de exemplu `http://localhost:8000/#parc-DB-001`):
 
@@ -67,4 +67,4 @@ Adrese directe (se adaugă după adresa demo-ului, de exemplu `http://localhost:
 |---|---|
 | `port is already allocated` sau portul 8000 ocupat | `python backend/demo.py 8080` și deschideți <http://localhost:8080/>. |
 | Harta fără fundal OpenStreetMap | Normal fără internet sau pe linkul publicat: harta rămâne pe contururile județelor. |
-| „Nu pot încărca datele” | Lipsește `backend/web/app/json/`; rulați `python backend/src/exporta_demo.py` sau folosiți linkul publicat. |
+| „Datele nu s-au încărcat” | Lipsește `backend/web/app/json/`; rulați `python backend/src/exporta_demo.py` sau folosiți linkul publicat. |

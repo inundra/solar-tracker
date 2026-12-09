@@ -1,432 +1,418 @@
 /* MWitness: interfața demo. Citește doar pachetul static json/ (făcut de backend/src/exporta_demo.py),
-   deci merge la fel servită de API, de un server static sau publicată ca pagină. */
+   deci merge la fel servită de API, de un server static sau publicată ca pagină.
+   Principiile de design sunt în docs/interfata-ux.md. */
 {
-const STADII = {
-  teren_gol: { nume: "neînceput", cls: "gol", cul: "var(--s-gol)" },
-  santier: { nume: "șantier", cls: "santier", cul: "var(--s-santier)" },
-  panouri: { nume: "panouri montate", cls: "panouri", cul: "var(--s-panouri)" },
-  gata: { nume: "gata", cls: "gata", cul: "var(--s-gata)" },
-  nesigur: { nume: "nesigur (nori)", cls: "nesigur", cul: "var(--s-nesigur)" },
+const ETAPE = {
+  teren_gol: { nume: "neînceput", c: "var(--s-gol)", hex: "#8e98a6" },
+  santier: { nume: "șantier", c: "var(--s-santier)", hex: "#e0a100" },
+  panouri: { nume: "panouri montate", c: "var(--s-panouri)", hex: "#3b82f6" },
+  gata: { nume: "gata", c: "var(--s-gata)", hex: "#0e9f77" },
+  nesigur: { nume: "nori, fără verdict", c: "var(--s-nesigur)", hex: "#a78bcc" },
 };
-const CUL_HARTA = { teren_gol: "#8a96a6", santier: "#F5B301", panouri: "#3B82F6", gata: "#10a37f", nesigur: "#b48ad6" };
-const PRODUS = { neinceput: "neînceput", in_constructie: "în construcție", construit: "construit", nesigur: "nesigur" };
-const TEHNOLOGII = { fotovoltaic: "fotovoltaic", stocare: "stocare", eolian: "eolian", hibrid: "hibrid", necunoscuta: "nespecificată" };
-const ROL = { check: "parc de verificare", track: "urmărit în construcție", lista: "listă de referință" };
+const PRODUS = { neinceput: "neînceput", in_constructie: "în construcție", construit: "construit", nesigur: "fără verdict" };
+const LUNI = ["ian", "feb", "mar", "apr", "mai", "iun", "iul", "aug", "sep", "oct", "nov", "dec"];
 
 const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const fmt = (x, z = 0) => x == null || x === "" ? "–" : Number(x).toLocaleString("ro-RO", { maximumFractionDigits: z, minimumFractionDigits: 0 });
+const fmt = (x, z = 0) => x == null || x === "" || isNaN(x) ? "–" : Number(x).toLocaleString("ro-RO", { maximumFractionDigits: z });
 const norm = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-const LUNI = ["ian", "feb", "mar", "apr", "mai", "iun", "iul", "aug", "sep", "oct", "noi", "dec"];
 const luna = s => { if (!s) return "–"; const [a, l] = s.split("-"); return `${LUNI[+l - 1]} ${a}`; };
-const dataRo = s => { if (!s) return "–"; const [a, l, z] = String(s).slice(0, 10).split("-"); return `${+z} ${LUNI[+l - 1]} ${a}`; };
-const pastila = st => st && STADII[st] ? `<span class="pastila ${STADII[st].cls}">${esc(STADII[st].nume)}</span>` : "";
-const produsPastila = (prod, st) => st ? pastila(st) : `<span class="pastila gol">${esc(PRODUS[prod] || prod || "fără date")}</span>`;
+const zi = s => { if (!s) return "–"; const [a, l, z] = String(s).slice(0, 10).split("-"); return z ? `${+z} ${LUNI[+l - 1]} ${a}` : luna(s); };
+const etapa = st => ETAPE[st] ? `<span class="etapa" style="--c:${ETAPE[st].c}">${esc(ETAPE[st].nume)}</span>` : "";
+// unele nume din PDF-ul Guvernului sunt tăiate la mijloc de paranteză
+const titular = t => { t = String(t || ""); return (t.split("(").length > t.split(")").length) ? t + "…)" : t; };
+const numeScurt = n => String(n || "").replace(/^parc(ul)? (fotovoltaic|solar)\s*/i, "") || n;
 
-const D = { rezumat: null, judete: null, parcuri: [], atr: [], imagini: {} };
-let hartaNat, stratJudete, stratParcuri, judetSel = null;
+const D = { rezumat: null, judete: null, parcuri: [], atr: [], imagini: {}, parcDupaAtr: {} };
+let harta, stratJudete, judetSel = null, vizor = null;
 
 async function json(cale) {
   const r = await fetch(cale);
   if (!r.ok) throw new Error(`${cale}: ${r.status}`);
   return r.json();
 }
-async function imagini(id) {
+function imagini(id) {
   if (!(id in D.imagini)) D.imagini[id] = json(`json/imagini/${id}.json`).catch(() => null);
   return D.imagini[id];
 }
+const numeJudet = cod => D.judete.features.find(f => f.properties.judet === cod)?.properties.nume || cod;
+// ultima imagine fără nori peste parc (ultima lună poate fi înnorată sau cu zăpadă)
+function ultimaSenina(C) {
+  for (let k = C.length - 1; k >= 0; k--) if ((C[k].inutilizabil ?? 0) < 0.05 && C[k].stadiu !== "nesigur") return k;
+  return C.length - 1;
+}
+// pe telefon tabelele devin fișe; fiecare celulă își ia eticheta din capul de tabel
+function eticheteazaTabel(t) {
+  const cap = [...t.querySelectorAll("thead th")].map(th => th.textContent);
+  t.querySelectorAll("tbody tr").forEach(tr => [...tr.children].forEach((td, i) => { if (cap[i] && td.colSpan === 1) td.dataset.l = cap[i]; }));
+}
 
-/* ---------- harta națională ---------- */
-function scara(v, max) {
+/* ---------- harta ---------- */
+function nuanta(v, max) {
+  const pasi = ["#eef3f9", "#cddcee", "#9fbde0", "#6a97cc", "#3b6fb0", "#1d4b88", "#10284A"];
   const t = Math.sqrt(Math.max(v, 0) / max);
-  const pași = ["#eef3f9", "#cddcee", "#9fbde0", "#6a97cc", "#3b6fb0", "#1d4b88", "#10284A"];
-  return pași[Math.min(pași.length - 1, Math.floor(t * (pași.length - 1) + 0.5))];
+  return pasi[Math.min(pasi.length - 1, Math.round(t * (pasi.length - 1)))];
 }
-
-function cifre() {
-  const r = D.rezumat, p = D.parcuri;
-  const gata = p.filter(x => x.stadiu_curent === "gata");
-  const constr = p.filter(x => x.stadiu_curent === "santier" || x.stadiu_curent === "panouri");
-  const luniVer = p.reduce((s, x) => s + x.stadii_adevar.length, 0);
-  $("#h-lead").textContent = `${fmt(r.nr_atr)} de avize tehnice de racordare (ATR) adună ${fmt(r.mw_aprobat / 1000, 1)} GW aprobați în rețea. ` +
-    `Nimeni nu verifică public dacă se construiește ceva. MWitness verifică din satelit, lună de lună.`;
-  $("#cifre").innerHTML = [
-    ["cheie", fmt(r.mw_aprobat), "MW aprobați în ATR-uri"],
-    ["", fmt(r.nr_atr), `ATR-uri, ${fmt(r.nr_companii)} companii`],
-    ["", `${gata.length} / ${constr.length}`, "parcuri construite / în construcție, verificate"],
-    ["", fmt(luniVer), "luni verificate pe imagini Sentinel-2"],
-  ].map(([c, b, s]) => `<div class="cifra ${c}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+function fundalOsm(h) {
+  // fundalul OpenStreetMap se pune doar dacă se încarcă; fără internet harta rămâne pe contururi
+  const t = new Image();
+  t.onload = () => L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, opacity: .5,
+    attribution: "&copy; OpenStreetMap" }).addTo(h).bringToBack();
+  t.src = "https://tile.openstreetmap.org/6/36/22.png";
 }
-
 function initHarta() {
-  hartaNat = L.map("harta", { zoomSnap: 0.25, scrollWheelZoom: false, attributionControl: true }).setView([45.85, 24.9], 6.75);
-  fundalOsm(hartaNat);
+  harta = L.map("harta", { zoomSnap: 0.25, scrollWheelZoom: false }).setView([45.85, 24.9], 6.75);
+  fundalOsm(harta);
   const max = Math.max(...D.judete.features.map(f => +f.properties.mw_aprobat || 0));
   stratJudete = L.geoJSON(D.judete, {
     filter: f => f.geometry.type !== "Point",
-    style: f => ({ color: "#ffffff", weight: 1, fillColor: scara(+f.properties.mw_aprobat || 0, max), fillOpacity: .82 }),
+    style: f => ({ color: "#fff", weight: 1, fillColor: nuanta(+f.properties.mw_aprobat || 0, max), fillOpacity: .85 }),
     onEachFeature: (f, l) => {
       const p = f.properties;
-      l.bindTooltip(`<b>${esc(p.nume)}</b><br>${fmt(p.mw_aprobat)} MW aprobați · ${fmt(p.nr_atr)} ATR`, { className: "eticheta-judet", sticky: true });
+      l.bindTooltip(`<b>${esc(p.nume)}</b><br>${fmt(p.mw_aprobat)} MW aprobați`, { className: "tt", sticky: true });
       l.on("click", () => { location.hash = "judet-" + p.judet; });
     },
-  }).addTo(hartaNat);
-  stratParcuri = L.layerGroup().addTo(hartaNat);
+  }).addTo(harta);
   for (const p of D.parcuri) {
-    const m = L.circleMarker([p.lat, p.lon], { radius: 7 + Math.sqrt(+p.mwp || 10) / 3, color: "#0A1A30", weight: 2,
-      fillColor: CUL_HARTA[p.stadiu_curent] || "#888", fillOpacity: 1 });
-    m.bindTooltip(`<b>${esc(p.nume)}</b><br>${fmt(p.mwp, 1)} MWp · ${esc(STADII[p.stadiu_curent]?.nume || "")}`, { className: "eticheta-judet" });
-    m.on("click", () => { location.hash = "parc-" + p.parc_id; });
-    m.addTo(stratParcuri);
+    L.circleMarker([p.lat, p.lon], { radius: 6 + Math.sqrt(+p.mwp || 10) / 3, color: "#0A1A30", weight: 2,
+      fillColor: ETAPE[p.stadiu_curent]?.hex || "#888", fillOpacity: 1 })
+      .bindTooltip(`<b>${esc(numeScurt(p.nume))}</b><br>${fmt(p.mwp, 1)} MWp · ${esc(ETAPE[p.stadiu_curent]?.nume || "")}`, { className: "tt" })
+      .on("click", () => { location.hash = "parc-" + p.parc_id; })
+      .addTo(harta);
   }
-  $("#legenda").innerHTML = `<b>MW aprobați în ATR, pe județ</b>
-    <div class="scara">${[0, .05, .15, .3, .5, .75, 1].map(t => `<i style="background:${scara(t * max, max)}"></i>`).join("")}</div>
+  $("#legenda").innerHTML = `<b>MW aprobați pe județ</b>
+    <div class="scara">${[0, .05, .15, .3, .5, .75, 1].map(t => `<i style="background:${nuanta(t * max, max)}"></i>`).join("")}</div>
     <div class="capete"><span>0</span><span>${fmt(max)} MW</span></div>
-    <div class="leg" style="margin-top:8px">${["teren_gol", "santier", "panouri", "gata"].map(k =>
-      `<span><i style="background:${CUL_HARTA[k]};border-radius:50%"></i>${STADII[k].nume}</span>`).join("")}</div>
-    <div class="mic" style="margin-top:4px">Cercurile sunt parcurile verificate. Click pe un județ sau un parc.</div>`;
+    <div class="leg">${["teren_gol", "santier", "panouri", "gata"].map(k => etapa(k)).join("")}</div>`;
 }
 
-function fundalOsm(harta) {
-  // Fundalul OpenStreetMap se pune doar dacă se poate încărca (într-o pagină fără internet harta rămâne pe contururi).
-  const t = new Image();
-  t.onload = () => L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, opacity: .55,
-    attribution: "&copy; OpenStreetMap" }).addTo(harta).bringToBack();
-  t.src = "https://tile.openstreetmap.org/6/36/22.png";
-}
-
-function panouNational() {
+function panouTara() {
+  const r = D.rezumat;
   const j = D.judete.features.map(f => f.properties).filter(p => +p.mw_aprobat > 0).sort((a, b) => b.mw_aprobat - a.mw_aprobat);
   const max = j[0]?.mw_aprobat || 1;
-  $("#panou-judet").innerHTML = `<h2>Unde s-a aprobat cel mai mult</h2>
-    <p class="mic">MW aprobați în ATR-uri, pe județe. <span style="color:var(--amber)">■</span> partea declarată fotovoltaică. Alegeți un județ.</p>
-    <div class="bare">${j.slice(0, 15).map(p => `<button class="bara-rand" data-j="${esc(p.judet)}">
-      <span>${esc(p.nume)}</span><span style="display:flex"><span class="fill" style="width:${(100 * p.mw_aprobat / max).toFixed(1)}%;display:flex;justify-content:flex-start">
-      <span class="fill pv" style="width:${(100 * (p.mw_aprobat_fotovoltaic || 0) / p.mw_aprobat).toFixed(1)}%"></span></span></span>
-      <span class="n">${fmt(p.mw_aprobat)}</span></button>`).join("")}</div>
-    <p class="mic">Tehnologia lipsește la multe ATR-uri din lista Guvernului, deci partea fotovoltaică e minimă.</p>`;
-  document.querySelectorAll(".bara-rand").forEach(b => b.onclick = () => { location.hash = "judet-" + b.dataset.j; });
+  $("#panou").innerHTML = `<h1>${fmt(r.mw_aprobat / 1000, 0)} GW aprobați. Cât se construiește?</h1>
+    <p class="lead">Atâtea avize de racordare (ATR) a dat statul pentru parcuri solare și baterii. Pe teren nu le verifică nimeni.
+      Noi ne uităm din satelit, lună de lună.</p>
+    <div class="cifre">
+      <div class="cifra"><b>${fmt(r.nr_atr)}</b><span>ATR-uri</span></div>
+      <div class="cifra"><b>${fmt(r.nr_companii)}</b><span>companii</span></div>
+      <div class="cifra"><b>${fmt(r.nr_parcuri)}</b><span>parcuri verificate</span></div>
+    </div>
+    <p><a class="btn" href="#parcuri">Vezi parcurile verificate</a></p>
+    <p class="mic">Apăsați pe un județ ca să vedeți cine are ATR-uri acolo.</p>
+    <details><summary>Județele cu cei mai mulți MW aprobați</summary>
+      <div class="bare">${j.slice(0, 12).map(p => `<button class="bara-rand" data-j="${esc(p.judet)}">
+        <span>${esc(p.nume)}</span><i style="width:${(100 * p.mw_aprobat / max).toFixed(1)}%"></i><span class="n">${fmt(p.mw_aprobat)}</span></button>`).join("")}</div>
+    </details>`;
+  $$("#panou .bara-rand").forEach(b => b.onclick = () => { location.hash = "judet-" + b.dataset.j; });
 }
 
 function panouJudet(cod) {
   const f = D.judete.features.find(x => x.properties.judet === cod);
-  if (!f) return panouNational();
+  if (!f) return panouTara();
   const p = f.properties;
   const atr = D.atr.filter(a => a.judet === cod);
   const titulari = Object.values(atr.reduce((m, a) => {
-    const k = a.cui || a.titular; (m[k] ||= { titular: a.titular, cui: a.cui, mw: 0, n: 0 }).mw += +a.mw || 0; m[k].n++; return m;
-  }, {})).sort((a, b) => b.mw - a.mw).slice(0, 6);
+    const k = a.cui || a.titular; (m[k] ||= { titular: a.titular, cui: a.cui, mw: 0 }).mw += +a.mw || 0; return m;
+  }, {})).sort((a, b) => b.mw - a.mw).slice(0, 5);
   const parcuri = D.parcuri.filter(x => x.judet === cod);
-  $("#panou-judet").innerHTML = `<a href="#harta" class="mic" style="text-decoration:none">← toate județele</a>
-    <h2 style="margin-top:8px">Județul ${esc(p.nume)}</h2>
-    <dl class="dl"><dt>ATR-uri</dt><dd>${fmt(p.nr_atr)}</dd><dt>Aprobat</dt><dd>${fmt(p.mw_aprobat)} MW</dd>
-      <dt>din care PV</dt><dd>${fmt(p.mw_aprobat_fotovoltaic)} MW declarați fotovoltaic</dd><dt>stocare</dt><dd>${fmt(p.mw_aprobat_stocare)} MW</dd>
-      <dt>Parcuri verificate</dt><dd>${parcuri.length}</dd></dl>
-    ${parcuri.length ? `<h3>Parcuri verificate din satelit</h3><ul class="lista-mica">${parcuri.map(x =>
-      `<li><a href="#parc-${esc(x.parc_id)}">${esc(x.nume)}</a>${pastila(x.stadiu_curent)}</li>`).join("")}</ul>` : ""}
-    <h3 style="margin-top:16px">Cei mai mari titulari de ATR</h3>
-    <ul class="lista-mica">${titulari.map(t => `<li><a href="${t.cui ? "#companie-" + esc(t.cui) : "#atr-" + esc(cod)}">${esc(t.titular)}</a>
-      <span class="n">${fmt(t.mw)} MW</span></li>`).join("")}</ul>
-    <p style="margin-top:14px"><a class="btn" href="#atr-${esc(cod)}">Toate cele ${fmt(atr.length)} ATR-uri din ${esc(p.nume)}</a></p>`;
+  $("#panou").innerHTML = `<a href="#harta" class="inapoi">← Toată țara</a>
+    <h1>${esc(p.nume)}</h1>
+    <div class="cifre">
+      <div class="cifra"><b>${fmt(p.mw_aprobat)}</b><span>MW aprobați</span></div>
+      <div class="cifra"><b>${fmt(p.nr_atr)}</b><span>ATR-uri</span></div>
+      <div class="cifra"><b>${parcuri.length}</b><span>parcuri verificate</span></div>
+    </div>
+    ${parcuri.length ? `<h2>Ce am verificat aici</h2><ul class="lista">${parcuri.map(x =>
+      `<li><a href="#parc-${esc(x.parc_id)}">${esc(numeScurt(x.nume))}</a>${etapa(x.stadiu_curent)}</li>`).join("")}</ul>`
+      : `<p class="mic">N-am verificat încă niciun parc în ${esc(p.nume)}.</p>`}
+    <details><summary>Cine are cei mai mulți MW aici</summary>
+      <ul class="lista">${titulari.map(t => `<li>${t.cui ? `<a href="#companie-${esc(t.cui)}">${esc(t.titular)}</a>` : esc(t.titular)}
+        <span class="n">${fmt(t.mw)} MW</span></li>`).join("")}</ul></details>
+    <p style="margin-top:18px"><a class="btn sec" href="#atr-${esc(cod)}">Toate cele ${fmt(atr.length)} ATR-uri din județ</a></p>`;
 }
 
 function selecteazaJudet(cod) {
   judetSel = cod;
   stratJudete.eachLayer(l => {
     const sel = l.feature.properties.judet === cod;
-    l.setStyle({ weight: sel ? 3 : 1, color: sel ? "#F5B301" : "#ffffff" });
-    if (sel) { l.bringToFront(); hartaNat.fitBounds(l.getBounds(), { padding: [30, 30], maxZoom: 9 }); }
+    l.setStyle({ weight: sel ? 3 : 1, color: sel ? "#F5B301" : "#fff" });
+    if (sel) { l.bringToFront(); harta.fitBounds(l.getBounds(), { padding: [30, 30], maxZoom: 9 }); }
   });
-  stratParcuri.eachLayer(m => m.bringToFront?.());
+  harta.eachLayer(l => { if (l instanceof L.CircleMarker) l.bringToFront(); });
   panouJudet(cod);
 }
 
-/* ---------- lista de parcuri ---------- */
-let filtruParcuri = "toate";
-async function listaParcuri() {
-  const filtre = { toate: "Toate", lunar: "Cu stadii lunare", constructie: "În construcție", gata: "Construite" };
-  $("#filtre-parcuri").innerHTML = Object.entries(filtre).map(([k, v]) =>
-    `<button class="chip ${k === filtruParcuri ? "activ" : ""}" data-f="${k}">${v}</button>`).join("");
-  document.querySelectorAll("#filtre-parcuri .chip").forEach(b => b.onclick = () => { filtruParcuri = b.dataset.f; listaParcuri(); });
-  const lista = D.parcuri.filter(p => filtruParcuri === "toate" || (filtruParcuri === "lunar" && p.stadii_adevar.length) ||
-    (filtruParcuri === "constructie" && ["santier", "panouri", "teren_gol"].includes(p.stadiu_curent)) ||
-    (filtruParcuri === "gata" && p.stadiu_curent === "gata"))
+/* ---------- parcurile ---------- */
+const FILTRE = {
+  toate: ["Toate", () => true],
+  lunar: ["Urmărite lunar", p => p.stadii_adevar.length > 0],
+  neinceput: ["Neîncepute", p => p.stadiu_curent === "teren_gol"],
+  constructie: ["În construcție", p => ["santier", "panouri"].includes(p.stadiu_curent)],
+  gata: ["Gata", p => p.stadiu_curent === "gata"],
+};
+let filtru = "toate";
+function paginaParcuri() {
+  const n = D.parcuri.length, lunar = D.parcuri.filter(FILTRE.lunar[1]).length;
+  $("#parcuri-lead").textContent = `${n} parcuri solare pe care le-am verificat pe imagini Sentinel-2. ` +
+    `La ${lunar} dintre ele am notat etapa în fiecare lună; la restul avem câte o imagine de vară pe an.`;
+  $("#filtre-parcuri").innerHTML = Object.entries(FILTRE).map(([k, [t, f]]) =>
+    `<button data-f="${k}" class="${k === filtru ? "activ" : ""}" aria-pressed="${k === filtru}">${t} <span class="mic">${D.parcuri.filter(f).length}</span></button>`).join("");
+  $$("#filtre-parcuri button").forEach(b => b.onclick = () => { filtru = b.dataset.f; paginaParcuri(); });
+  const lista = D.parcuri.filter(FILTRE[filtru][1])
     .sort((a, b) => b.stadii_adevar.length - a.stadii_adevar.length || (b.mwp || 0) - (a.mwp || 0));
   $("#lista-parcuri").innerHTML = lista.map(p => `<a class="card" href="#parc-${esc(p.parc_id)}">
-      <div class="poza" data-poza="${esc(p.parc_id)}">${pastila(p.stadiu_curent)}<span class="ani"></span></div>
-      <div class="corp"><h3>${esc(p.nume)}</h3>
-        <p>${esc(p.judet)}${p.uat ? " · " + esc(p.uat) : ""} · ${fmt(p.mwp, 1)} MWp · ${esc(p.detinator || "deținător necunoscut")}</p>
-        ${p.stadii_adevar.length ? bandaMica(p.stadii_adevar) : `<p>Imagini de vară, câte una pe an</p>`}</div></a>`).join("");
-  for (const el of document.querySelectorAll("[data-poza]")) {
-    imagini(el.dataset.poza).then(im => {
-      if (!im || !im.cadre.length) return;
-      const c = im.cadre[ultimaSenina(im.cadre)];
-      el.style.backgroundImage = `url("${c.src}")`;
-      el.querySelector(".ani").textContent = `Sentinel-2, ${dataRo(c.data)}`;
-    });
-  }
-}
-// ultima imagine fără nori peste parc (ultima lună poate fi înnorată sau cu zăpadă)
-function ultimaSenina(C) {
-  for (let k = C.length - 1; k >= 0; k--) if ((C[k].inutilizabil ?? 0) < 0.05 && C[k].stadiu !== "nesigur") return k;
-  return C.length - 1;
-}
-function bandaMica(st) {
-  return `<div class="banda" title="etapa lună de lună">${st.map(s => `<i style="background:${STADII[s.stadiu]?.cul}"></i>`).join("")}</div>
-    <div class="axa"><span>${luna(st[0].luna)}</span><span>${luna(st[st.length - 1].luna)}</span></div>`;
+      <div class="poza" data-poza="${esc(p.parc_id)}"></div>
+      <h3>${esc(numeScurt(p.nume))}</h3>
+      <p>${esc(numeJudet(p.judet))}${p.mwp ? ` · ${fmt(p.mwp, 1)} MWp` : ""}</p>${etapa(p.stadiu_curent)}</a>`).join("") ||
+    `<div class="gol-stare">Niciun parc în această categorie.</div>`;
+  for (const el of $$("[data-poza]")) imagini(el.dataset.poza).then(im => {
+    if (!im?.cadre.length) return;
+    el.style.backgroundImage = `url("${im.cadre[ultimaSenina(im.cadre)].src}")`;
+  });
 }
 
-/* ---------- fișa parcului ---------- */
-let vizor = null;
+/* ---------- fișa unui parc ---------- */
 async function fisaParc(id) {
   const p = D.parcuri.find(x => x.parc_id === id);
   const sec = $("#v-parc");
-  if (!p) { sec.innerHTML = `<div class="gol-stare">Nu există parcul ${esc(id)}. <a href="#parcuri">Înapoi la parcuri</a></div>`; return; }
-  const judet = D.judete.features.find(f => f.properties.judet === p.judet)?.properties.nume || p.judet;
-  const atrJud = D.atr.filter(a => a.judet === p.judet);
-  sec.innerHTML = `<div class="fisa-cap"><a class="inapoi" href="#parcuri">← toate parcurile</a>
+  if (!p) { sec.innerHTML = `<div class="gol-stare">Nu găsim parcul „${esc(id)}”. <a href="#parcuri">Înapoi la parcuri</a></div>`; return; }
+  const prima = st => p.stadii_adevar.find(s => s.stadiu === st)?.luna;
+  const nota = (p.note || "").replace(/Coordonate:[^.]*\.\s*/i, "").replace(/https?:\/\/\S+/g, "").trim();
+  const osm = (p.note || "").match(/https?:\/\/www\.openstreetmap\.org\/\S+/)?.[0]?.replace(/[.,)]+$/, "");
+  const a = p.atr;
+  sec.innerHTML = `<div class="parc-cap"><a class="inapoi" href="#parcuri">← Toate parcurile</a>
       <h1>${esc(p.nume)}</h1>
-      <div class="sub"><span>${esc(p.parc_id)}</span><span>${esc(judet)}${p.uat ? ", " + esc(p.uat) : ""}</span>${pastila(p.stadiu_curent)}
-      <span>${esc(ROL[p.rol] || p.rol)}</span></div></div>
-    <div class="fisa">
-      <div>
-        <div class="bloc"><div id="vizor-loc"><div class="gol-stare">Se încarcă imaginile Sentinel-2…</div></div></div>
-        <div class="bloc"><h2>Dovezile, lună de lună</h2>
-          <p class="mic">Etapa fiecărei luni a fost citită de un om pe imaginea indicată (setul de adevăr). Click pe un rând ca să vedeți imaginea.</p>
-          <div class="scroll"><table class="tabel stack" id="tabel-dovezi"><thead><tr><th>Luna</th><th>Etapa</th><th>Imaginea Sentinel-2</th><th>Verificat de</th></tr></thead><tbody></tbody></table></div>
-        </div>
-      </div>
-      <div>
-        <div class="bloc"><h2>Fișa proiectului</h2>
-          <dl class="dl">
-            <dt>Deținător</dt><dd>${esc(p.detinator || "–")}</dd>
-            <dt>CUI</dt><dd>${p.cui ? `<a href="#companie-${esc(p.cui)}">${esc(p.cui)}</a>` : "–"}</dd>
-            <dt>Putere</dt><dd>${fmt(p.mwp, 2)} MWp${p.mwac ? ` / ${fmt(p.mwac, 1)} MWac` : ""}</dd>
-            <dt>Suprafață</dt><dd>${p.suprafata_ha ? fmt(p.suprafata_ha, 1) + " ha (gardul desenat)" : "–"}</dd>
-            <dt>Stadiu</dt><dd>${esc(PRODUS[p.stadiu_produs] || p.stadiu_produs)}, verificat pe ${dataRo(p.data_verificare)}</dd>
-            <dt>Prima lună cu șantier</dt><dd>${luna(p.stadii_adevar.find(s => s.stadiu === "santier")?.luna)}</dd>
-            <dt>Prima lună gata</dt><dd>${luna(p.stadii_adevar.find(s => s.stadiu === "gata")?.luna)}</dd>
-            <dt>Sursa</dt><dd>${p.sursa ? `<a href="${esc(p.sursa)}" rel="noopener" target="_blank">${esc(new URL(p.sursa, location.href).hostname)}</a>` : "–"}</dd>
-          </dl>
-          ${p.note ? `<p class="nota">${esc(p.note)}</p>` : ""}
-          <div class="comenzi"><button class="btn" id="btn-raport">Raportul de dovezi datat</button></div>
-        </div>
-        <div class="bloc"><h2>ATR</h2>${blocAtr(p, atrJud.length)}</div>
-        <div class="bloc"><h2>Unde e</h2><p class="mic">${fmt(p.lat, 5)}, ${fmt(p.lon, 5)}</p><div class="mini-harta" id="mini-harta"></div></div>
+      <div class="meta"><span>${esc(numeJudet(p.judet))}${p.uat ? ", " + esc(p.uat) : ""}</span>${p.mwp ? `<span>${fmt(p.mwp, 1)} MWp</span>` : ""}${etapa(p.stadiu_curent)}</div></div>
+    <div class="parc-grid">
+      <div id="vizor-loc"><div class="gol-stare">Se încarcă imaginile din satelit…</div></div>
+      <div class="parc-dreapta">
+        <h2>Pe scurt</h2>
+        <dl class="fapte">
+          <dt>Deținător</dt><dd>${esc(p.detinator || "nu știm încă")}${p.cui ? `<br><a href="#companie-${esc(p.cui)}" class="mic">CUI ${esc(p.cui)}, toate ATR-urile firmei</a>` : ""}</dd>
+          <dt>Putere</dt><dd>${p.mwp ? fmt(p.mwp, 1) + " MWp" : "nu știm încă"}${p.mwac ? ` (${fmt(p.mwac, 1)} MW în rețea)` : ""}</dd>
+          ${prima("santier") ? `<dt>Șantier din</dt><dd>${luna(prima("santier"))}</dd>` : ""}
+          ${prima("gata") ? `<dt>Gata din</dt><dd>${luna(prima("gata"))}</dd>` : ""}
+          <dt>Stadiu acum</dt><dd>${esc(PRODUS[p.stadiu_produs] || p.stadiu_produs || "–")}, verificat pe ${zi(p.data_verificare)}</dd>
+          <dt>ATR</dt><dd>${a ? `nr. ${esc(a.numar)}, ${fmt(a.mw, 1)} MW, pe numele ${esc(titular(a.titular))}`
+            : `nelegat încă. <a href="#atr-${esc(p.judet)}">ATR-urile din județ</a>`}</dd>
+        </dl>
+        <p><button class="btn" id="btn-raport">Raportul de dovezi</button></p>
+        <details id="det-dovezi"><summary>Dovezile, lună de lună</summary>
+          <p class="mic">Etapa fiecărei luni a fost citită de un om pe imaginea Sentinel-2 indicată. Apăsați pe un rând ca să vedeți imaginea.</p>
+          <table class="tabel stack" id="tabel-dovezi"><thead><tr><th>Luna</th><th>Etapa</th><th>Imaginea</th></tr></thead><tbody></tbody></table>
+        </details>
+        <details><summary>Surse și note</summary>
+          ${nota ? `<p>${esc(nota)}</p>` : ""}
+          <p class="mic">${p.sursa ? `Sursa: <a href="${esc(p.sursa)}" target="_blank" rel="noopener">${esc(new URL(p.sursa, location.href).hostname)}</a>. ` : ""}
+            ${osm ? `<a href="${esc(osm)}" target="_blank" rel="noopener">Conturul pe OpenStreetMap</a>. ` : ""}
+            ${a ? `Legătura cu ATR-ul: ${esc(a.sursa_legaturii || "confirmată de echipă")}.` : "Lista Guvernului dă doar județul, nu locul, așa că legătura parc–ATR o confirmă un om."}</p>
+        </details>
       </div>
     </div>`;
   $("#btn-raport").onclick = () => deschideRaport(p);
-  const mh = L.map("mini-harta", { zoomControl: false, attributionControl: false, scrollWheelZoom: false }).setView([p.lat, p.lon], 7);
-  fundalOsm(mh);
-  L.geoJSON(D.judete, { filter: f => f.geometry.type !== "Point", style: f => ({ color: "#fff", weight: 1,
-    fillColor: f.properties.judet === p.judet ? "#F5B301" : "#9fbde0", fillOpacity: .8 }) }).addTo(mh);
-  L.circleMarker([p.lat, p.lon], { radius: 7, color: "#0A1A30", weight: 2, fillColor: CUL_HARTA[p.stadiu_curent], fillOpacity: 1 }).addTo(mh);
-
   const im = await imagini(id);
-  if (location.hash !== "#parc-" + id) return;
+  if (location.hash !== "#parc-" + encodeURIComponent(id) && location.hash !== "#parc-" + id) return;
   vizor = construiesteVizor(p, im);
-}
-
-function blocAtr(p, nrJud) {
-  if (p.atr) {
-    const a = p.atr;
-    return `<dl class="dl"><dt>Titular</dt><dd>${esc(a.titular)}</dd><dt>Nr. ATR</dt><dd>${esc(a.numar)}</dd>
-      <dt>Putere</dt><dd>${fmt(a.mw, 2)} MW</dd><dt>Legătură</dt><dd>${esc(a.sursa_legaturii || "confirmată")}</dd></dl>`;
-  }
-  return `<p>Niciun ATR legat încă. Lista Guvernului nu dă locația proiectelor, doar județul, așa că legătura dintre un parc
-    văzut din satelit și ATR-ul lui se confirmă de un om, cu sursa.</p>
-    <p><a class="btn sec" href="#atr-${esc(p.judet)}">Cele ${fmt(nrJud)} ATR-uri din județ</a></p>`;
 }
 
 function construiesteVizor(p, im) {
   const loc = $("#vizor-loc");
-  if (!im || !im.cadre.length) {
-    loc.innerHTML = `<div class="gol-stare">Nu există încă imagini pentru acest parc. Rulați <code>python backend/src/imagini_sentinel.py ${esc(p.parc_id)}</code>.</div>`;
+  if (!im?.cadre.length) {
+    loc.innerHTML = `<div class="gol-stare">Pentru acest parc nu avem încă o imagine de satelit fără nori.</div>`;
+    $("#det-dovezi").hidden = !p.stadii_adevar.length;
     return null;
   }
-  const C = im.cadre, n = C.length;
-  const lunar = im.tip === "adevar";
-  const contur = im.contur.map(inel => `<polygon points="${inel.map(([x, y]) => `${x},${y}`).join(" ")}" fill="none" stroke="#F5B301" stroke-width="${im.px / 220}" stroke-dasharray="${im.px / 80} ${im.px / 160}"/>`).join("");
-  const barKm = im.latura_m >= 2000 ? 1000 : 500;
-  loc.innerHTML = `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline">
-      <h2>${lunar ? "Imaginile Sentinel-2, lună de lună" : "Imaginile Sentinel-2, câte o vară pe an"}</h2>
-      <span class="mic">${n} imagini · tile ${esc(im.tile)} · ${fmt(im.latura_m / 1000, 1)} × ${fmt(im.latura_m / 1000, 1)} km</span></div>
-    <div class="vizor" id="vizor" style="--taie:50%">
-      <img class="inainte" alt="" hidden>
-      <img class="acum" alt="">
-      <svg viewBox="0 0 ${im.px} ${im.px}" preserveAspectRatio="xMidYMid slice">${contur}</svg>
+  const C = im.cadre, n = C.length, lunar = im.tip === "adevar";
+  const contur = (im.contur || []).map(inel => `<polygon points="${inel.map(([x, y]) => `${x},${y}`).join(" ")}" fill="none" stroke="#F5B301" stroke-width="${im.px / 220}" stroke-dasharray="${im.px / 80} ${im.px / 160}"/>`).join("");
+  const barM = im.latura_m >= 2000 ? 1000 : 500;
+  const culoare = c => c.stadiu ? ETAPE[c.stadiu].c : "var(--s-panouri)";
+  loc.innerHTML = `<div class="vizor" id="vizor">
+      <img class="inainte" alt="">
+      <img class="acum" alt="Imagine Sentinel-2 a parcului">
+      <svg viewBox="0 0 ${im.px} ${im.px}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${contur}</svg>
       <div class="linie" hidden></div>
-      <div class="stampila" id="st-st"></div><div class="stampila dreapta" id="st-dr"></div>
-      <div class="scala" style="width:${(100 * barKm / im.latura_m).toFixed(1)}%"><i></i>${barKm === 1000 ? "1 km" : "500 m"}</div>
+      <div class="eticheta st" id="et-st"></div><div class="eticheta dr" id="et-dr" hidden></div>
+      <div class="scala" style="width:${(100 * barM / im.latura_m).toFixed(1)}%"><i></i>${barM === 1000 ? "1 km" : "500 m"}</div>
+      <input type="range" id="taie" min="0" max="100" value="50" aria-label="Mută linia dintre înainte și după" hidden>
     </div>
     <div class="comenzi">
-      <button class="btn sec" id="v-prev" aria-label="Imaginea anterioară">◀</button>
-      <button class="btn" id="v-play" aria-pressed="false">▶ Pornește</button>
-      <button class="btn sec" id="v-next" aria-label="Imaginea următoare">▶</button>
-      <input type="range" id="v-slider" min="0" max="${n - 1}" value="${n - 1}" aria-label="Alege imaginea">
-      <button class="btn sec" id="v-comp" aria-pressed="false">Înainte / după</button>
-      ${im.contur.length ? '<button class="btn sec" id="v-contur" aria-pressed="true">Gardul</button>' : ""}
+      <button class="btn" id="v-play">▶ Redă</button>
+      <button class="btn sec icon" id="v-prev" aria-label="Luna anterioară">‹</button>
+      <button class="btn sec icon" id="v-next" aria-label="Luna următoare">›</button>
+      <span class="spatiu"></span>
+      <button class="btn sec" id="v-comp" aria-pressed="false">Înainte și după</button>
     </div>
-    <div class="luni" id="v-luni" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${C.map((c, i) =>
-      `<button data-i="${i}" title="${esc(luna(c.luna))}: ${esc(STADII[c.stadiu]?.nume || dataRo(c.data))}" style="background:${c.stadiu ? STADII[c.stadiu].cul : "var(--blue)"}"></button>`).join("")}</div>
+    <div class="timeline" id="timeline" tabindex="0" role="slider" aria-label="Alegeți imaginea" aria-valuemin="1" aria-valuemax="${n}"
+      style="grid-template-columns:repeat(${n},minmax(0,1fr))">${C.map(c => `<i style="--c:${culoare(c)}"></i>`).join("")}</div>
     <div class="axa"><span>${esc(luna(C[0].luna))}</span><span>${esc(luna(C[n - 1].luna))}</span></div>
-    ${lunar ? `<div class="leg" style="margin-top:8px">${Object.keys(STADII).map(k => `<span><i style="background:${STADII[k].cul}"></i>${STADII[k].nume}</span>`).join("")}</div>` : ""}
-    <p class="mic">Sursa: ${esc(im.sursa)}. Linia galbenă e gardul parcului din setul de adevăr${im.contur.length ? "" : " (nedesenat încă pentru acest parc)"}.
-      Imagini Copernicus Sentinel-2, 10 m pe pixel.</p>`;
+    ${lunar ? `<div class="leg">${Object.keys(ETAPE).map(etapa).join("")}</div>` : ""}
+    <p class="sursa">${lunar ? "O imagine pe lună" : "Câte o imagine de vară pe an"}, Copernicus Sentinel-2, 10 m pe pixel.
+      ${contur ? "Linia galbenă punctată e gardul parcului." : ""}</p>`;
 
   const v = $("#vizor"), acum = v.querySelector(".acum"), inainte = v.querySelector(".inainte"), linie = v.querySelector(".linie");
-  const slider = $("#v-slider"), svg = v.querySelector("svg");
-  let i = n - 1, comp = false, timer = null;
-  const prima = C.findIndex(c => c.stadiu === "teren_gol");
-  const baza = prima >= 0 ? prima : 0;
-  const eticheta = c => `<span>${esc(dataRo(c.data))}</span>${c.stadiu ? `<span style="background:${STADII[c.stadiu].cul};color:#0A1A30">${esc(STADII[c.stadiu].nume)}</span>` : ""}`;
+  const tl = $("#timeline"), taie = $("#taie"), play = $("#v-play");
+  let i = ultimaSenina(C), comp = false, timer = null;
+  const baza = Math.max(0, C.findIndex(c => c.stadiu === "teren_gol"));
+  const text = c => `${zi(c.data)}${c.stadiu ? " · " + ETAPE[c.stadiu].nume : ""}`;
+  inainte.hidden = true;
+
   function arata(k) {
     i = Math.max(0, Math.min(n - 1, k));
     acum.src = C[i].src;
-    slider.value = i;
-    $("#st-dr").innerHTML = eticheta(C[i]);
-    $("#st-st").innerHTML = comp ? eticheta(C[baza]) : "";
-    if (!comp) { $("#st-st").innerHTML = eticheta(C[i]); $("#st-dr").innerHTML = ""; }
-    document.querySelectorAll("#v-luni button").forEach((b, j) => b.classList.toggle("sel", j === i));
-    document.querySelectorAll("#tabel-dovezi tr[data-i]").forEach(tr => tr.classList.toggle("sel", +tr.dataset.i === i));
+    $("#et-st").textContent = comp ? "Înainte: " + text(C[baza]) : text(C[i]);
+    $("#et-dr").textContent = comp ? "După: " + text(C[i]) : "";
+    tl.setAttribute("aria-valuenow", i + 1);
+    tl.setAttribute("aria-valuetext", text(C[i]));
+    [...tl.children].forEach((b, j) => b.classList.toggle("sel", j === i));
+    $$("#tabel-dovezi tr[data-i]").forEach(tr => tr.classList.toggle("sel", +tr.dataset.i === i));
   }
   function seteazaComp(on) {
     comp = on;
     $("#v-comp").setAttribute("aria-pressed", on);
-    inainte.hidden = !on; linie.hidden = !on;
-    if (on) {
-      inainte.src = C[baza].src;
-      // imaginea curentă stă în dreapta liniei, cea de dinainte în stânga
-      inainte.classList.remove("dupa"); acum.classList.add("dupa");
-      inainte.style.zIndex = 0; acum.style.zIndex = 1;
-      if (i === baza) arata(ultimaSenina(C));
-    } else { acum.classList.remove("dupa"); }
+    inainte.hidden = linie.hidden = taie.hidden = $("#et-dr").hidden = !on;
+    acum.classList.toggle("dupa", on);
+    if (on) { inainte.src = C[baza].src; if (i === baza) i = ultimaSenina(C); }
     arata(i);
   }
-  function opreste() { clearInterval(timer); timer = null; $("#v-play").textContent = "▶ Pornește"; $("#v-play").setAttribute("aria-pressed", false); }
+  function opreste() { clearInterval(timer); timer = null; play.textContent = "▶ Redă"; }
   $("#v-prev").onclick = () => { opreste(); arata(i - 1); };
   $("#v-next").onclick = () => { opreste(); arata(i + 1); };
-  slider.oninput = () => { opreste(); arata(+slider.value); };
-  $("#v-play").onclick = () => {
+  play.onclick = () => {
     if (timer) return opreste();
     if (comp) seteazaComp(false);
     if (i >= n - 1) arata(0);
-    $("#v-play").textContent = "❚❚ Oprește"; $("#v-play").setAttribute("aria-pressed", true);
+    play.textContent = "❚❚ Pauză";
     timer = setInterval(() => { if (i >= n - 1) return opreste(); arata(i + 1); }, lunar ? 650 : 1100);
   };
   $("#v-comp").onclick = () => { opreste(); seteazaComp(!comp); };
-  if ($("#v-contur")) $("#v-contur").onclick = e => { const on = svg.style.display === "none"; svg.style.display = on ? "" : "none"; e.target.setAttribute("aria-pressed", on); };
-  $("#v-luni").onclick = e => { const b = e.target.closest("button"); if (b) { opreste(); arata(+b.dataset.i); } };
-  const muta = x => { const r = v.getBoundingClientRect(); v.style.setProperty("--taie", `${Math.max(0, Math.min(100, 100 * (x - r.left) / r.width))}%`); };
-  v.addEventListener("pointermove", e => { if (comp && (e.pointerType === "mouse" || e.buttons)) muta(e.clientX); });
-  v.addEventListener("pointerdown", e => { if (comp) muta(e.clientX); });
-  document.onkeydown = e => {
-    if (!document.body.contains(v) || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) return;
-    if (e.key === "ArrowLeft") { opreste(); arata(i - 1); } else if (e.key === "ArrowRight") { opreste(); arata(i + 1); }
-  };
+  taie.oninput = () => v.style.setProperty("--taie", taie.value + "%");
+  // timeline-ul e și slider: tras cu degetul sau mouse-ul, ori săgeți
+  const dinX = x => { const r = tl.getBoundingClientRect(); return Math.floor(n * (x - r.left) / r.width); };
+  tl.addEventListener("pointerdown", e => { opreste(); tl.setPointerCapture(e.pointerId); arata(dinX(e.clientX)); });
+  tl.addEventListener("pointermove", e => { if (tl.hasPointerCapture(e.pointerId)) arata(dinX(e.clientX)); });
+  tl.addEventListener("keydown", e => {
+    const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
+    if (d) { e.preventDefault(); opreste(); arata(i + d); }
+    else if (e.key === "Home") { e.preventDefault(); arata(0); } else if (e.key === "End") { e.preventDefault(); arata(n - 1); }
+  });
 
-  // tabelul de dovezi: stadiile din setul de adevăr, legate de cadre după lună
-  const idxLuna = Object.fromEntries(C.map((c, k) => [c.luna, k]));
-  const st = p.stadii_adevar.length ? p.stadii_adevar : C.map(c => ({ luna: c.luna, stadiu: null, data_imagine: c.data, id_imagine: c.id_imagine, verificat_de: "–" }));
-  document.querySelector("#tabel-dovezi tbody").innerHTML = st.slice().reverse().map(s => {
-    const k = idxLuna[s.luna];
-    return `<tr ${k != null ? `data-i="${k}"` : ""}><td>${esc(luna(s.luna))}</td><td>${s.stadiu ? pastila(s.stadiu) : '<span class="mic">imagine de vară</span>'}</td>
-      <td>${s.data_imagine ? esc(dataRo(s.data_imagine)) : "fără imagine senină"}<div class="id-img">${esc(s.id_imagine || "")}</div></td><td>${esc(s.verificat_de)}</td></tr>`;
+  // tabelul de dovezi: etapele din setul de adevăr, legate de imagini după lună
+  const idx = Object.fromEntries(C.map((c, k) => [c.luna, k]));
+  const st = p.stadii_adevar.length ? p.stadii_adevar : C.map(c => ({ luna: c.luna, stadiu: null, data_imagine: c.data, id_imagine: c.id_imagine }));
+  const tb = $("#tabel-dovezi tbody");
+  tb.innerHTML = st.slice().reverse().map(s => {
+    const k = idx[s.luna];
+    return `<tr ${k != null ? `data-i="${k}"` : ""}><td>${esc(luna(s.luna))}</td><td>${s.stadiu ? etapa(s.stadiu) : '<span class="mic">imagine de vară</span>'}</td>
+      <td>${s.data_imagine ? esc(zi(s.data_imagine)) : "fără imagine senină"}<div class="id-img">${esc(s.id_imagine || "")}</div></td></tr>`;
   }).join("");
-  document.querySelector("#tabel-dovezi tbody").onclick = e => {
+  eticheteazaTabel($("#tabel-dovezi"));
+  tb.onclick = e => {
     const tr = e.target.closest("tr[data-i]"); if (!tr) return;
     opreste(); arata(+tr.dataset.i); v.scrollIntoView({ behavior: "smooth", block: "center" });
   };
-  arata(ultimaSenina(C));
+  arata(i);
   return { opreste };
 }
 
 function deschideRaport(p) {
-  $("#dialog-titlu").textContent = `Raportul de dovezi: ${p.nume}`;
-  $("#dialog-sub").textContent = `Generat de MWitness pe ${dataRo(D.rezumat.exportat_la)}, din setul de adevăr și lista ATR. Markdown, gata de pus într-un dosar.`;
-  $("#dialog-text").textContent = p.raport || "Raportul nu e în pachet.";
+  $("#dialog-titlu").textContent = `Raportul de dovezi: ${numeScurt(p.nume)}`;
+  $("#dialog-sub").textContent = `Făcut pe ${zi(D.rezumat.exportat_la)} din etapele lunare și lista ATR. Îl puteți copia într-un dosar sau un e-mail.`;
+  $("#dialog-text").textContent = p.raport || "Raportul lipsește din pachet.";
   $("#dialog").hidden = false;
   $("#dialog-inchide").focus();
 }
-$("#dialog-inchide").onclick = () => { $("#dialog").hidden = true; };
-$("#dialog").onclick = e => { if (e.target.id === "dialog") $("#dialog").hidden = true; };
-document.addEventListener("keydown", e => { if (e.key === "Escape") $("#dialog").hidden = true; });
+const inchideDialog = () => { $("#dialog").hidden = true; };
+$("#dialog-inchide").onclick = inchideDialog;
+$("#dialog").onclick = e => { if (e.target.id === "dialog") inchideDialog(); };
 $("#dialog-copiaza").onclick = async e => {
-  try { await navigator.clipboard.writeText($("#dialog-text").textContent); e.target.textContent = "Copiat"; }
-  catch { e.target.textContent = "Selectați textul"; }
-  setTimeout(() => { e.target.textContent = "Copiază"; }, 1600);
+  const b = e.currentTarget;
+  try { await navigator.clipboard.writeText($("#dialog-text").textContent); b.textContent = "Copiat"; }
+  catch { b.textContent = "Selectați textul de mână"; }
+  setTimeout(() => { b.textContent = "Copiază textul"; }, 1600);
 };
+document.addEventListener("keydown", e => { if (e.key === "Escape") { inchideDialog(); $("#sugestii").hidden = true; } });
 
-/* ---------- ATR ---------- */
-let atrPagina = 100;
+/* ---------- companii și ATR ---------- */
+let atrPagina = 50;
 function initAtr() {
   const jud = D.judete.features.map(f => f.properties).sort((a, b) => a.nume.localeCompare(b.nume, "ro"));
   $("#atr-judet").innerHTML += jud.map(j => `<option value="${esc(j.judet)}">${esc(j.nume)}</option>`).join("");
-  const teh = [...new Set(D.atr.map(a => a.tehnologie))].sort();
-  $("#atr-teh").innerHTML += teh.map(t => `<option value="${esc(t)}">${esc(TEHNOLOGII[t] || t)}</option>`).join("");
-  for (const id of ["#atr-q", "#atr-judet", "#atr-teh"]) $(id).addEventListener("input", () => { atrPagina = 100; randeazaAtr(); });
+  for (const id of ["#atr-q", "#atr-judet"]) $(id).addEventListener("input", () => { atrPagina = 50; paginaAtr(); });
 }
-function randeazaAtr() {
+function peTeren(a) {
+  const p = D.parcDupaAtr[a.id];
+  if (p) return `<a href="#parc-${esc(p.parc_id)}">${etapa(p.stadiu_curent)}</a>`;
+  if (a.detectie_id) return esc(PRODUS[a.stadiu_produs] || "văzut din satelit");
+  return '<span class="mic">neverificat</span>';
+}
+function paginaAtr() {
   const q = norm($("#atr-q").value.trim()), cuiQ = q.replace(/^ro\s*/, "");
-  const j = $("#atr-judet").value, t = $("#atr-teh").value;
-  const rez = D.atr.filter(a => (!j || a.judet === j) && (!t || a.tehnologie === t) &&
+  const j = $("#atr-judet").value;
+  const rez = D.atr.filter(a => (!j || a.judet === j) &&
     (!q || norm(a.titular).includes(q) || (a.cui && a.cui === cuiQ) || norm(a.numar).includes(q)));
   const mw = rez.reduce((s, a) => s + (+a.mw || 0), 0);
-  const numeJ = j ? D.judete.features.find(f => f.properties.judet === j)?.properties.nume : null;
-  $("#atr-titlu").textContent = numeJ ? `ATR-urile din județul ${numeJ}` : "Lista ATR-urilor";
-  $("#atr-lead").textContent = `${fmt(rez.length)} ATR-uri, ${fmt(mw)} MW aprobați. Sursa: lista titularilor de ATR publicată de Guvern (2026). ` +
-    `Coloana „Pe teren” spune dacă un parc văzut din satelit a fost legat de ATR.`;
+  const legate = rez.filter(a => D.parcDupaAtr[a.id] || a.detectie_id).length;
+  $("#atr-rezumat").textContent = `${fmt(rez.length)} ATR-uri, ${fmt(mw)} MW${j ? " în " + numeJudet(j) : ""}` +
+    (legate ? `. ${legate} au un parc verificat de noi.` : ".");
   const cuiuri = [...new Set(rez.map(a => a.cui).filter(Boolean))];
   if (q && cuiuri.length === 1) {
-    const a0 = rez[0];
-    const jud = [...new Set(rez.map(a => a.judet))];
-    $("#atr-companie").innerHTML = `<div class="bloc"><h2>${esc(a0.titular)}</h2>
-      <dl class="dl"><dt>CUI</dt><dd>${esc(a0.cui)}</dd><dt>ATR-uri</dt><dd>${rez.length}</dd><dt>Aprobat</dt><dd>${fmt(mw, 1)} MW</dd>
-      <dt>Județe</dt><dd>${jud.map(esc).join(", ")}</dd><dt>Pe teren</dt><dd>${rez.filter(a => a.detectie_id).length} legate de un parc văzut din satelit</dd></dl></div>`;
+    const a0 = rez.find(a => a.cui);
+    const jud = [...new Set(rez.map(a => numeJudet(a.judet)))];
+    $("#atr-companie").innerHTML = `<div class="companie"><h2>${esc(a0.titular)}</h2>
+      <dl class="fapte"><dt>CUI</dt><dd>${esc(a0.cui)}</dd><dt>ATR-uri</dt><dd>${rez.length}, cu ${fmt(mw, 1)} MW în total</dd>
+      <dt>Județe</dt><dd>${jud.map(esc).join(", ")}</dd>
+      <dt>Verificat</dt><dd>${legate ? `${legate} ${legate === 1 ? "ATR are" : "ATR-uri au"} un parc pe care l-am văzut din satelit` : "niciun parc verificat încă"}</dd></dl></div>`;
   } else $("#atr-companie").innerHTML = "";
-  document.querySelector("#atr-tabel tbody").innerHTML = rez.slice(0, atrPagina).map(a => `<tr>
-    <td>${a.cui ? `<a href="#companie-${esc(a.cui)}">${esc(a.titular)}</a>` : esc(a.titular)}${a.cui ? `<div class="mic">CUI ${esc(a.cui)}</div>` : ""}</td>
-    <td>${esc(a.numar)}<div class="mic">${esc(dataRo(a.data_atr))}</div></td><td>${esc(a.judet)}</td><td class="n">${fmt(a.mw, 2)}</td>
-    <td>${esc(a.etapa || "–")}</td><td>${esc(a.data_pif ? dataRo(a.data_pif) : a.an_pif || "–")}</td>
-    <td>${a.detectie_id ? produsPastila(a.stadiu_produs) : '<span class="mic">nelegat încă</span>'}</td></tr>`).join("") ||
-    `<tr><td colspan="7" class="gol-stare">Niciun ATR nu se potrivește.</td></tr>`;
-  $("#atr-mai-mult").innerHTML = rez.length > atrPagina ? `Se văd primele ${atrPagina} din ${fmt(rez.length)}, după MW. <button class="btn sec" id="atr-plus">Arată încă 200</button>` : "";
-  $("#atr-plus")?.addEventListener("click", () => { atrPagina += 200; randeazaAtr(); });
+  $("#atr-tabel tbody").innerHTML = rez.slice(0, atrPagina).map(a => `<tr>
+    <td>${a.cui ? `<a href="#companie-${esc(a.cui)}">${esc(a.titular)}</a>` : esc(a.titular)}</td>
+    <td>${esc(numeJudet(a.judet))}</td><td class="n">${fmt(a.mw, 1)}</td><td>${esc(zi(a.data_atr))}</td><td>${peTeren(a)}</td></tr>`).join("") ||
+    `<tr><td colspan="5"><div class="gol-stare">Niciun ATR nu se potrivește. Încercați doar o parte din nume.</div></td></tr>`;
+  eticheteazaTabel($("#atr-tabel"));
+  $("#atr-mai-mult").innerHTML = rez.length > atrPagina
+    ? `<button class="btn sec" id="atr-plus">Arată încă ${Math.min(100, rez.length - atrPagina)}</button> <span class="mic">din ${fmt(rez.length - atrPagina)} rămase</span>` : "";
+  $("#atr-plus")?.addEventListener("click", () => { atrPagina += 100; paginaAtr(); });
 }
 
-/* ---------- despre ---------- */
-function despre() {
+/* ---------- despre date ---------- */
+function paginaDespre() {
   const r = D.rezumat;
-  $("#despre-continut").innerHTML = `
-    <h2>Ce arată demo-ul</h2>
-    <ul><li><b>${fmt(r.nr_atr)} ATR-uri</b> (${fmt(r.mw_aprobat)} MW, ${fmt(r.nr_companii)} companii) din lista titularilor de ATR publicată de Guvern. Lista dă titularul, CUI-ul, puterea și județul, dar nu locul exact.</li>
-      <li><b>${r.nr_parcuri} parcuri solare</b> din setul de adevăr al echipei (<code>validare/parcuri.csv</code>), dintre care <b>${r.nr_parcuri_lunare}</b> au etapa citită lună de lună pe imagini Sentinel-2 (<code>validare/stadii_lunare.csv</code>), cu ID-ul fiecărei imagini.</li>
-      <li><b>Imaginile</b> sunt chiar scenele citate în setul de adevăr, decupate din arhiva publică Copernicus Sentinel-2 L2A (AWS, Element 84), 10 m pe pixel. Pentru parcurile fără stadii lunare: cea mai senină scenă de vară din fiecare an, 2022–2026.</li>
-      <li><b>Conturul județelor</b>: geoBoundaries (CC BY 4.0).</li></ul>
-    <h2>Ce nu arată încă</h2>
-    <ul><li>Detecțiile automate ale pipeline-ului: acum în pachet sunt ${fmt(r.nr_detectii)}. Când ieșirile rulării finale (<code>pipeline/outputs/*.json</code>) sunt în repo, comanda de mai jos le adaugă pe hartă și în fișe.</li>
-      <li>Legătura automată parc ↔ ATR: lista Guvernului nu are coordonate, deci legătura se confirmă de un om, cu sursa.</li></ul>
+  $("#v-despre").innerHTML = `<h1>Despre date</h1>
+    <p class="lead">De unde vine fiecare număr din pagină și ce lipsește încă.</p>
+    <h2>Ce folosim</h2>
+    <ul><li><b>Lista ATR-urilor</b> publicată de Guvern în 2026: ${fmt(r.nr_atr)} avize, ${fmt(r.mw_aprobat)} MW, ${fmt(r.nr_companii)} companii.
+        Lista dă titularul, CUI-ul, puterea și județul, dar nu și locul exact.</li>
+      <li><b>${r.nr_parcuri} parcuri solare</b> găsite și verificate de echipă. La ${r.nr_parcuri_lunare} dintre ele am notat etapa în fiecare lună,
+        cu ID-ul imaginii pe care ne-am uitat.</li>
+      <li><b>Imaginile</b> sunt chiar scenele Sentinel-2 din notițele noastre, decupate din arhiva publică Copernicus (10 m pe pixel).
+        Pentru parcurile fără etape lunare am luat cea mai senină imagine din fiecare vară, 2022–2026.</li>
+      <li><b>Contururile județelor</b>: geoBoundaries (CC BY 4.0).</li></ul>
+    <h2>Ce nu e încă aici</h2>
+    <ul><li>Detecțiile automate din satelit. Apar pe hartă după rularea finală a pipeline-ului.</li>
+      <li>Legătura automată dintre un parc și ATR-ul lui. Fără coordonate în lista Guvernului, o confirmăm de mână, cu sursa.</li></ul>
     <h2>Cum se reface</h2>
-    <p>Din rădăcina repo-ului: <code>bash backend/incarca_tot.sh</code> (baza), <code>python backend/src/imagini_sentinel.py</code> (imaginile), <code>python backend/src/exporta_demo.py</code> (pachetul acestei pagini). Pornire fără bază: <code>python backend/demo.py</code>.</p>
-    <p class="mic">Pachet exportat pe ${esc(dataRo(r.exportat_la))}. Echipa Inundra, Rospin Data Processing Masterclass 2026.</p>`;
+    <p>Din rădăcina repo-ului: <code>bash backend/incarca_tot.sh</code>, apoi <code>python backend/src/imagini_sentinel.py</code> și
+      <code>python backend/src/exporta_demo.py</code>. Ca să porniți doar pagina: <code>python backend/demo.py</code>.</p>
+    <p class="mic">Date exportate pe ${esc(zi(r.exportat_la))}. Echipa Inundra, Rospin Data Processing Masterclass 2026.</p>`;
 }
 
-/* ---------- căutarea din bară ---------- */
+/* ---------- căutarea de sus ---------- */
 function sugestii(text) {
   const box = $("#sugestii"), q = norm(text.trim());
   if (q.length < 2) { box.hidden = true; return; }
-  const parcuri = D.parcuri.filter(p => norm(`${p.nume} ${p.detinator} ${p.uat} ${p.parc_id}`).includes(q)).slice(0, 6);
-  const judete = D.judete.features.map(f => f.properties).filter(j => norm(j.nume).includes(q) || norm(j.judet) === q).slice(0, 3);
+  const parcuri = D.parcuri.filter(p => norm(`${p.nume} ${p.detinator} ${p.uat}`).includes(q)).slice(0, 5);
+  const judete = D.judete.features.map(f => f.properties).filter(j => norm(j.nume).includes(q)).slice(0, 3);
   const comp = {};
   for (const a of D.atr) if (a.cui && (norm(a.titular).includes(q) || a.cui === q.replace(/^ro\s*/, ""))) {
     (comp[a.cui] ||= { titular: a.titular, cui: a.cui, mw: 0, n: 0 }).mw += +a.mw || 0; comp[a.cui].n++;
   }
-  const companii = Object.values(comp).sort((a, b) => b.mw - a.mw).slice(0, 6);
+  const companii = Object.values(comp).sort((a, b) => b.mw - a.mw).slice(0, 5);
   const grup = (t, xs, f) => xs.length ? `<div class="grup">${t}</div>` + xs.map(f).join("") : "";
-  box.innerHTML = grup("Parcuri verificate", parcuri, p => `<a href="#parc-${esc(p.parc_id)}">${esc(p.nume)}<small>${esc(p.judet)} · ${fmt(p.mwp, 1)} MWp · ${esc(STADII[p.stadiu_curent]?.nume)}</small></a>`) +
-    grup("Județe", judete, j => `<a href="#judet-${esc(j.judet)}">${esc(j.nume)}<small>${fmt(j.nr_atr)} ATR · ${fmt(j.mw_aprobat)} MW</small></a>`) +
-    grup("Companii cu ATR", companii, c => `<a href="#companie-${esc(c.cui)}">${esc(c.titular)}<small>CUI ${esc(c.cui)} · ${c.n} ATR · ${fmt(c.mw)} MW</small></a>`) ||
-    `<div class="grup">Nimic găsit pentru „${esc(text)}”</div>`;
+  box.innerHTML = grup("Parcuri", parcuri, p => `<a href="#parc-${esc(p.parc_id)}">${esc(numeScurt(p.nume))}<small>${esc(numeJudet(p.judet))} · ${esc(ETAPE[p.stadiu_curent]?.nume || "")}</small></a>`) +
+    grup("Județe", judete, j => `<a href="#judet-${esc(j.judet)}">${esc(j.nume)}<small>${fmt(j.mw_aprobat)} MW aprobați</small></a>`) +
+    grup("Companii", companii, c => `<a href="#companie-${esc(c.cui)}">${esc(c.titular)}<small>${c.n} ATR · ${fmt(c.mw)} MW</small></a>`) ||
+    `<div class="gol">Nu găsim nimic pentru „${esc(text)}”.</div>`;
   box.hidden = false;
 }
 $("#cauta").addEventListener("input", e => sugestii(e.target.value));
@@ -436,41 +422,54 @@ document.addEventListener("click", e => { if (!e.target.closest(".cautare")) $("
 $("#f-cauta").addEventListener("submit", e => {
   e.preventDefault();
   const prim = $("#sugestii a");
-  if (prim) { location.hash = prim.getAttribute("href").slice(1); $("#sugestii").hidden = true; $("#cauta").value = ""; }
+  if (prim) { location.hash = prim.getAttribute("href").slice(1); $("#sugestii").hidden = true; $("#cauta").value = ""; $("#cauta").blur(); }
 });
 
 /* ---------- rutare ---------- */
 function arataVedere(v) {
-  document.querySelectorAll(".vedere").forEach(s => { s.hidden = s.id !== "v-" + v; });
-  document.querySelectorAll(".meniu a").forEach(a => a.classList.toggle("activ", a.dataset.v === v || (v === "parc" && a.dataset.v === "parcuri")));
+  $$(".vedere").forEach(s => { s.hidden = s.id !== "v-" + v; });
+  document.body.classList.toggle("harta-activa", v === "harta");
+  const meniu = v === "parc" ? "parcuri" : v;
+  $$(".meniu a").forEach(a => {
+    const da = a.dataset.v === meniu;
+    a.classList.toggle("activ", da);
+    if (da) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
 }
 function ruta() {
   vizor?.opreste?.(); vizor = null;
   const h = decodeURIComponent(location.hash.slice(1));
   let m;
-  if ((m = h.match(/^parc-(.+)$/))) { arataVedere("parc"); fisaParc(m[1]); window.scrollTo(0, 0); return; }
-  if (h === "parcuri") { arataVedere("parcuri"); listaParcuri(); return; }
+  if (h !== "harta" && !h.startsWith("judet-")) window.scrollTo(0, 0);
+  if ((m = h.match(/^parc-(.+)$/))) { arataVedere("parc"); fisaParc(m[1]); return; }
+  if (h === "parcuri") { arataVedere("parcuri"); paginaParcuri(); return; }
   if ((m = h.match(/^(atr|companie)(?:-(.+))?$/))) {
     arataVedere("atr");
-    $("#atr-q").value = m[1] === "companie" ? m[2] : "";
+    $("#atr-q").value = m[1] === "companie" ? m[2] || "" : "";
     $("#atr-judet").value = m[1] === "atr" && m[2] ? m[2] : "";
-    $("#atr-teh").value = ""; atrPagina = 100; randeazaAtr(); return;
+    atrPagina = 50; paginaAtr(); return;
   }
-  if (h === "despre") { arataVedere("despre"); despre(); return; }
+  if (h === "despre") { arataVedere("despre"); paginaDespre(); return; }
   arataVedere("harta");
-  setTimeout(() => hartaNat.invalidateSize(), 0);
+  setTimeout(() => harta.invalidateSize(), 0);
   if ((m = h.match(/^judet-([A-Z]{1,2})$/))) selecteazaJudet(m[1]);
-  else { if (judetSel) { judetSel = null; stratJudete.setStyle({ weight: 1, color: "#fff" }); hartaNat.setView([45.85, 24.9], 6.75); } panouNational(); }
+  else {
+    if (judetSel) { judetSel = null; stratJudete.setStyle({ weight: 1, color: "#fff" }); harta.setView([45.85, 24.9], 6.75); }
+    panouTara();
+  }
 }
 
 (async () => {
   try {
     [D.rezumat, D.judete, D.parcuri, D.atr] = await Promise.all(["rezumat", "judete", "parcuri", "atr"].map(n => json(`json/${n}.json`)));
   } catch (err) {
-    $("#h-lead").textContent = `Nu pot încărca datele (${err.message}). Rulați python backend/src/exporta_demo.py.`;
+    $("#panou").innerHTML = `<h1>Datele nu s-au încărcat</h1><p class="lead">${esc(err.message)}</p>
+      <p class="mic">Rulați <code>python backend/src/exporta_demo.py</code>, apoi reîncărcați pagina.</p>`;
     return;
   }
-  cifre(); initHarta(); initAtr();
+  // ATR-urile legate în setul de adevăr (validare/parcuri.csv)
+  for (const p of D.parcuri) if (p.atr?.id != null) D.parcDupaAtr[p.atr.id] = p;
+  initHarta(); initAtr();
   window.addEventListener("hashchange", ruta);
   ruta();
 })();
