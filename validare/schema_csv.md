@@ -1,6 +1,6 @@
 # Schema CSV comună: Setul de adevăr ↔ Date/Backend
 
-**Versiune:** 0.1 (propunere, 13 noiembrie 2026) · Issue: #14
+**Versiune:** 0.2 (6 decembrie 2026) · Issue: #14, #33
 
 Setul de adevăr predă două fișiere CSV, pe care Date/Backend le importă direct în baza de date (#15):
 
@@ -39,7 +39,7 @@ Aceleași valori în ambele fișiere (`stadiu_curent` și `stadiu`):
 Reguli:
 
 - Stadiile urmează ordinea `teren_gol` → `santier` → `panouri` → `gata`. Un pas înapoi de la o lună la alta (fără `nesigur` între ele) e semnalat ca avertisment: poate fi o greșeală sau o extindere a parcului, caz în care se explică în `note`.
-- `gata` înseamnă construit vizibil, nu racordat. Data racordării, dacă e cunoscută, se trece în `note`.
+- `gata` înseamnă construit vizibil, nu racordat: toate blocurile de panouri din poligonul parcului sunt montate (închise la culoare), iar pe următoarea scenă clară imaginea nu se mai schimbă. Se trece la **prima lună** în care se vede asta. Data PIF / racordării / energizării nu schimbă stadiul; se scrie în `note` (#33). Regula e aceeași cu platoul stabil din pipeline.
 
 ## `parcuri.csv`
 
@@ -104,3 +104,4 @@ Rezultatele pipeline-ului (stadiu prezis pe lună) folosesc aceleași valori de 
 Schema se schimbă doar prin pull request cu review de la ambele echipe. Creșteți versiunea de sus și notați schimbarea aici.
 
 - 0.1 (2026-11-13): propunerea inițială.
+- 0.2 (2026-12-06): definiția vizuală a lui `gata` (prima lună cu toate blocurile montate și imagine neschimbată pe scena clară următoare), #33.
