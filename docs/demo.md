@@ -35,13 +35,13 @@ Ce lipsește se sare, cu un mesaj, iar harta merge oricum.
 | 1 | 0:00–0:30 | Deschideți `http://localhost:8000/`. Arătați cifrele de sus: MW aprobați, MWp construiți, în construcție. | „Guvernul a publicat 1.432 de ATR-uri, peste 81 GW aprobați. Nimeni nu verifică pe teren dacă se construiește ceva. Noi verificăm din satelit.” |
 | 2 | 0:30–1:00 | În „Caută proiect sau ATR” scrieți CUI-ul `1590082` (OMV Petrom). Apare compania și lista ATR-urilor ei, cu coloana „Pe teren”. | „Un investitor sau o bancă pornește de la o companie: 16 ATR-uri, 224 MW. Pentru fiecare vedem dacă există un șantier legat.” |
 | 3 | 1:00–1:30 | Ștergeți căutarea. Pe hartă, click pe Dolj, apoi pe Gorj: popup-ul arată aprobat față de construit și % vizibil pe teren. | „Pe județe: Dolj are 173 de ATR-uri și 5,5 GW aprobați. Cât din asta se vede pe teren? Asta e golul legal pe care îl umplem.” |
-| 4 | 1:30–2:30 | Deschideți `http://localhost:8000/#parc/BZ-002` (parcul de test, Stâlpu 2). Arătați banda lunară (adevăr față de pipeline), time-lapse-ul și jurnalul. Apoi `#parc/GJ-001` (Tismana 1, în construcție). | „Pentru fiecare proiect: etapa lună de lună, din imagini Sentinel-2 gratuite. Fiecare etapă are dovada: data imaginii, tile-ul, cât de senin era cerul.” |
+| 4 | 1:30–2:30 | Deschideți `http://localhost:8000/#parc/DB-001` (parcul de test, Titu, Enery, 54 MWp). Arătați banda lunară (adevăr față de pipeline), time-lapse-ul și jurnalul. Apoi `#parc/GJ-001` (Tismana 1, în construcție). | „Pentru fiecare proiect: etapa lună de lună, din imagini Sentinel-2 gratuite. Fiecare etapă are dovada: data imaginii, tile-ul, cât de senin era cerul.” |
 | 5 | 2:30–3:00 | Click pe „Raportul de dovezi datat”. | „Asta primește clientul: un raport datat, cu sursele, pe care îl poate pune în dosarul de finanțare sau trimite la ANRE.” |
 
 Adrese directe, utile dacă vă pierdeți în timpul demo-ului:
 - harta națională: `http://localhost:8000/`
 - compania: `http://localhost:8000/#companie/1590082`
-- parcul de test: `http://localhost:8000/#parc/BZ-002`
+- parcul de test: `http://localhost:8000/#parc/DB-001` (Titu); în plus, Stâlpu 2: `#parc/BZ-002`
 - un parc în construcție: `http://localhost:8000/#parc/GJ-001`
 - documentația API: `http://localhost:8000/docs`
 
