@@ -111,7 +111,8 @@ button,input,select{font:inherit}
 .bloc+.bloc{margin-top:16px}
 .vizor{position:relative;border-radius:10px;overflow:hidden;background:#000;aspect-ratio:1;max-height:72vh;margin:0 auto;touch-action:pan-y}
 .vizor img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.vizor svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.vizor svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.vizor .stampila,.vizor .linie,.vizor .scala{z-index:3}
 .vizor .dupa{clip-path:inset(0 0 0 var(--taie,50%))}
 .vizor .linie{position:absolute;top:0;bottom:0;left:var(--taie,50%);width:3px;margin-left:-1.5px;background:var(--amber);pointer-events:none}
 .vizor .stampila{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
