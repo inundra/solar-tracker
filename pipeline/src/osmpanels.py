@@ -23,7 +23,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src import classify, ee_client, labels, params, s2, sites
+from src import classify, ee_client, extract, labels, mwp, panelmask, params, s2, sites
 from src.log import setup_logging
 
 PARKS = labels.DIR / "osm_parks.geojson"
@@ -185,6 +185,35 @@ def evaluate(osm: pd.DataFrame, hand: pd.DataFrame, p: dict) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def detector(site_id: str, osm: pd.DataFrame, p: dict):
+    """EE binary RF (1 = panel) on the OSM samples + every hand-labelled park except site_id (panel vs the rest):
+    the "OSM + other hand parks" model of `evaluate`, never trained on site_id. Returns (classifier, hand parks)."""
+    import ee
+
+    cols = s2.feature_names(p)
+    panel = p["classifier"]["classes"].index("panel")
+    up = ee.FeatureCollection([ee.Feature(None, {**{c: float(r[c]) for c in cols}, "cls": int(r["cls"])})
+                               for _, r in osm.iterrows()])
+    hand = [x for x in classify.labelled_parks() if x != site_id]
+    own = classify.training_set(hand, p).map(lambda f: f.set("cls", ee.Number(f.get("class")).eq(panel)))
+    clf = ee.Classifier.smileRandomForest(numberOfTrees=p["classifier"]["trees"], seed=p["seed"]).train(
+        up.merge(own), "cls", cols)
+    return clf, hand
+
+
+def compare(old: dict, new: dict, reported: dict, p: dict) -> pd.DataFrame:
+    """Panel area and held-out MWp interval per park, today's masks vs P16 masks; parks missing from `new` drop out
+    of both, so the two calibrations use the same parks."""
+    out = []
+    for name, areas in (("rf4", old), ("p16", new)):
+        t = pd.DataFrame([{"site_id": k, "panel_area_ha": areas.get(k), "reported_mwp": reported.get(k)} for k in new])
+        cal = mwp.calibrate(t, p["mwp"]["target_rel_error"], p["mwp"]["density_quantiles"])
+        keep = ["site_id", "mwp_low", "mwp_high", "within", "mid_rel_error"]
+        out.append(t.merge(cal[keep] if len(cal) else pd.DataFrame(columns=keep), on="site_id", how="left")
+                   .assign(mask=name))
+    return pd.concat(out, ignore_index=True)
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(prog="src.osmpanels")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -195,6 +224,8 @@ def main(argv=None) -> None:
     who.add_argument("--park", help="osm id from labels/osm_parks.geojson")
     who.add_argument("--hand", help="sites.yaml id with labels/<id>.geojson")
     sub.add_parser("evaluate")
+    sub.add_parser("mask").add_argument("--site", required=True)
+    sub.add_parser("compare")
     args = ap.parse_args(argv)
     p = params.load()
     path = setup_logging(f"osmpanels-{args.cmd}")
@@ -218,11 +249,32 @@ def main(argv=None) -> None:
         res = evaluate(read_dir(DATA / "samples"), read_dir(DATA / "hand"), p)
         log.info("\n%s", res.to_string(index=False, float_format="%.3f"))
         return
+    if args.cmd == "compare":
+        new = {f.stem: panelmask.area_ha(panelmask.load(f.stem, DATA / "panelmask"), p)
+               for f in sorted((DATA / "panelmask").glob("*.json"))}
+        old = {k: panelmask.area_ha(panelmask.load(k), p) for k in new}
+        rep = {s["id"]: mwp.calibration_mwp(s) for s in sites.load_all()}
+        log.info("\n%s", compare(old, new, rep, p).to_string(index=False, float_format="%.2f"))
+        return
 
     try:
         project = ee_client.init()
     except RuntimeError as e:
         raise SystemExit(str(e))
+    if args.cmd == "mask":
+        site = sites.get(args.site)
+        df, _ = extract.load(site["id"])
+        scenes = panelmask.window(df, p)
+        clf, hand = detector(site["id"], read_dir(DATA / "samples"), p)
+        res = panelmask.make(site, scenes, p, clf, panel=1)
+        res.update({"site_id": site["id"], "classifier": "p16 osm + hand", "hand_parks": hand,
+                    "osm_parks": sum(f["properties"]["role"] == "train" for f in load_parks()),
+                    "params_hash": params.hash_()})
+        out = panelmask.save(res, site["id"], DATA / "panelmask")
+        old = panelmask.load(site["id"]) or {}
+        log.info("ee_project=%s %s: panel %.2f ha (today's mask %s ha) from %d scenes (EE matched %d), hand parks %s -> %s",
+                 project, site["id"], res["panel_ha"], old.get("panel_ha"), len(scenes), res["n_matched"], hand, out)
+        return
     if args.park:
         parks = load_parks()
         park = next((f for f in parks if f["properties"]["osm_id"] == args.park and f["properties"]["role"] == "train"), None)

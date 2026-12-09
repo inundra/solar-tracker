@@ -80,3 +80,15 @@ def test_neighbours_are_other_polygons_near_a_chosen_park_any_size_or_stage():
              osm("osm-w8", 26.2, 45.0, 0.0025)]  # w7 0.8 km away (tiny, under construction), w8 15.7 km away
     got = osmpanels.neighbours(feats, chosen, p)
     assert [(f["properties"]["osm_id"], f["properties"]["role"]) for f in got] == [("osm-w7", "exclude")]
+
+
+def test_compare_calibrates_old_and_new_masks_on_the_same_parks():
+    p = {"mwp": {"target_rel_error": 0.0, "density_quantiles": [0.0, 1.0]}}
+    old = {"a": 10.0, "b": 20.0, "c": 5.0}
+    new = {"a": 20.0, "b": 20.0}                                   # c has no P16 mask yet: dropped from both
+    rep = {"a": 20.0, "b": 20.0, "c": 99.0}
+    t = osmpanels.compare(old, new, rep, p).set_index(["mask", "site_id"])
+    assert set(t.index.get_level_values("site_id")) == {"a", "b"}
+    # rf4: a held out, density from b alone = 1.0 -> 10 MWp vs 20; p16: density 1.0 -> 20 MWp, exact
+    assert t.loc[("rf4", "a"), "mwp_low"] == pytest.approx(10.0)
+    assert t.loc[("p16", "a"), "mid_rel_error"] == pytest.approx(0.0)
