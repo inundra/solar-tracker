@@ -36,7 +36,15 @@ Mai târziu: MWp și stadiul pilonilor din imagini VHR plătite, numărarea cont
 
 ## Demo
 
-Cu Docker Desktop pornit, din rădăcina repo-ului:
+Varianta rapidă, fără bază de date și fără Docker (doar Python 3, merge și fără internet), din rădăcina repo-ului:
+
+```bash
+python backend/demo.py
+```
+
+Se deschide <http://localhost:8000/>: harta pe județe, fișa fiecărui parc cu imaginile Sentinel-2 lună de lună și căutarea în ATR-uri. Există și un demo publicat, pe care echipa îl poate partaja.
+
+Varianta completă (baza + API), cu Docker Desktop pornit:
 
 ```bash
 docker compose -f backend/docker-compose.yml up --build

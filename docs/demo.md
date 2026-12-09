@@ -1,55 +1,70 @@
 # Demo MWitness: pornire și scenariul de 3 minute
 
-Pentru predarea din 11 decembrie 2026 (issue #45). Demo-ul rulează local, cu datele reale din repo.
+Pentru predarea din 11 decembrie 2026 (issue #45, #50). Demo-ul arată datele reale din repo: lista ATR a Guvernului, setul de adevăr (26 de parcuri, 9 verificate lună de lună) și imaginile Sentinel-2 citate pentru fiecare lună.
 
-## Pornire (o singură comandă)
+## Pornire
 
-Cu Docker Desktop pornit, din rădăcina repo-ului:
+Trei variante, de la cea mai sigură la cea completă:
+
+1. **Linkul publicat** (nu trebuie instalat nimic): pagina MWitness din Claude, pe care Alex o poate partaja cu echipa sau juriul. Merge și de pe telefon.
+2. **Local, fără bază și fără Docker** (doar Python 3, merge și fără internet), din rădăcina repo-ului:
+
+   ```bash
+   python backend/demo.py
+   ```
+
+   Se deschide singur <http://localhost:8000/>.
+3. **Complet, cu baza și API-ul** (Docker Desktop pornit):
+
+   ```bash
+   docker compose -f backend/docker-compose.yml up --build
+   ```
+
+   Prima pornire durează 2–3 minute. Interfața e la <http://localhost:8000/>, documentația API la <http://localhost:8000/docs>, harta veche la `/harta`.
+
+Interfața (`backend/web/app/`) citește doar pachetul `backend/web/app/json/`, care e în repo. Ca să-l refaceți după date noi (de exemplu ieșirile finale ale pipeline-ului în `pipeline/outputs/`):
 
 ```bash
-docker compose -f backend/docker-compose.yml up --build
+bash backend/incarca_tot.sh                 # baza, din datele din repo
+python backend/src/imagini_sentinel.py      # imaginile Sentinel-2 (arhiva publică AWS, ~5 min)
+python backend/src/exporta_demo.py          # pachetul interfeței
 ```
 
-Prima pornire durează 2–3 minute (imaginea și conturul județelor se descarcă o dată). La fiecare pornire baza se reface de la zero din datele din repo (`backend/src/incarca_tot.py`). Când apare `Harta: http://localhost:8000/`, deschideți adresa în browser.
+### Înainte de prezentare
 
-Fără Docker: PostgreSQL + PostGIS local, apoi `bash backend/incarca_tot.sh` și `uvicorn api:app --app-dir backend/src` (detalii în `backend/README.md`).
-
-Ce intră în demo, dacă există pe calculatorul de pe care rulați:
-- `pipeline/outputs/*.json`: ieșirile rulării finale a pipeline-ului (#41), importate automat;
-- `pipeline/data/timelapse/<site_id>.gif`: GIF-urile time-lapse (`python -m src.timelapse --all`, în `pipeline/`);
-- `backend/date_brute/cache/osm_solar_romania.geojson` și `tz_sam_romania.geojson`: parcurile construite (#39).
-
-Ce lipsește se sare, cu un mesaj, iar harta merge oricum.
-
-### Înainte de prezentare (cu o zi înainte)
-
-1. Porniți demo-ul o dată pe laptopul de prezentare, cu internet, ca să se descarce tot.
-2. Verificați `http://localhost:8000/api/sanatate`: 1.432 ATR-uri, 26 de parcuri, detecții > 0 după #39/#40.
-3. Deschideți o dată fiecare link din scenariu, ca să fie în cache.
-4. Înregistrați scenariul (OBS sau înregistrarea de ecran a sistemului) ca rezervă (#50). Dacă demo-ul live nu pornește, rulați înregistrarea.
+1. Deschideți o dată demo-ul pe laptopul de prezentare (varianta 2 merge și fără internet).
+2. Treceți o dată prin scenariul de mai jos, cu adresele directe.
+3. Înregistrați scenariul (OBS sau înregistrarea de ecran a sistemului) ca rezervă (#50).
 
 ## Scenariul (3 minute)
 
 | # | Timp | Ce faceți | Ce spuneți |
 |---|---|---|---|
-| 1 | 0:00–0:30 | Deschideți `http://localhost:8000/`. Arătați cifrele de sus: MW aprobați, MWp construiți, în construcție. | „Guvernul a publicat 1.432 de ATR-uri, peste 81 GW aprobați. Nimeni nu verifică pe teren dacă se construiește ceva. Noi verificăm din satelit.” |
-| 2 | 0:30–1:00 | În „Caută proiect sau ATR” scrieți CUI-ul `1590082` (OMV Petrom). Apare compania și lista ATR-urilor ei, cu coloana „Pe teren”. | „Un investitor sau o bancă pornește de la o companie: 16 ATR-uri, 224 MW. Pentru fiecare vedem dacă există un șantier legat.” |
-| 3 | 1:00–1:30 | Ștergeți căutarea. Pe hartă, click pe Dolj, apoi pe Gorj: popup-ul arată aprobat față de construit și % vizibil pe teren. | „Pe județe: Dolj are 173 de ATR-uri și 5,5 GW aprobați. Cât din asta se vede pe teren? Asta e golul legal pe care îl umplem.” |
-| 4 | 1:30–2:30 | Deschideți `http://localhost:8000/#parc/DB-001` (parcul de test, Titu, Enery, 54 MWp). Arătați banda lunară (adevăr față de pipeline), time-lapse-ul și jurnalul. Apoi `#parc/GJ-001` (Tismana 1, în construcție). | „Pentru fiecare proiect: etapa lună de lună, din imagini Sentinel-2 gratuite. Fiecare etapă are dovada: data imaginii, tile-ul, cât de senin era cerul.” |
-| 5 | 2:30–3:00 | Click pe „Raportul de dovezi datat”. | „Asta primește clientul: un raport datat, cu sursele, pe care îl poate pune în dosarul de finanțare sau trimite la ANRE.” |
+| 1 | 0:00–0:30 | Pagina de start (`#harta`). Arătați cifrele de sus și harta pe județe. | „Guvernul a publicat 1.432 de ATR-uri: 81.637 MW aprobați în rețea, la 847 de companii. Nimeni nu verifică public dacă se construiește ceva. Noi verificăm din satelit, lună de lună.” |
+| 2 | 0:30–1:00 | Click pe Dolj pe hartă (sau în lista din dreapta). | „Pe județe: Dolj are 5.478 MW aprobați. Vedem cei mai mari titulari și parcurile pe care le-am verificat aici, de exemplu Ișalnița.” |
+| 3 | 1:00–2:15 | Deschideți Titu (`#parc-DB-001`). Apăsați „Pornește”, apoi „Înainte / după” și trageți linia peste imagine. | „Titu, 54 MWp. Fiecare pătrățel e o lună, citită pe o imagine Sentinel-2 anume: teren gol până în aprilie 2025, șantier din mai, panouri din august, gata în martie 2026. Linia galbenă e gardul parcului.” |
+| 4 | 2:15–2:40 | Apăsați „Raportul de dovezi datat”. | „Asta primește clientul: un raport datat, cu ID-ul fiecărei imagini, pe care oricine îl poate verifica. Îl pune în dosarul de finanțare sau îl trimite la ANRE.” |
+| 5 | 2:40–3:00 | În căutarea de sus scrieți `1590082` și alegeți OMV Petrom. | „Un investitor sau o bancă pornește de la o companie: OMV Petrom are 16 ATR-uri, 224 MW. Pentru fiecare vom ști dacă există un șantier pe teren.” |
 
-Adrese directe, utile dacă vă pierdeți în timpul demo-ului:
-- harta națională: `http://localhost:8000/`
-- compania: `http://localhost:8000/#companie/1590082`
-- parcul de test: `http://localhost:8000/#parc/DB-001` (Titu); în plus, Stâlpu 2: `#parc/BZ-002`
-- un parc în construcție: `http://localhost:8000/#parc/GJ-001`
-- documentația API: `http://localhost:8000/docs`
+Adrese directe (se adaugă după adresa demo-ului, de exemplu `http://localhost:8000/#parc-DB-001`):
+
+- harta națională: `#harta`; un județ: `#judet-DJ`
+- parcul de test, Titu: `#parc-DB-001`
+- un parc în construcție, Tismana 1: `#parc-GJ-001`
+- toate parcurile verificate: `#parcuri`
+- compania OMV Petrom: `#companie-1590082`; ATR-urile unui județ: `#atr-DJ`
+- sursele datelor: `#despre`
+
+## Ce să spuneți dacă vă întreabă
+
+- **„Detectează automat?”** Pipeline-ul (Sentinel-2 + Sentinel-1, Google Earth Engine) dă etapa și MWp pe cele 6 parcuri de studiu. Demo-ul arată setul de adevăr verificat de echipă, cu aceleași imagini pe care se măsoară pipeline-ul. Când ieșirile rulării finale sunt în `pipeline/outputs/`, comenzile de mai sus le adaugă în interfață.
+- **„De ce nu e legat fiecare parc de ATR-ul lui?”** Lista Guvernului dă titularul, CUI-ul, puterea și județul, dar nu locul. Legătura se confirmă de un om, cu sursa. Asta e exact golul pe care îl umplem.
+- **„De unde sunt imaginile?”** Copernicus Sentinel-2 L2A, 10 m pe pixel, din arhiva publică de pe AWS. Gratuite, cu o imagine nouă la câteva zile.
 
 ## Dacă ceva nu merge
 
 | Problemă | Ce faceți |
 |---|---|
-| `port is already allocated` (5432 sau 8000) | Opriți PostgreSQL-ul local sau alt server, ori schimbați portul din stânga în `backend/docker-compose.yml`. |
-| Harta fără contururi de județ | N-a fost internet la prima pornire; harta folosește cercuri pe reședințe. Reporniți cu internet o dată. |
-| „Time-lapse-ul nu e disponibil” | Lipsesc GIF-urile din `pipeline/data/timelapse/`; cereți-le echipei Pipeline sau sariți peste acest pas. |
-| Fundalul hărții e gri | Fără internet, harta de fond OpenStreetMap nu se încarcă; restul merge. Folosiți înregistrarea. |
+| `port is already allocated` sau portul 8000 ocupat | `python backend/demo.py 8080` și deschideți <http://localhost:8080/>. |
+| Harta fără fundal OpenStreetMap | Normal fără internet sau pe linkul publicat: harta rămâne pe contururile județelor. |
+| „Nu pot încărca datele” | Lipsește `backend/web/app/json/`; rulați `python backend/src/exporta_demo.py` sau folosiți linkul publicat. |

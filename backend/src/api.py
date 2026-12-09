@@ -17,7 +17,7 @@ from pathlib import Path
 
 import psycopg
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.responses import FileResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from psycopg.rows import dict_row
 
@@ -79,11 +79,16 @@ def creeaza_app(dsn: str | None = None) -> FastAPI:
         return randuri[0]
 
     @app.get("/", include_in_schema=False)
+    def acasa():
+        # interfața demo (web/app/), care citește pachetul static făcut de exporta_demo.py
+        return RedirectResponse("/web/app/")
+
+    @app.get("/harta", include_in_schema=False)
     def harta():
         return FileResponse(HARTA)
 
     # Leaflet servit local (web/vendor/), ca demo-ul să nu depindă de un CDN
-    app.mount("/web", StaticFiles(directory=BACKEND / "web"), name="web")
+    app.mount("/web", StaticFiles(directory=BACKEND / "web", html=True), name="web")
 
     @app.get("/api/sanatate", summary="Starea bazei: câte înregistrări are fiecare tabel")
     def sanatate():

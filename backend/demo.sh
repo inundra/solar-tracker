@@ -7,5 +7,5 @@ for i in $(seq 1 60); do
   echo "aștept baza de date ($i)..."; sleep 2
 done
 python backend/src/incarca_tot.py
-echo "Harta: http://localhost:${PORT:-8000}/    API: http://localhost:${PORT:-8000}/docs"
+echo "Interfața: http://localhost:${PORT:-8000}/    Harta veche: /harta    API: http://localhost:${PORT:-8000}/docs"
 exec uvicorn api:app --app-dir backend/src --host 0.0.0.0 --port "${PORT:-8000}"
