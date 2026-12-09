@@ -16,6 +16,14 @@ Template:
 
 ---
 
+## 2026-12-09 · P17 · Out-of-sample score: Giurgiu (Simtel, GR-003), scored once after freeze
+- **Done:** P12c tried and dropped first (modules from the whole outline: Titu modules +232 → +5 d but stage 91 → 68%; no-zone variant mean 70%; any zone rule would be fitted to the 6 scored parks, human chose to stop tuning). Added `giurgiu` to `config/sites.yaml` as CHECK, `calibration: false`, reported 52 MWp (Simtel press, source in yaml), S1 orbit 7 (7/109 tie at 205 dates, lowest). Outline drawn by the agent from S2 summer 2023 vs 2026 around the OSM "CET" stop (Șos. Sloboziei): one panel block, absent 2023, fence + ~150 m, 139 ha, the ~16 ha ash lake inside. Nothing from the ground-truth folder; `checks/parc_ids.yaml` giurgiu → GR-003 (check-run only). Then extract (first try: "EE memory capacity exceeded", retry ok), change zone, extract with zone, panel mask, `src.run`, check-run once. **Frozen:** code + params at main `8d89bfc`, params hash `d4a0c7efa73a`; no change made after seeing the score.
+- **Why:** every stage / MWp number so far is in-sample (rules picked on the 6 scored parks). One park never looked at gives the honest figure for the hand-in.
+- **Result (`data/check_runs/2026-12-09_8d89bfc-dirty.md`, run log `data/logs/giurgiu_20261209-163117.log`):** Giurgiu stage acc **65%**, clearing −205 d (2023-11-16..12-26), modules +95 d (2024-10-31..2025-04-24), current `construit`; MWp [47.4, 96.5] vs 52 reported: **inside the interval**, midpoint +38%; panel mask 41.5 ha; 212 clear obs. Change zone ha by year 2023 4.2, 2024 33.9, 2025 6.9. Mean over 7 parks: stage 79%, |clearing err| 123 d, |modules err| 189 d, |MWp rel err| 60.5%. Offline tests 85 passed (`test_sites` count 6 → 7).
+- **Not checked / risks:** one park is one sample: 65% vs the in-sample 81% is the gap to expect, not a precise figure. The outline is ours, medium-high confidence; the lake adds `other` area. Whether GR-003 in the validation set is exactly this block was not checked (rule 1: only the check-run reads it). Reported 52 MWp was read before scoring but not used to fit anything. Ash-platform site, not farmland: says little about cropland parks.
+- **Next:** no more tuning on these 7; P16 panel detector for MWp; report 65% / inside interval as the out-of-sample figure.
+- **Commit:** main
+
 ## 2026-12-09 · P12b · All 6 parks re-extracted with the Rovinari-trained classifier; first consistent check-run
 - **Done:** per park, one command each: `src.changezone`, `src.extract --refresh`, then `src.panelmask` for all 9 parks (CALIB too: their classifier changed). Caches before this backed up in the session scratchpad only (not kept). No code or param change.
 - **Why:** the Rovinari labels (P5, merged today) change every park's held-out classifier, so all `frac_*`, zones and masks were stale; P12d / P12g were scored on those stale caches.

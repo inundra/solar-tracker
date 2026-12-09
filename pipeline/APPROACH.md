@@ -1,6 +1,6 @@
 # Pipeline approach (living document)
 
-**Last updated:** 2026-12-09 · **by:** P12b re-extract · **backlog at:** P5 all 6 labelled; P8 calibrated (in-sample); P12 stages: lasting events + change zone, 36% → 73%; P12d panel_min 0.10, P12g; P12b consistent caches: stage 81% (in-sample); P12e blocked (classifier); next: panel mask window (P12e), zone clean-up, OSM-trained panel detector (BACKLOG "Next after P12")
+**Last updated:** 2026-12-09 · **by:** P17 out-of-sample score · **backlog at:** P5 all 6 labelled; P8 calibrated (in-sample); P12 stages: lasting events + change zone, 36% → 73%; P12d panel_min 0.10, P12g; P12b consistent caches: stage 81% (in-sample); P12e blocked (classifier); next: panel mask window (P12e), zone clean-up, OSM-trained panel detector (BACKLOG "Next after P12")
 
 > This file describes the approach **as it is right now**. Rewrite sections when the approach changes. Don't append history here; history goes in `LOG.md`.
 > Update it at the end of every task that changes *what* the pipeline does or *why*. Keep it readable in 5 minutes by a teammate who missed a week.
@@ -26,6 +26,8 @@ For each solar / BESS project, use Sentinel-2 (optical) and Sentinel-1 (radar) t
 Status values: `planned` / `in progress` / `working` / `replaced` (say by what; reason in LOG).
 
 ## 3. Current results
+
+**2026-12-09 P17 out-of-sample (the honest figure):** Giurgiu (Simtel, 52 MWp), added after the freeze at `8d89bfc` and scored once: stage acc 65%, clearing −205 d, modules +95 d, MWp [47.4, 96.5] contains 52 (midpoint +38%). The 6 tuned parks are in-sample (81%). Before:
 
 **2026-12-09 P12b, all caches rebuilt with the 6-park classifier (current, in-sample):** stage acc mean 81% (Tismana 1 59% `nesigur`, Tismana 2 97%, Rovinari 84%, Ișalnița 85%, Văcărești 71%, Titu 91%); |clearing err| 107 d; |modules err| 220 d (Titu +232, Văcărești +278); MWp Titu −40%, Văcărești +69%, Ișalnița −95%. Numbers below were on stale caches. Before:
 

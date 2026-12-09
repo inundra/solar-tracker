@@ -61,6 +61,18 @@ sites:
     # panels by spring 2026 (matches Enery: construction Feb 2025, energised Mar 2026), ~60 ha (fits 54 MWp on trackers).
     # NOT the block at ~25.59,44.627 (older park + 2025-26 extensions, likely Enexus "Titu 1" 20 MWp). Small PV-roofed farm buildings sit inside the E buffer.
     geometry: [[[25.6069, 44.6089], [25.6191, 44.6180], [25.6227, 44.6177], [25.6258, 44.6141], [25.6256, 44.6047], [25.6144, 44.6047], [25.6102, 44.6058], [25.6069, 44.6089]]]
+  - id: giurgiu
+    name: Giurgiu (Simtel)
+    county: Giurgiu
+    role: CHECK           # P17 out-of-sample: added after the 2026-12-09 freeze, scored once; never tune on it
+    s1_orbit: 7           # fixed 2026-12-09: most distinct dates 2022-01-01..2026-12-09 (7:205 109:205 131:204 36:1); ties -> lowest
+    atr_id: null
+    reported_mwp: 52      # Simtel, commissioned Nov 2025, former CET Giurgiu ash platform (83 ha site incl. a ~16 ha lake)
+    calibration: false    # out-of-sample check park: never used to fit the density
+    reported_source: https://economedia.ro/compania-romaneasca-simtel-pune-in-functiune-un-parc-fotovoltaic-dezvoltat-la-giurgiu-pe-fosta-platforma-de-zgura-si-cenusa-productia-anuala-estimata-ar-acoperi-consumul-pentru-27-000-de-gospodarii.html
+    # Drawn 2026-12-09 by the agent from S2 summer 2023 vs 2026 (location from OSM "CET" stop, Sos. Sloboziei, + press): one new
+    # panel block west of the ash lake, absent 2023. Fence + ~150 m, lake inside. Not from ground truth. Medium-high confidence.
+    geometry: [[[25.938, 43.8752], [25.9392, 43.8774], [25.9468, 43.8814], [25.9524, 43.8822], [25.954, 43.8796], [25.954, 43.874], [25.9524, 43.872], [25.9452, 43.8692], [25.942, 43.8692], [25.938, 43.8708], [25.938, 43.8752]]]
 
   # CALIB: calibration-only parks (step 2, 2026-12-08). Built parks with a public developer-reported MWp; used only for the
   # MWp density (src.mwp, run.calibration_table), never a product output (sites.load() leaves them out, src.run refuses them).
