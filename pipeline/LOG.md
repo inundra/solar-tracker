@@ -16,6 +16,14 @@ Template:
 
 ---
 
+## 2026-12-10 · P16 · step 3: band-ratio features (offline check, P16 only)
+- **Done:** `s2.RATIOS` (6 normalized differences of bands already read: `swir_ratio` B11/B12, `blue_red` B2/B4, `ndwi` B3/B8, `mndwi` B3/B11, `blue_swir` B2/B11, `nir_swir2` B8/B12), added to `s2.features` / `feature_names` only when listed in `classifier.ratios` (default `[]`: production features unchanged); `s2.add_ratios` (pure) for sample tables; `osm_panels.ratios` lists all 6 and `osmpanels.with_ratios` switches them on for every P16 command. 3 tests (97 offline pass). Params hash changes on this branch (new keys), reported results don't.
+- **Why:** idea from the external review in `gemini_opinion.md` (ratios cancel illumination / viewing-angle scaling; water vs panel). Decision rule fixed before the run: adopt if mean 4-class held-out accuracy rises, panel F1 drops ≤ 0.02 on no panel park, and false panels on no-panel parks don't rise.
+- **Result (offline sklearn, cached `data/p16/` samples, log `data/logs/osmpanels-evaluate_20261210-002704.log`):** 4-class RF, each hand park held out: mean accuracy **0.856 → 0.926** (Ișalnița 0.829 → 0.889, Văcărești 0.764 → 0.865, Tismana 1 0.646 → 0.903, Titu 0.921 → 0.916), Tismana 1 lake `other` recall **0% → 91%**. Panel P / R / false panel, "OSM + other hand parks": Ișalnița 0.98/0.89/2% → **1.00/1.00/0.5%**, Titu 0.94/0.97/3% → **0.995/0.98/0.3%**, Văcărești 0.88/0.75/9% → 0.86/0.81/11%. Rule met for the 4-class RF and for "OSM + other hand parks"; not for OSM-only (Tismana 2 false panel 0 → 2.5%). Matches the review's own figures (0.922, lake 89%).
+- **Not checked / risks:** in-sample (same 6 hand parks as all earlier tuning); point accuracy, not masks: P16 masks in `data/p16/panelmask/` are still from step 2 (no ratios). Turning `classifier.ratios` on for production changes reported results: human decision + `docs/decizii/` note.
+- **Next:** OSM set clean-up (drop `osm-w1530761807` Stalpu 2, reported by the review as a ground-truth park, and `osm-w1395681895`; resample Apr–Oct, both orbits), then the per-orbit / composite panel mask.
+- **Commit:** pipeline/p16-osm-panel-detector
+
 ## 2026-12-09 · P16 · step 2: panel mask with the OSM + hand detector, MWp side by side (branch only)
 - **Done:** `osmpanels mask --site X`: EE binary RF on the 36 OSM parks' samples (uploaded) + every hand-labelled park except X (panel vs rest), then the same per-pixel mask (`panelmask.make`, new optional `panel` class value, default unchanged) → `data/p16/panelmask/X.json`; today's masks in `data/panelmask/` untouched. `osmpanels compare`: both mask sets through `mwp.calibrate`. One test added (94 offline pass). Giurgiu left out on purpose: its one-shot score stays the out-of-sample figure.
 - **Why:** step 1 measured points, not what breaks MWp (the whole-park mask). Detector settings were fixed before this run (step 1, approved), nothing tuned after.

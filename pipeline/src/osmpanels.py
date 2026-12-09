@@ -32,6 +32,11 @@ ATTRIBUTION = "© OpenStreetMap contributors, ODbL 1.0 (Overpass, power=plant/ge
 log = logging.getLogger(__name__)
 
 
+def with_ratios(p: dict) -> dict:
+    """params for P16 runs: classifier.ratios = osm_panels.ratios. Production (classifier.ratios) stays as set."""
+    return {**p, "classifier": {**p["classifier"], "ratios": p["osm_panels"]["ratios"]}}
+
+
 def rings(geom: dict) -> list[list[list[float]]]:
     """Outer rings of a Polygon / MultiPolygon."""
     return [geom["coordinates"][0]] if geom["type"] == "Polygon" else [p[0] for p in geom["coordinates"]]
@@ -165,6 +170,7 @@ def evaluate(osm: pd.DataFrame, hand: pd.DataFrame, p: dict) -> pd.DataFrame:
     hand-labelled parks, both scored as panel / not panel on that park's points. Plus OSM grouped CV rows."""
     cols = s2.feature_names(p)
     panel = p["classifier"]["classes"].index("panel")
+    osm, hand = s2.add_ratios(osm, p), s2.add_ratios(hand, p)
     rows = []
     for train, test in park_folds(osm, p):
         m = forest(p).fit(osm.iloc[train][cols], osm.iloc[train]["cls"])
@@ -192,6 +198,7 @@ def detector(site_id: str, osm: pd.DataFrame, p: dict):
 
     cols = s2.feature_names(p)
     panel = p["classifier"]["classes"].index("panel")
+    osm = s2.add_ratios(osm, p)
     up = ee.FeatureCollection([ee.Feature(None, {**{c: float(r[c]) for c in cols}, "cls": int(r["cls"])})
                                for _, r in osm.iterrows()])
     hand = [x for x in classify.labelled_parks() if x != site_id]
@@ -227,7 +234,7 @@ def main(argv=None) -> None:
     sub.add_parser("mask").add_argument("--site", required=True)
     sub.add_parser("compare")
     args = ap.parse_args(argv)
-    p = params.load()
+    p = with_ratios(params.load())
     path = setup_logging(f"osmpanels-{args.cmd}")
     log.info("log=%s params_hash=%s osm_panels=%s", path, params.hash_(), p["osm_panels"])
 

@@ -92,3 +92,9 @@ def test_compare_calibrates_old_and_new_masks_on_the_same_parks():
     # rf4: a held out, density from b alone = 1.0 -> 10 MWp vs 20; p16: density 1.0 -> 20 MWp, exact
     assert t.loc[("rf4", "a"), "mwp_low"] == pytest.approx(10.0)
     assert t.loc[("p16", "a"), "mid_rel_error"] == pytest.approx(0.0)
+
+
+def test_with_ratios_turns_them_on_for_p16_only():
+    p = {"classifier": {"bands": ["B2"], "ratios": []}, "osm_panels": {"ratios": ["ndwi"]}}
+    assert osmpanels.with_ratios(p)["classifier"]["ratios"] == ["ndwi"]
+    assert p["classifier"]["ratios"] == []

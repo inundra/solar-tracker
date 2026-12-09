@@ -44,6 +44,7 @@ classifier:
   trees: 200
   classes: [panel, bare, vegetation, other]
   bands: [B2, B3, B4, B8, B11, B12]   # S2 reflectance inputs; ndvi, ndbi, bsi are always added (P6)
+  ratios: []                # band ratios from s2.RATIOS added to the features; empty = as frozen at 8d89bfc (P16 tests them)
 
 osm_panels:                 # P16: binary panel detector trained on OSM solar parks (src/osmpanels.py); not used in outputs yet
   n_parks: 36               # chosen with `seed` from the shortlist
@@ -58,6 +59,7 @@ osm_panels:                 # P16: binary panel detector trained on OSM solar pa
   neighbour_km: 3           # OSM solar polygons this close to a chosen park are kept out of its ring
   points: 150               # random points per class per park (sampled on each scene)
   folds: 6                  # grouped k-fold over the OSM parks
+  ratios: [swir_ratio, blue_red, ndwi, mndwi, blue_swir, nir_swir2]   # features for P16 runs only (step 3, offline check 2026-12-10)
 
 labels:                     # P5 hand-drawn training points, labels/<site>.geojson
   min_per_class: 50         # done-when target per class per park

@@ -17,6 +17,10 @@ FRAC = [f"frac_{c}" for c in params.load()["classifier"]["classes"]]  # class sh
 ZONE = [f"zone_{f}" for f in FRAC]  # class share of clear pixels inside the change zone (src/changezone.py)
 COLS = ["date", "system_index", "product_id", "tile", "csp_frac", "clear_frac", "ndvi", "ndbi", "bsi"] + FRAC + ZONE
 NUM = ["csp_frac", "clear_frac", "ndvi", "ndbi", "bsi"] + FRAC + ZONE
+# Normalized differences (a - b) / (a + b) of bands already read; used only when listed in classifier.ratios
+# (P16 step 3, 2026-12-10: illumination / viewing-angle shifts cancel in a ratio; separates water and panels).
+RATIOS = {"swir_ratio": ("B11", "B12"), "blue_red": ("B2", "B4"), "ndwi": ("B3", "B8"),
+          "mndwi": ("B3", "B11"), "blue_swir": ("B2", "B11"), "nir_swir2": ("B8", "B12")}
 BSI = "((b('B11') + b('B4')) - (b('B8') + b('B2'))) / ((b('B11') + b('B4')) + (b('B8') + b('B2')))"
 log = logging.getLogger(__name__)
 
@@ -34,12 +38,25 @@ def indices(img):
 
 
 def feature_names(p: dict) -> list[str]:
-    return p["classifier"]["bands"] + ["ndvi", "ndbi", "bsi"]
+    return p["classifier"]["bands"] + ["ndvi", "ndbi", "bsi"] + list(p["classifier"].get("ratios", []))
 
 
 def features(img, p: dict):
-    """Per-pixel classifier inputs: reflectance bands + indices. Same for training points and scenes."""
-    return img.select(p["classifier"]["bands"]).addBands(indices(img))
+    """Per-pixel classifier inputs: reflectance bands + indices (+ classifier.ratios). Same for training points
+    and scenes."""
+    f = img.select(p["classifier"]["bands"]).addBands(indices(img))
+    for r in p["classifier"].get("ratios", []):
+        f = f.addBands(img.normalizedDifference(list(RATIOS[r])).rename(r))
+    return f
+
+
+def add_ratios(df: pd.DataFrame, p: dict) -> pd.DataFrame:
+    """Pure: the classifier.ratios columns from band columns of a sample table, as features() makes them in EE."""
+    df = df.copy()
+    for r in p["classifier"].get("ratios", []):
+        a, b = df[RATIOS[r][0]], df[RATIOS[r][1]]
+        df[r] = (a - b) / (a + b)
+    return df
 
 
 def scene_rows(aoi, start: str, end: str, p: dict, clf=None, zone=None):
