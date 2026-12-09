@@ -23,7 +23,7 @@ const dataRo = s => { if (!s) return "–"; const [a, l, z] = String(s).slice(0,
 const pastila = st => st && STADII[st] ? `<span class="pastila ${STADII[st].cls}">${esc(STADII[st].nume)}</span>` : "";
 const produsPastila = (prod, st) => st ? pastila(st) : `<span class="pastila gol">${esc(PRODUS[prod] || prod || "fără date")}</span>`;
 
-const D = { rezumat: null, judete: null, parcuri: [], atr: [], imagini: {} };
+const D = { rezumat: null, judete: null, parcuri: [], atr: [], imagini: {}, parcDupaAtr: {} };
 let hartaNat, stratJudete, stratParcuri, judetSel = null;
 
 async function json(cale) {
@@ -53,7 +53,8 @@ function cifre() {
   $("#cifre").innerHTML = [
     ["cheie", fmt(r.mw_aprobat), "MW aprobați în ATR-uri"],
     ["", fmt(r.nr_atr), `ATR-uri, ${fmt(r.nr_companii)} companii`],
-    ["", `${gata.length} / ${constr.length}`, "parcuri construite / în construcție, verificate"],
+    ["", `${gata.length}`, "parcuri construite, verificate"],
+    ["", `${constr.length}`, "parcuri în construcție, verificate"],
     ["", fmt(luniVer), "luni verificate pe imagini Sentinel-2"],
   ].map(([c, b, s]) => `<div class="cifra ${c}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
 }
@@ -144,12 +145,13 @@ function selecteazaJudet(cod) {
 /* ---------- lista de parcuri ---------- */
 let filtruParcuri = "toate";
 async function listaParcuri() {
-  const filtre = { toate: "Toate", lunar: "Cu stadii lunare", constructie: "În construcție", gata: "Construite" };
+  const filtre = { toate: "Toate", lunar: "Cu stadii lunare", neinceput: "Neîncepute", constructie: "În construcție", gata: "Construite" };
   $("#filtre-parcuri").innerHTML = Object.entries(filtre).map(([k, v]) =>
     `<button class="chip ${k === filtruParcuri ? "activ" : ""}" data-f="${k}">${v}</button>`).join("");
   document.querySelectorAll("#filtre-parcuri .chip").forEach(b => b.onclick = () => { filtruParcuri = b.dataset.f; listaParcuri(); });
   const lista = D.parcuri.filter(p => filtruParcuri === "toate" || (filtruParcuri === "lunar" && p.stadii_adevar.length) ||
-    (filtruParcuri === "constructie" && ["santier", "panouri", "teren_gol"].includes(p.stadiu_curent)) ||
+    (filtruParcuri === "neinceput" && p.stadiu_curent === "teren_gol") ||
+    (filtruParcuri === "constructie" && ["santier", "panouri"].includes(p.stadiu_curent)) ||
     (filtruParcuri === "gata" && p.stadiu_curent === "gata"))
     .sort((a, b) => b.stadii_adevar.length - a.stadii_adevar.length || (b.mwp || 0) - (a.mwp || 0));
   $("#lista-parcuri").innerHTML = lista.map(p => `<a class="card" href="#parc-${esc(p.parc_id)}">
@@ -382,13 +384,14 @@ function randeazaAtr() {
     const jud = [...new Set(rez.map(a => a.judet))];
     $("#atr-companie").innerHTML = `<div class="bloc"><h2>${esc(a0.titular)}</h2>
       <dl class="dl"><dt>CUI</dt><dd>${esc(a0.cui)}</dd><dt>ATR-uri</dt><dd>${rez.length}</dd><dt>Aprobat</dt><dd>${fmt(mw, 1)} MW</dd>
-      <dt>Județe</dt><dd>${jud.map(esc).join(", ")}</dd><dt>Pe teren</dt><dd>${rez.filter(a => a.detectie_id).length} legate de un parc văzut din satelit</dd></dl></div>`;
+      <dt>Județe</dt><dd>${jud.map(esc).join(", ")}</dd><dt>Pe teren</dt><dd>${rez.filter(a => a.detectie_id || D.parcDupaAtr[a.id]).length} legate de un parc văzut din satelit</dd></dl></div>`;
   } else $("#atr-companie").innerHTML = "";
   document.querySelector("#atr-tabel tbody").innerHTML = rez.slice(0, atrPagina).map(a => `<tr>
     <td>${a.cui ? `<a href="#companie-${esc(a.cui)}">${esc(a.titular)}</a>` : esc(a.titular)}${a.cui ? `<div class="mic">CUI ${esc(a.cui)}</div>` : ""}</td>
     <td>${esc(a.numar)}<div class="mic">${esc(dataRo(a.data_atr))}</div></td><td>${esc(a.judet)}</td><td class="n">${fmt(a.mw, 2)}</td>
     <td>${esc(a.etapa || "–")}</td><td>${esc(a.data_pif ? dataRo(a.data_pif) : a.an_pif || "–")}</td>
-    <td>${a.detectie_id ? produsPastila(a.stadiu_produs) : '<span class="mic">nelegat încă</span>'}</td></tr>`).join("") ||
+    <td>${D.parcDupaAtr[a.id] ? `<a href="#parc-${esc(D.parcDupaAtr[a.id].parc_id)}">${pastila(D.parcDupaAtr[a.id].stadiu_curent)}</a>` :
+      a.detectie_id ? produsPastila(a.stadiu_produs) : '<span class="mic">nelegat încă</span>'}</td></tr>`).join("") ||
     `<tr><td colspan="7" class="gol-stare">Niciun ATR nu se potrivește.</td></tr>`;
   $("#atr-mai-mult").innerHTML = rez.length > atrPagina ? `Se văd primele ${atrPagina} din ${fmt(rez.length)}, după MW. <button class="btn sec" id="atr-plus">Arată încă 200</button>` : "";
   $("#atr-plus")?.addEventListener("click", () => { atrPagina += 200; randeazaAtr(); });
@@ -470,6 +473,8 @@ function ruta() {
     $("#h-lead").textContent = `Nu pot încărca datele (${err.message}). Rulați python backend/src/exporta_demo.py.`;
     return;
   }
+  // ATR-urile legate în setul de adevăr (validare/parcuri.csv), pe lângă cele legate de o detecție
+  for (const p of D.parcuri) if (p.atr?.id != null) D.parcDupaAtr[p.atr.id] = p;
   cifre(); initHarta(); initAtr();
   window.addEventListener("hashchange", ruta);
   ruta();
