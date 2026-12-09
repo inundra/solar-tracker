@@ -7,7 +7,8 @@ Interfața (backend/web/app/index.html) citește doar aceste fișiere JSON, deci
 
 Răspunsurile sunt luate chiar din API (FastAPI TestClient), ca pachetul să fie identic cu ce dă serverul.
 Imaginile Sentinel-2 vin din backend/date_brute/cache/imagini/ (făcute de imagini_sentinel.py) și se pun
-în pachet ca data: URI, câte un fișier pe parc.
+în pachet ca data: URI, câte un fișier pe parc. radar.json (radarul de termene ANRE) are rândurile ca liste,
+în ordinea din `campuri`, ca fișierul să rămână mic.
 
     python backend/src/exporta_demo.py
 """
@@ -23,7 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fastapi.testclient import TestClient  # noqa: E402
 
-from api import creeaza_app  # noqa: E402
+from api import CAMPURI_CSV, CAMPURI_RADAR, ETICHETE_RADAR, creeaza_app  # noqa: E402
 from db import BACKEND  # noqa: E402
 
 IESIRE = BACKEND / "web" / "app" / "json"
@@ -58,11 +59,11 @@ def rotunjeste(coord, z: int = 3):
     return rez
 
 
-def scrie(nume: str, date_: object) -> None:
-    cale = IESIRE / nume
+def scrie(nume: str, date_: object, iesire: Path = IESIRE) -> None:
+    cale = iesire / nume
     cale.parent.mkdir(parents=True, exist_ok=True)
     cale.write_text(json.dumps(date_, ensure_ascii=False, separators=(",", ":"), default=str), encoding="utf-8")
-    print(f"  {cale.relative_to(BACKEND)}  {cale.stat().st_size / 1024:,.0f} KB")
+    print(f"  {cale.relative_to(iesire)}  {cale.stat().st_size / 1024:,.0f} KB")
 
 
 def imagini_parc(parc_id: str) -> dict | None:
@@ -75,8 +76,24 @@ def imagini_parc(parc_id: str) -> dict | None:
     return meta
 
 
-def main() -> int:
-    api = TestClient(creeaza_app())
+def radar(get) -> dict:
+    """Radarul de termene ANRE, toate rândurile (paginat prin API), cu rândurile ca liste."""
+    prima = get("/api/radar?limit=500")
+    randuri = prima["rezultate"]
+    while len(randuri) < prima["total"]:
+        randuri += get(f"/api/radar?limit=500&offset={len(randuri)}")["rezultate"]
+    return {
+        "calculat_la": prima["calculat_la"],
+        "termen": prima["termen"], "termen_prelungit": prima["termen_prelungit"],
+        "total": prima["total"], "mw_total": prima["mw_total"], "pe_semnal": prima["pe_semnal"],
+        "etichete": ETICHETE_RADAR, "campuri_csv": CAMPURI_CSV, "campuri": CAMPURI_RADAR,
+        "randuri": [[r[k] for k in CAMPURI_RADAR] for r in randuri],
+    }
+
+
+def main(dsn: str | None = None, iesire: Path = IESIRE) -> int:
+    """Scrie pachetul în `iesire` (implicit backend/web/app/json/), din baza `dsn` (implicit DATABASE_URL)."""
+    api = TestClient(creeaza_app(dsn))
     get = lambda url: api.get(url).raise_for_status().json()  # noqa: E731
 
     judete = get("/api/judete")
@@ -95,7 +112,7 @@ def main() -> int:
         parcuri.append(p)
         img = imagini_parc(pid)
         if img:
-            scrie(f"imagini/{pid}.json", img)
+            scrie(f"imagini/{pid}.json", img, iesire)
 
     detectii = get("/api/detectii")
     rezumat = {
@@ -107,12 +124,13 @@ def main() -> int:
         "nr_parcuri_lunare": sum(1 for p in parcuri if p["stadii_adevar"]),
         "nr_detectii": len(detectii["features"]),
     }
-    scrie("rezumat.json", rezumat)
-    scrie("judete.json", judete)
-    scrie("parcuri.json", parcuri)
-    scrie("detectii.json", detectii)
-    scrie("atr.json", [{k: a[k] for k in CAMPURI_ATR} for a in toate_atr])
-    print(f"OK: pachetul demo e în {IESIRE.relative_to(BACKEND.parent)}")
+    scrie("rezumat.json", rezumat, iesire)
+    scrie("judete.json", judete, iesire)
+    scrie("parcuri.json", parcuri, iesire)
+    scrie("detectii.json", detectii, iesire)
+    scrie("atr.json", [{k: a[k] for k in CAMPURI_ATR} for a in toate_atr], iesire)
+    scrie("radar.json", radar(get), iesire)
+    print(f"OK: pachetul demo e în {iesire}")
     return 0
 
 

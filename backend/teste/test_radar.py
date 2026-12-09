@@ -1,0 +1,377 @@
+"""Teste pentru radarul de termene ANRE: regula după etapă, semnalele, API-ul, CSV-ul și pachetul demo.
+
+Rulare (ATENȚIE: baza de test e golită, folosiți una separată):
+    TEST_DATABASE_URL=postgresql://mwitness:mwitness@localhost:5432/mwitness_test \\
+        python -m pytest -q backend/teste/test_radar.py
+"""
+
+from __future__ import annotations
+
+import csv
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from datetime import date, timedelta
+from pathlib import Path
+
+SRC = Path(__file__).resolve().parent.parent / "src"
+sys.path.insert(0, str(SRC))
+
+import psycopg  # noqa: E402
+
+import api  # noqa: E402
+import comun  # noqa: E402
+import migreaza  # noqa: E402
+
+DSN = os.environ.get("TEST_DATABASE_URL")
+LISTA_ATR = SRC.parent / "date_brute" / "atr_guvern_2026.csv"
+
+# Fiecare valoare distinctă a coloanei `etapa` din lista Guvernului, cu regula așteptată (decizia din 9 dec. 2026).
+ETAPE_REALE = {
+    "": "necunoscut",
+    "IAContract de racordare in derulare": "contract",
+    "contract de racordare": "contract",
+    "Contract de racordare": "contract",
+    "Contract racordare semnat": "contract",
+    "TI Contract racordare semnat": "contract",
+    "Contract de racordare - PIF": "contract",
+    "Probe": "contract",
+    "Cerere pentru perioada de probe": "contract",
+    "Pus in Functiune": "contract",
+    "IATR emis - Asteapta cerere Contract Racordare": "doar_atr",
+    "Aviz tehnic de racordare": "doar_atr",
+    "Aviz Tehnic de Racordare": "doar_atr",
+    "ATR Valabil": "doar_atr",
+    "IATR Emis": "doar_atr",
+    "în curs semnare Contract de racordare": "doar_atr",
+}
+# Aceleași reguli, scrise altfel: diacritice cu virgulă și cu sedilă, majuscule, spații în plus, valori necunoscute.
+ETAPE_VARIANTE = {
+    None: "necunoscut",
+    "   ": "necunoscut",
+    "Așteaptă  cerere contract": "doar_atr",
+    "ÎN CURS SEMNARE CONTRACT": "doar_atr",
+    "Pus în funcțiune": "contract",
+    "Pus în funcţiune": "contract",
+    "  contract   de racordare ": "contract",
+    "Racordat?": "necunoscut",
+    "altceva": "necunoscut",
+}
+
+ANTET_CSV = ("titular;cui;judet;mw;numar_atr;data_atr;operator;semnal;semnal_text;zile_depasire;pif_text;stare_pif;"
+             "data_pif;regula;regula_text;etapa;termen_estimat;termen_confirmat;pe_teren;stare_teren;sursa_teren;id")
+# un titular cu „;”, ghilimele și rând nou: CSV-ul trebuie să-l pună între ghilimele
+TITULAR_GHILIMELE = 'Firma "Soare; Vânt"\nSRL'
+
+
+class TestFaraBaza(unittest.TestCase):
+    def test_lista_reala_nu_are_alte_etape(self):
+        # dacă lista nouă aduce o etapă nemaivăzută, cineva trebuie să decidă regula ei (și s-o pună mai sus)
+        etape = {(r.get("etapa") or "") for r in comun.citeste_csv(LISTA_ATR)}
+        self.assertEqual(etape - set(ETAPE_REALE), set())
+
+    def test_numere_cu_virgula(self):
+        from decimal import Decimal
+        for x, asteptat in [(Decimal("770.980"), "770,98"), (Decimal("1000.000"), "1000"), (Decimal("12.500"), "12,5"),
+                            (1043.7, "1043,7"), (1000, "1000"), (None, "")]:
+            self.assertEqual(api.numar_ro(x), asteptat, x)
+
+    def test_antetul_csv(self):
+        self.assertEqual(";".join(api.CAMPURI_CSV), ANTET_CSV)
+        self.assertTrue(api.csv_radar([], None).startswith("﻿" + ANTET_CSV + "\r\n"))
+        # fiecare semnal din API are o etichetă
+        self.assertEqual(set(api.ETICHETE_RADAR["semnal"]), set(api.SEMNALE))
+
+
+def adauga_atr(conn, numar: str, mw: float, *, titular: str | None = None, cui: str | None = None,
+               judet: str = "DJ", etapa: str | None = None, stare_pif: str | None = None,
+               data_pif: date | None = None, an_pif: int | None = None) -> int:
+    pif_text = None
+    if stare_pif == "estimat":
+        pif_text = f"PIF estimat la {data_pif:%d.%m.%Y}" if data_pif else f"Pif estimat {an_pif}"
+    elif stare_pif:
+        pif_text = {"realizat": "Finalizat cu PIF", "anulat": "Anulat", "retehnologizat": "retehnologizat"}[stare_pif]
+    return conn.execute(
+        "INSERT INTO atr (numar, titular, cui, judet, mw, operator, etapa, stare_pif, data_pif, an_pif, pif_text, sursa)"
+        " VALUES (%s, %s, %s, %s, %s, 'Operator Test', %s, %s, %s, %s, %s, 'test') RETURNING id",
+        (numar, titular or f"Test {numar} SRL", cui, judet, mw, etapa, stare_pif, data_pif,
+         an_pif or (data_pif.year if data_pif else None), pif_text)).fetchone()[0]
+
+
+def leaga_detectie(conn, detectie_id: str, atr_id: int, stadiu: str) -> None:
+    conn.execute("INSERT INTO detectii (detectie_id, sursa, judet, poligon, stadiu_curent) VALUES"
+                 " (%s, 'manual', 'DJ', ST_Multi(ST_MakeEnvelope(23.70, 44.30, 23.71, 44.31, 4326)), %s)",
+                 (detectie_id, stadiu))
+    conn.execute("INSERT INTO legaturi_atr (detectie_id, atr_id, scor, stare, decis_de)"
+                 " VALUES (%s, %s, 0.9, 'confirmata', 'tester')", (detectie_id, atr_id))
+
+
+def adauga_parc(conn, parc_id: str, stadiu: str, atr_numar: str, cui: str | None = None) -> None:
+    conn.execute(
+        "INSERT INTO parcuri (parc_id, nume, judet, geom, rol, stadiu_curent, data_verificare, sursa, verificat_de,"
+        " atr_numar, cui) VALUES (%s, %s, 'DJ', ST_SetSRID(ST_MakePoint(23.8, 44.3), 4326), 'check', %s,"
+        " '2026-11-01', 'test', 'tester', %s, %s)", (parc_id, f"Parc test {parc_id}", stadiu, atr_numar, cui))
+
+
+def incarca_fixturi(conn) -> date:
+    """ATR-uri care ating fiecare semnal. Datele sunt relative la azi_ro(), ca testele să nu expire.
+    Întoarce ziua de azi folosită de vedere."""
+    azi = conn.execute("SELECT azi_ro()").fetchone()[0]
+    with conn.transaction():
+        conn.execute("INSERT INTO companii (cui, nume) VALUES ('12345678', 'Ișalnița Soare SRL'),"
+                     " ('22222222', 'Parc Șantier SRL'), ('33333333', 'Alt Titular SRL')")
+        a = lambda numar, mw, **k: adauga_atr(conn, numar, mw, **k)  # noqa: E731
+        trecut = lambda zile: azi - timedelta(days=zile)  # noqa: E731
+
+        leaga_detectie(conn, "D-ANULAT", a("ANULAT", 15, stare_pif="anulat"), "gata")      # anulat bate „gata”
+        a("REALIZAT", 20, stare_pif="realizat", data_pif=date(2013, 6, 5))
+        leaga_detectie(conn, "D-GATA", a("GATA-DEPASIT", 25, stare_pif="estimat", data_pif=trecut(100)), "gata")
+        leaga_detectie(conn, "D-GATA-2", a("GATA-FARA-PIF", 30), "gata")                    # construit bate fara_pif
+        a("NEVERIFICAT", 12.5, titular="Ișalnița Soare SRL", cui="12345678", stare_pif="estimat", data_pif=trecut(40))
+        leaga_detectie(conn, "D-NESIGUR", a("NESIGUR", 35, stare_pif="estimat", data_pif=trecut(10)), "nesigur")
+        santier = a("SANTIER", 40, judet="GJ", stare_pif="estimat", data_pif=trecut(20))
+        leaga_detectie(conn, "D-SANTIER", santier, "santier")
+        leaga_detectie(conn, "D-PANOURI", a("PANOURI", 45, stare_pif="estimat", data_pif=trecut(5)), "panouri")
+        leaga_detectie(conn, "D-GOL", a("TEREN-GOL", 50, stare_pif="estimat", data_pif=trecut(3)), "teren_gol")
+        a("AN-TRECUT", 55, stare_pif="estimat", an_pif=azi.year - 2)                         # → 31 dec. acum 2 ani
+        a("AN-VIITOR", 60, stare_pif="estimat", an_pif=azi.year + 2)
+        a("AZI", 65, stare_pif="estimat", data_pif=azi)                                      # azi nu e depășit
+        a("VIITOR", 70, cui="12345678", judet="GJ", stare_pif="estimat", data_pif=azi + timedelta(days=100))
+        a("FARA-PIF", 75, judet="GJ", etapa="Contract de racordare")
+        a("RETEHNOLOGIZAT", 80, stare_pif="retehnologizat")
+        # un an sau o dată lângă „retehnologizat” nu face din ATR unul „în termen” (nici în trecut, nici în viitor)
+        a("RETEHNOLOGIZAT-AN", 76, stare_pif="retehnologizat", an_pif=azi.year - 5)
+        a("RETEHNOLOGIZAT-DATA", 77, stare_pif="retehnologizat", data_pif=azi + timedelta(days=200))
+        a("UN-MW", 1.000, stare_pif="estimat", data_pif=trecut(40))                          # nu intră: doar > 1 MW
+        doua = a("DOUA-DETECTII", 85, cui="12345678")
+        leaga_detectie(conn, "D-DOUA-1", doua, "santier")
+        leaga_detectie(conn, "D-DOUA-2", doua, "gata")                                       # cea mai avansată
+        # setul de adevăr: parcul numește ATR-ul prin număr; la numere egale câștigă același CUI
+        a("P-SANTIER", 90, cui="22222222", stare_pif="estimat", data_pif=trecut(30))
+        a("P-SANTIER", 3, titular="Alt Titular SRL", cui="33333333", stare_pif="estimat", data_pif=trecut(30))
+        adauga_parc(conn, "DJ-901", "santier", "P-SANTIER", cui="22222222")
+        a("P-GATA", 95)
+        adauga_parc(conn, "DJ-902", "gata", "P-GATA")
+        adauga_parc(conn, "DJ-903", "teren_gol", "SANTIER")       # detecția confirmată bate setul de adevăr
+        a("AVIZ", 100, etapa="Aviz tehnic de racordare")
+        a("PESTE-UN-MW", 1.001, titular=TITULAR_GHILIMELE)                                 # CSV: „;”, ghilimele, rând nou
+    return azi
+
+
+
+# numărul ATR → semnalul așteptat (titlul „P-SANTIER” apare de două ori: 90 MW e al parcului, 3 MW nu)
+SEMNAL_ASTEPTAT = {
+    "ANULAT": "anulat", "REALIZAT": "construit", "GATA-DEPASIT": "construit", "GATA-FARA-PIF": "construit",
+    "NEVERIFICAT": "pif_depasit_neverificat", "NESIGUR": "pif_depasit_neverificat",
+    "SANTIER": "pif_depasit_santier", "PANOURI": "pif_depasit_santier", "TEREN-GOL": "pif_depasit_teren_gol",
+    "AN-TRECUT": "pif_depasit_neverificat", "AN-VIITOR": "in_termen", "AZI": "in_termen", "VIITOR": "in_termen",
+    "FARA-PIF": "fara_pif", "RETEHNOLOGIZAT": "fara_pif", "RETEHNOLOGIZAT-AN": "fara_pif",
+    "RETEHNOLOGIZAT-DATA": "fara_pif", "DOUA-DETECTII": "construit", "P-GATA": "construit",
+    "AVIZ": "fara_pif", "PESTE-UN-MW": "fara_pif",
+}
+PE_SEMNAL = {"anulat": 1, "construit": 5, "pif_depasit_neverificat": 4, "pif_depasit_santier": 3,
+             "pif_depasit_teren_gol": 1, "fara_pif": 6, "in_termen": 3}
+TOTAL = sum(PE_SEMNAL.values())   # 23 de ATR-uri peste 1 MW
+
+
+@unittest.skipUnless(DSN, "setați TEST_DATABASE_URL ca să rulați testele cu baza de date")
+class TestRadar(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from fastapi.testclient import TestClient
+
+        cls.conn = psycopg.connect(DSN, autocommit=True)
+        cls.conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public")
+        cls.conn.autocommit = False
+        migreaza.aplica(cls.conn)
+        cls.azi = incarca_fixturi(cls.conn)
+        cls.conn.commit()
+        cls.client = TestClient(api.creeaza_app(DSN))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.conn.close()
+
+    def setUp(self):
+        # datele fixturilor sunt relative la ziua în care s-au încărcat; peste miezul nopții semnalele se schimbă
+        if self.conn.execute("SELECT azi_ro()").fetchone()[0] != self.azi:
+            self.skipTest("a trecut miezul nopții (ora României) în timpul testelor; rulați-le din nou")
+        self.conn.rollback()   # fiecare test pornește fără tranzacție deschisă
+
+    def get(self, url: str):
+        r = self.client.get(url)
+        self.assertEqual(r.status_code, 200, r.text)
+        return r
+
+    def vedere(self) -> dict:
+        randuri = self.conn.execute(
+            "SELECT numar, mw::float8, semnal, zile_depasire, data_pif_calcul, azi, stare_teren, sursa_teren, parc_id,"
+            " detectie_id FROM v_radar_termene").fetchall()
+        return {(r[0], r[1]): r[2:] for r in randuri}
+
+    # --- regula după etapă ---
+
+    def test_regula_pentru_fiecare_etapa(self):
+        for etapa, regula in (ETAPE_REALE | ETAPE_VARIANTE).items():
+            self.assertEqual(self.conn.execute("SELECT regula_etapa(%s)", (etapa,)).fetchone()[0], regula, etapa)
+
+    # --- semnalele ---
+
+    def test_semnalul_fiecarui_atr(self):
+        v = self.vedere()
+        semnale = {numar: r[0] for (numar, mw), r in v.items() if numar != "P-SANTIER"}
+        self.assertEqual(semnale, SEMNAL_ASTEPTAT)
+        self.assertEqual(v[("P-SANTIER", 90.0)][0], "pif_depasit_santier")
+        self.assertEqual(v[("P-SANTIER", 3.0)][0], "pif_depasit_neverificat")
+
+    def test_doar_peste_un_mw_si_un_rand_pe_atr(self):
+        n, distincte, sub = self.conn.execute(
+            "SELECT count(*), count(DISTINCT id), count(*) FILTER (WHERE mw <= 1) FROM v_radar_termene").fetchone()
+        self.assertEqual((n, distincte, sub), (TOTAL, TOTAL, 0))
+        self.assertNotIn("UN-MW", {numar for numar, _ in self.vedere()})
+        # ATR-ul cu două detecții confirmate apare o dată, cu cea mai avansată
+        self.assertEqual(self.vedere()[("DOUA-DETECTII", 85.0)][4:], ("gata", "detectie", None, "D-DOUA-2"))
+
+    def test_zilele_de_depasire(self):
+        v = self.vedere()
+        self.assertEqual(v[("NEVERIFICAT", 12.5)][1], 40)
+        self.assertEqual(v[("AN-TRECUT", 55.0)][1], (self.azi - date(self.azi.year - 2, 12, 31)).days)
+        self.assertIsNone(v[("AZI", 65.0)][1])
+        self.assertIsNone(v[("FARA-PIF", 75.0)][1])
+
+    def test_invarianti(self):
+        for (numar, _), (semnal, zile, pif, azi, *_rest) in self.vedere().items():
+            if semnal == "in_termen":           # eticheta „PIF în viitor” rămâne adevărată
+                self.assertGreaterEqual(pif, azi, numar)
+            if semnal.startswith("pif_depasit"):
+                self.assertGreater(zile, 0, numar)
+
+    def test_ce_s_a_vazut_pe_teren(self):
+        v = self.vedere()
+        self.assertEqual(v[("NEVERIFICAT", 12.5)][4:6], ("fara_santier_legat", None))
+        self.assertEqual(v[("P-SANTIER", 90.0)][4:7], ("santier", "setul_de_adevar", "DJ-901"))
+        self.assertEqual(v[("P-GATA", 95.0)][4:7], ("gata", "setul_de_adevar", "DJ-902"))
+        self.assertEqual(v[("SANTIER", 40.0)][4:7], ("santier", "detectie", None))
+
+    # --- API ---
+
+    def test_api_totaluri_si_termen(self):
+        r = self.get("/api/radar?limit=500").json()
+        self.assertEqual(r["total"], TOTAL)
+        self.assertEqual({k: v["n"] for k, v in r["pe_semnal"].items()}, PE_SEMNAL)
+        self.assertAlmostEqual(r["mw_total"], sum(x["mw"] for x in r["rezultate"]))
+        mw = [x["mw"] for x in r["rezultate"]]
+        self.assertEqual(mw, sorted(mw, reverse=True))
+        self.assertEqual(r["calculat_la"], self.azi.isoformat())
+        t, p = r["termen"], r["termen_prelungit"]
+        self.assertEqual((t["data"], t["confirmat"], p["data"], p["confirmat"]), ("2027-05-25", False, "2028-05-25", False))
+        self.assertEqual(t["zile_ramase"], (date(2027, 5, 25) - self.azi).days)
+        self.assertIn("autorizația de înființare", t["descriere"])
+        x = next(x for x in r["rezultate"] if x["numar"] == "NEVERIFICAT")
+        self.assertEqual((x["pif_text"], x["regula"], x["stare_teren"]),
+                         (f"PIF estimat la {self.azi - timedelta(days=40):%d.%m.%Y}", "necunoscut", "fara_santier_legat"))
+        self.assertEqual(set(x), set(api.CAMPURI_RADAR))
+
+    def test_api_filtre(self):
+        toate = self.get("/api/radar?limit=500").json()
+        r = self.get("/api/radar?semnal=pif_depasit_santier").json()
+        self.assertEqual(r["total"], 3)
+        self.assertEqual({x["semnal"] for x in r["rezultate"]}, {"pif_depasit_santier"})
+        self.assertEqual(r["pe_semnal"], toate["pe_semnal"])        # totalurile pe semnal ignoră filtrul de semnal
+        self.assertEqual({x["numar"] for x in self.get("/api/radar?judet=gj").json()["rezultate"]},
+                         {"SANTIER", "VIITOR", "FARA-PIF"})
+        r = self.get("/api/radar?cui=RO 12345678").json()
+        self.assertEqual({x["numar"] for x in r["rezultate"]}, {"NEVERIFICAT", "VIITOR", "DOUA-DETECTII"})
+        self.assertEqual(sum(v["n"] for v in r["pe_semnal"].values()), 3)
+        self.assertEqual(self.get("/api/radar?mw_min=80").json()["total"], 5)
+        self.assertEqual(self.get("/api/radar?judet=GJ&semnal=in_termen&mw_min=50").json()["total"], 1)
+        pagina = self.get("/api/radar?limit=2&offset=1").json()["rezultate"]
+        self.assertEqual([x["id"] for x in pagina], [x["id"] for x in toate["rezultate"][1:3]])
+        # câmpurile goale înseamnă „fără filtru” (formularul paginii trimite semnal="" pentru „Toate semnalele”)
+        for gol in ["judet=", "cui=", "cui=%20", "semnal="]:
+            self.assertEqual(self.get(f"/api/radar?{gol}").json()["total"], TOTAL, gol)
+        # „RO” fără cifre nu e un CUI: nu se potrivește cu nimic, nu întoarce tot radarul
+        self.assertEqual(self.get("/api/radar?cui=RO").json()["total"], 0)
+        self.assertEqual(self.get("/api/radar.csv?cui=ro").content.decode("utf-8-sig"), ANTET_CSV + "\r\n")
+        for gresit in ["semnal=nimic_construit", "mw_min=-1", "limit=0", "limit=501", "offset=-1"]:
+            self.assertEqual(self.client.get(f"/api/radar?{gresit}").status_code, 422, gresit)
+
+    def test_csv(self):
+        r = self.get("/api/radar.csv")
+        self.assertTrue(r.headers["content-type"].startswith("text/csv"))
+        self.assertIn(f'radar_termene_{self.azi.isoformat()}.csv', r.headers["content-disposition"])
+        self.assertTrue(r.content.startswith(b"\xef\xbb\xbf"))
+        text = r.content.decode("utf-8-sig")
+        self.assertTrue(text.startswith(ANTET_CSV + "\r\n"))
+        self.assertTrue(text.endswith("\r\n"))
+        antet, *linii = csv.reader(io.StringIO(text, newline=""), delimiter=";")
+        self.assertEqual(antet, list(api.CAMPURI_CSV))
+        self.assertTrue(all(len(linie) == len(antet) for linie in linii))
+        randuri = [dict(zip(antet, linie)) for linie in linii]
+        self.assertEqual(len(randuri), TOTAL)
+        # titularul cu „;”, ghilimele și rând nou se citește înapoi întreg
+        self.assertEqual(next(x for x in randuri if x["numar_atr"] == "PESTE-UN-MW")["titular"], TITULAR_GHILIMELE)
+        self.assertIn('"Firma ""Soare; Vânt""\nSRL"', text)
+        x = next(x for x in randuri if x["numar_atr"] == "NEVERIFICAT")
+        self.assertEqual((x["titular"], x["mw"], x["semnal_text"], x["pe_teren"], x["termen_estimat"]),
+                         ("Ișalnița Soare SRL", "12,5", "PIF depășit, neverificat pe teren", "neverificat pe teren", ""))
+        x = next(x for x in randuri if x["numar_atr"] == "FARA-PIF")
+        self.assertEqual((x["regula"], x["regula_text"], x["termen_estimat"], x["termen_confirmat"]),
+                         ("contract", "contract existent: termenul general (art. V)", "2027-05-25", "nu"))
+        x = next(x for x in randuri if x["numar_atr"] == "AVIZ")
+        self.assertEqual((x["regula_text"], x["termen_estimat"]), ("regulă diferită: fără contract încă", ""))
+        filtrat = self.get("/api/radar.csv?semnal=fara_pif&judet=gj").content.decode("utf-8-sig").split("\r\n")
+        self.assertEqual(len(filtrat), 3)                           # antet, FARA-PIF, rândul gol de la final
+
+    # --- pachetul demo ---
+
+    def test_exportul_scrie_radar_json(self):
+        import exporta_demo
+
+        dosar = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, dosar)
+        self.assertEqual(exporta_demo.main(dsn=DSN, iesire=dosar), 0)
+        radar = json.loads((dosar / "radar.json").read_text(encoding="utf-8"))
+        self.assertEqual(radar["calculat_la"], self.azi.isoformat())
+        self.assertEqual(radar["termen"]["data"], "2027-05-25")
+        self.assertFalse(radar["termen"]["confirmat"])
+        self.assertEqual(radar["campuri"], list(api.CAMPURI_RADAR))
+        self.assertEqual(radar["campuri_csv"], list(api.CAMPURI_CSV))
+        self.assertEqual(len(radar["randuri"]), radar["total"])
+        self.assertEqual(radar["total"], TOTAL)
+        i = radar["campuri"].index("mw")
+        self.assertTrue(all(r[i] > 1 for r in radar["randuri"]))
+        self.assertEqual(radar["etichete"]["teren"]["fara_santier_legat"], "neverificat pe teren")
+        for nume in ["rezumat.json", "judete.json", "parcuri.json", "detectii.json", "atr.json"]:
+            self.assertTrue((dosar / nume).exists(), nume)
+
+    @unittest.skipUnless(shutil.which("node"), "node lipsește: nu putem rula codul paginii")
+    def test_csv_din_pagina_e_identic_cu_api(self):
+        # Rulăm funcția csvRadar() din app.js, decupată din fișier, pe radar.json exportat acum, și comparăm octet
+        # cu octet cu /api/radar.csv: cine descarcă din pagină trebuie să primească același fișier.
+        import exporta_demo
+
+        dosar = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, dosar)
+        self.assertEqual(exporta_demo.main(dsn=DSN, iesire=dosar), 0)
+        js = r"""
+const fs = require("fs");
+const [app, radar] = process.argv.slice(1);
+const src = fs.readFileSync(app, "utf8");
+const fn = src.slice(src.indexOf("function csvRadar("), src.indexOf("function descarcaRadar("));
+const R = JSON.parse(fs.readFileSync(radar, "utf8"));
+R.randuri = R.randuri.map(v => Object.fromEntries(R.campuri.map((k, i) => [k, v[i]])));
+process.stdout.write(new Function("D", fn + "; return csvRadar;")({ radar: R })(R.randuri));
+"""
+        app_js = SRC.parent / "web" / "app" / "app.js"
+        rez = subprocess.run(["node", "-e", js, str(app_js), str(dosar / "radar.json")], capture_output=True, check=True)
+        self.assertEqual(rez.stdout, self.get("/api/radar.csv").content)
+
+
+if __name__ == "__main__":
+    unittest.main()

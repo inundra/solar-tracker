@@ -24,7 +24,7 @@ const etapa = st => ETAPE[st] ? `<span class="etapa" style="--c:${ETAPE[st].c}">
 const titular = t => { t = String(t || ""); return (t.split("(").length > t.split(")").length) ? t + "…)" : t; };
 const numeScurt = n => String(n || "").replace(/^parc(ul)? (fotovoltaic|solar)\s*/i, "") || n;
 
-const D = { rezumat: null, judete: null, parcuri: [], atr: [], imagini: {}, parcDupaAtr: {} };
+const D = { rezumat: null, judete: null, parcuri: [], atr: [], imagini: {}, parcDupaAtr: {}, radar: null };
 let harta, stratJudete, judetSel = null, vizor = null;
 
 async function json(cale) {
@@ -375,6 +375,165 @@ function paginaAtr() {
   $("#atr-plus")?.addEventListener("click", () => { atrPagina += 100; paginaAtr(); });
 }
 
+/* ---------- radarul de termene ANRE ----------
+   json/radar.json se încarcă doar când se deschide #radar; dacă lipsește, doar pagina asta arată un mesaj.
+   Semnalele vin calculate din bază (v_radar_termene); etichetele, din același fișier, ca să fie identice cu CSV-ul din API. */
+const SEMNALE = [ // ordinea cartonașelor și culoarea punctului
+  ["pif_depasit_neverificat", "var(--s-nesigur)"], ["pif_depasit_santier", "var(--s-santier)"],
+  ["pif_depasit_teren_gol", "var(--s-gol)"], ["in_termen", "var(--acc)"], ["fara_pif", "var(--mut)"],
+  ["construit", "var(--s-gata)"], ["anulat", "var(--ink)"],
+];
+const culoareSemnal = Object.fromEntries(SEMNALE);
+let radarCerut = null, radarPagina = 50;
+// „o zi”, „19 zile”, „20 de zile”, „101 zile”
+const zile = n => n === 1 ? "o zi" : `${fmt(n)} ${n >= 20 && (n % 100 === 0 || n % 100 >= 20) ? "de " : ""}zile`;
+const zileIntre = (de, la) => Math.round((Date.parse(la) - Date.parse(de)) / 864e5);
+function aziLocal() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+const chipSemnal = s => `<span class="etapa" style="--c:${culoareSemnal[s]};white-space:normal">${esc(D.radar.etichete.semnal[s] || s)}</span>`;
+
+function paginaRadar() {
+  if (D.radar) return arataRadar();
+  radarCerut ||= json("json/radar.json").then(R => {
+    // rândurile vin ca liste, în ordinea din `campuri`
+    R.randuri = R.randuri.map(v => Object.fromEntries(R.campuri.map((k, i) => [k, v[i]])));
+    initRadar(R);
+    D.radar = R;   // abia după ce pagina s-a construit: dacă fișierul e incomplet, următoarea vizită îl cere din nou
+  }).catch(err => {
+    radarCerut = null;   // la următoarea vizită încercăm din nou
+    $("#radar-continut").innerHTML = `<div class="gol-stare">Radarul nu e în pachetul de date (${esc(err.message)}).
+      Rulați <code>python backend/src/exporta_demo.py</code>, apoi reîncărcați pagina. Restul paginilor merg normal.</div>`;
+    throw err;
+  });
+  radarCerut.then(() => { if (location.hash === "#radar") arataRadar(); }, () => {});
+}
+
+function initRadar(R) {
+  const t = R.termen, p = R.termen_prelungit;
+  const jud = D.judete.features.map(f => f.properties).sort((a, b) => a.nume.localeCompare(b.nume, "ro"));
+  $("#radar-continut").innerHTML = `
+    <div class="companie" id="radar-termen">${t ? `<h2>Termen estimat, neconfirmat: ${esc(zi(t.data))}</h2>
+      <p><b id="radar-zile"></b> Până atunci, titularii contractelor de racordare existente peste 1 MW trebuie să obțină
+        autorizația de înființare: o verificare pe acte, nu pe teren. Pentru contractele încheiate în 2026, operatorul
+        poate prelungi termenul o singură dată, cu cel mult 12 luni${p ? `, deci cel târziu ${esc(zi(p.data))}` : ""}.
+        ATR-urile fără contract au altă regulă.
+        Un PIF depășit nu înseamnă că ordinul a fost încălcat.</p>
+      <details><summary>Ce nu știm încă</summary>
+        <ul>
+          <li>Data intrării în vigoare a ordinului: ordinul nu o scrie. Presupunem 25 mai 2026, ziua publicării în
+            Monitorul Oficial nr. 436, deci și termenul de mai sus e o estimare.</li>
+          <li>Dacă ordinul a fost modificat după publicare: am citit textul publicat de Transelectrica, nu varianta consolidată.</li>
+          <li>Cine poate cere prelungirea. După textul publicat (art. V alin. 4), doar contractele încheiate în 2026,
+            până la intrarea în vigoare; pentru cele mai vechi ordinul nu prevede prelungire. N-am confirmat lectura asta.</li>
+          <li>Cine a cerut sau a primit prelungirea. Titularul o cere cu documente justificative; dacă operatorul nu
+            răspunde în 10 zile lucrătoare, termenul crește automat cu durata întârzierii, cel mult 12 luni.</li>
+          <li>Cine are deja autorizația de înființare: nu există un registru public.</li>
+          <li>Etapa și PIF-ul sunt cele din lista Guvernului (aprilie–mai 2026). Operatorii au completat coloane diferite:
+            Transelectrica, Rețele Electrice și Delgaz dau etapa, fără PIF; Oltenia și CEZ dau PIF-ul, fără etapă.
+            De aceea, la ATR-urile cu PIF depășit nu știm ce regulă se aplică.</li>
+          <li>„Neverificat pe teren” înseamnă că n-am legat încă nicio imagine de ATR, nu că nu s-a construit nimic.</li>
+        </ul>
+        ${t.sursa ? `<p class="mic">Sursa: <a href="${esc(t.sursa)}" target="_blank" rel="noopener">textul ordinului, publicat de Transelectrica</a>.
+          Definițiile radarului: docs/decizii/2026-12-09_radar-termene.md.</p>` : ""}
+      </details>` : `<p>Termenul ANRE lipsește din pachetul de date.</p>`}
+    </div>
+    <p id="radar-vechi" hidden></p>
+    <div class="cifre" id="radar-cifre"></div>
+    <div class="atr-filtre">
+      <label>Județ<select id="radar-judet"><option value="">Toată țara</option>${jud.map(j =>
+        `<option value="${esc(j.judet)}">${esc(j.nume)}</option>`).join("")}</select></label>
+      <label>Companie sau CUI<input type="search" id="radar-q" placeholder="ex. Danube Solar sau 1590082"></label>
+      <label>Semnal<select id="radar-semnal"><option value="">Toate semnalele</option>${SEMNALE.map(([s]) =>
+        `<option value="${s}">${esc(R.etichete.semnal[s])}</option>`).join("")}</select></label>
+      <label>MW minim<input type="text" id="radar-mw" inputmode="decimal" autocomplete="off" placeholder="peste 1 MW"></label>
+    </div>
+    <div class="comenzi"><p class="rezumat" id="radar-rezumat"></p><span class="spatiu"></span>
+      <button class="btn sec" id="radar-csv">Descarcă CSV</button></div>
+    <div class="scroll"><table class="tabel stack" id="radar-tabel"><thead><tr><th>Titular</th><th>Județ</th><th class="n">MW</th>
+      <th>PIF estimat, din listă</th><th>Pe teren</th><th>Semnal</th><th>Regula ANRE</th></tr></thead><tbody></tbody></table></div>
+    <p id="radar-mai-mult"></p>`;
+  for (const id of ["#radar-judet", "#radar-q", "#radar-semnal", "#radar-mw"]) $(id).addEventListener("input", () => { radarPagina = 50; arataRadar(); });
+  $("#radar-csv").onclick = descarcaRadar;
+}
+
+function filtreazaRadar() {
+  const q = norm($("#radar-q").value.trim()), cuiQ = q.replace(/^ro\s*/, "");
+  const j = $("#radar-judet").value, s = $("#radar-semnal").value;
+  const mwMin = parseFloat($("#radar-mw").value.replace(",", ".")) || 0;
+  // totalurile pe semnal țin cont de județ, companie și MW, dar nu de semnalul ales (la fel ca /api/radar)
+  const faraSemnal = D.radar.randuri.filter(r => (!j || r.judet === j) && +r.mw >= mwMin &&
+    (!q || norm(r.titular).includes(q) || (r.cui && r.cui === cuiQ)));
+  return { faraSemnal, rez: s ? faraSemnal.filter(r => r.semnal === s) : faraSemnal };
+}
+
+function peTerenRadar(r) {
+  const e = D.radar.etichete.teren;
+  if (r.stare_teren === "fara_santier_legat" || !r.sursa_teren) return `<span class="mic">${esc(e.fara_santier_legat)}</span>`;
+  if (r.sursa_teren === "setul_de_adevar" && r.parc_id)
+    return `<a href="#parc-${esc(r.parc_id)}">${etapa(r.stare_teren)}</a><div class="mic">verificat de echipă</div>`;
+  return `${etapa(r.stare_teren) || esc(e[r.stare_teren] || r.stare_teren)}<div class="mic">din satelit</div>`;
+}
+
+function arataRadar() {
+  const R = D.radar;
+  if (!R) return;
+  const azi = aziLocal();
+  if (R.termen) {
+    const n = zileIntre(azi, R.termen.data);
+    $("#radar-zile").textContent = n === 0 ? "Termenul estimat e azi." : n === 1 ? "Mai e o zi." :
+      n > 0 ? `Mai sunt ${zile(n)}.` : `Termenul estimat a trecut acum ${zile(-n)}.`;
+  }
+  // Pachetul demo e o fotografie: semnalele rămân cele din ziua exportului, numărătoarea de mai sus merge cu ceasul.
+  const vechi = $("#radar-vechi");
+  vechi.hidden = !(azi > R.calculat_la);
+  if (!vechi.hidden) vechi.innerHTML = `<b>Semnalele sunt calculate pe ${esc(zi(R.calculat_la))}, nu azi.</b>
+    De atunci, unele PIF-uri „în viitor” pot fi trecute, iar zilele de depășire au crescut.
+    Pentru cifrele de azi rulați <code>python backend/src/exporta_demo.py</code>.`;
+  const { faraSemnal, rez } = filtreazaRadar();
+  const suma = xs => xs.reduce((s, r) => s + (+r.mw || 0), 0);
+  $("#radar-cifre").innerHTML = SEMNALE.map(([s]) => {
+    const xs = faraSemnal.filter(r => r.semnal === s);
+    return `<div class="cifra"><b>${fmt(xs.length)}</b><span>${esc(R.etichete.semnal[s])} · ${fmt(suma(xs))} MW</span></div>`;
+  }).join("");
+  $("#radar-rezumat").textContent = `${rez.length === 1 ? "1 ATR" : fmt(rez.length) + " ATR-uri"}, ${fmt(suma(rez))} MW.` +
+    ` Semnale calculate pe ${zi(R.calculat_la)}.`;
+  $("#radar-csv").disabled = !rez.length;
+  $("#radar-tabel tbody").innerHTML = rez.slice(0, radarPagina).map(r => `<tr>
+    <td>${r.cui ? `<a href="#companie-${esc(r.cui)}">${esc(titular(r.titular))}</a>` : esc(titular(r.titular))}
+      <div class="id-img">${String(r.numar).startsWith("fara-numar-") ? "fără număr ATR în listă" : "ATR " + esc(r.numar)}</div></td>
+    <td><a href="#atr-${esc(r.judet)}">${esc(numeJudet(r.judet))}</a></td>
+    <td class="n">${fmt(r.mw, 1)}</td>
+    <td>${r.pif_text ? `„${esc(r.pif_text)}”` : '<span class="mic">lipsește din listă</span>'}${r.zile_depasire ? `<div class="mic">depășit cu ${zile(r.zile_depasire)}</div>` : ""}</td>
+    <td>${peTerenRadar(r)}</td>
+    <td>${chipSemnal(r.semnal)}</td>
+    <td>${esc(R.etichete.regula[r.regula] || r.regula)}</td></tr>`).join("") ||
+    `<tr><td colspan="7"><div class="gol-stare">Niciun ATR nu se potrivește. Încercați alt județ sau alt semnal.</div></td></tr>`;
+  eticheteazaTabel($("#radar-tabel"));
+  $("#radar-mai-mult").innerHTML = rez.length > radarPagina
+    ? `<button class="btn sec" id="radar-plus">Arată încă ${Math.min(100, rez.length - radarPagina)}</button> <span class="mic">din ${fmt(rez.length - radarPagina)} rămase</span>` : "";
+  $("#radar-plus")?.addEventListener("click", () => { radarPagina += 100; arataRadar(); });
+}
+
+// Aceleași coloane și valori ca /api/radar.csv (backend/src/api.py, csv_radar): „;”, virgulă zecimală, BOM.
+function csvRadar(randuri) {
+  const R = D.radar, e = R.etichete, t = R.termen;
+  const numar = x => x == null || x === "" ? "" : String(Number(x)).replace(".", ",");
+  const celula = x => { const s = x == null ? "" : String(x); return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const linie = r => {
+    const contract = r.regula === "contract" && t;
+    const v = { ...r, mw: numar(r.mw), numar_atr: r.numar, semnal_text: e.semnal[r.semnal], regula_text: e.regula[r.regula],
+      termen_estimat: contract ? t.data : null, termen_confirmat: contract ? (t.confirmat ? "da" : "nu") : null,
+      pe_teren: e.teren[r.stare_teren] ?? r.stare_teren };
+    return R.campuri_csv.map(k => celula(v[k])).join(";");
+  };
+  return "﻿" + [R.campuri_csv.join(";"), ...randuri.map(linie)].join("\r\n") + "\r\n";
+}
+function descarcaRadar() {
+  const url = URL.createObjectURL(new Blob([csvRadar(filtreazaRadar().rez)], { type: "text/csv;charset=utf-8" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: `radar_termene_${D.radar.calculat_la}.csv` });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 /* ---------- despre date ---------- */
 function paginaDespre() {
   const r = D.rezumat;
@@ -450,6 +609,7 @@ function ruta() {
     atrPagina = 50; paginaAtr(); return;
   }
   if (h === "despre") { arataVedere("despre"); paginaDespre(); return; }
+  if (h === "radar") { arataVedere("radar"); paginaRadar(); return; }
   arataVedere("harta");
   setTimeout(() => harta.invalidateSize(), 0);
   if ((m = h.match(/^judet-([A-Z]{1,2})$/))) selecteazaJudet(m[1]);

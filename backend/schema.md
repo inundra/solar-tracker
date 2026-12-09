@@ -1,6 +1,6 @@
 # Schema bazei de date
 
-**Versiune:** 003 (26 noiembrie 2026) · Issue: #13, #16 · SQL: [`001_schema_initiala.sql`](sql/migrari/001_schema_initiala.sql), [`002_detect_first.sql`](sql/migrari/002_detect_first.sql), [`003_atr_pif.sql`](sql/migrari/003_atr_pif.sql)
+**Versiune:** 004 (9 decembrie 2026) · Issue: #13, #16 · SQL: [`001_schema_initiala.sql`](sql/migrari/001_schema_initiala.sql), [`002_detect_first.sql`](sql/migrari/002_detect_first.sql), [`003_atr_pif.sql`](sql/migrari/003_atr_pif.sql), [`004_radar_termene.sql`](sql/migrari/004_radar_termene.sql)
 
 PostgreSQL 16 + PostGIS 3. Toate geometriile sunt în WGS84 (EPSG:4326). Formatul CSV-urilor de la Setul de adevăr e în [`validare/schema_csv.md`](../validare/schema_csv.md) (#14).
 
@@ -183,8 +183,44 @@ Pentru parcurile din setul de adevăr, stadiul prezis lună de lună intră sepa
 
 Valorile sunt aproximări de pornire; echipa de validare le poate corecta pe parcurile CHECK (`UPDATE parametri SET valoare = ... WHERE cheie = ...`).
 
+## Radarul de termene ANRE (migrarea 004)
+
+Pentru fiecare ATR peste 1 MW: regula din Ordinul ANRE 15/2026, PIF-ul estimat de operator și ce s-a văzut pe teren, într-un singur semnal. Definițiile și ce **nu** spune radarul: [`docs/decizii/2026-12-09_radar-termene.md`](../docs/decizii/2026-12-09_radar-termene.md).
+
+### `termene_legale`
+
+| Coloană | Tip | Note |
+|---|---|---|
+| `cheie` | text, cheie | ex. `anre_15_2026_art_v` |
+| `data` | dată | termenul |
+| `confirmat` | bool | `false` cât timp data intrării în vigoare a ordinului nu e sigură |
+| `descriere`, `sursa` | text | ce cere legea și de unde știm |
+
+Două rânduri, amândouă neconfirmate: `anre_15_2026_art_v` (25 mai 2027, 12 luni de la intrarea în vigoare presupusă) și `anre_15_2026_art_v_prelungit` (25 mai 2028, cu prelungirea; după art. V alin. 4, prelungirea e doar pentru contractele încheiate în 2026). Datele nu stau în `parametri`, care ține doar numere. Se schimbă cu `UPDATE`, fără migrare.
+
+### Funcții
+
+- `azi_ro()`: ziua de azi în România. Baza rulează în UTC; fără ea, între 00:00 și 02:00 (03:00 vara) un PIF ar ieși „depășit” sau nu după oră.
+- `regula_etapa(etapa)`: textul liber din `atr.etapa` → `contract`, `doar_atr` sau `necunoscut`. Compară fără diacritice, cu litere mici și un singur spațiu. Tabelul cu toate valorile din listă e în decizie.
+
+### `v_radar_termene`
+
+Un rând pe ATR cu `mw > 1`, construit peste `v_atr` (care nu se schimbă):
+
+| Coloană | Note |
+|---|---|
+| coloanele ATR-ului | `id`, `numar`, `titular`, `cui`, `judet`, `mw`, `operator`, `etapa`, `pif_text`, `stare_pif`, `data_pif`, `an_pif`, ... |
+| `regula` | `regula_etapa(etapa)` |
+| `data_pif_calcul` | `data_pif`, sau 31 decembrie din `an_pif` când lista dă doar anul |
+| `stare_teren`, `sursa_teren` | detecția confirmată (cea mai avansată, dacă sunt mai multe; `sursa_teren = 'detectie'`), altfel etapa parcului din setul de adevăr care trimite la ATR prin `atr_numar` (`'setul_de_adevar'`, cu `parc_id`), altfel `fara_santier_legat` = **neverificat pe teren**, nu „nimic construit” |
+| `azi` | `azi_ro()` |
+| `semnal` | în ordinea priorității: `anulat`, `construit`, `pif_depasit_neverificat`, `pif_depasit_santier`, `pif_depasit_teren_gol`, `fara_pif`, `in_termen`. `in_termen` doar pentru un PIF estimat azi sau mai târziu; ce nu prinde niciun semnal de mai sus (fără dată, „retehnologizat”) e `fara_pif` |
+| `zile_depasire` | zile de la PIF-ul estimat, dacă a trecut |
+
+**Atenție:** o migrare viitoare care reface `v_atr` (ca 003, cu `DROP VIEW`) trebuie să șteargă întâi `v_radar_termene` și s-o refacă în același fișier. Nu folosiți `CASCADE`: ar șterge radarul fără niciun mesaj.
+
 ## Ce urmează
 
-CfD și tranzacțiile, legate de `companii` și `atr`, într-o migrare `004_...`.
+CfD și tranzacțiile, legate de `companii` și `atr`, într-o migrare `005_...`.
 
-Schema se schimbă doar printr-o migrare nouă (`004_...sql`); migrările deja aplicate nu se editează.
+Schema se schimbă doar printr-o migrare nouă (`005_...sql`); migrările deja aplicate nu se editează.

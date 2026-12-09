@@ -10,14 +10,18 @@ Toate răspunsurile sunt doar citire. Geometriile sunt GeoJSON în WGS84.
 
 from __future__ import annotations
 
+import csv
+import io
 import os
 import re
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
+from typing import Literal
 
 import psycopg
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, PlainTextResponse, RedirectResponse
+from fastapi.responses import FileResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from psycopg.rows import dict_row
 
@@ -27,6 +31,78 @@ from db import BACKEND, REPO, citeste_env
 
 HARTA = BACKEND / "web" / "harta.html"
 ID_SIGUR = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
+
+# --- radarul de termene ANRE (migrarea 004, docs/decizii/2026-12-09_radar-termene.md) ---
+# Semnalele, în ordinea priorității din v_radar_termene.
+SEMNALE = ("anulat", "construit", "pif_depasit_neverificat", "pif_depasit_santier", "pif_depasit_teren_gol",
+           "fara_pif", "in_termen")
+# "" = toate semnalele, ca opțiunea „Toate semnalele” din formularul paginii
+Semnal = Literal["", "anulat", "construit", "pif_depasit_neverificat", "pif_depasit_santier", "pif_depasit_teren_gol",
+                 "fara_pif", "in_termen"]
+TERMEN, TERMEN_PRELUNGIT = "anre_15_2026_art_v", "anre_15_2026_art_v_prelungit"
+# Coloanele unui rând din radar (răspunsul JSON și pachetul demo).
+CAMPURI_RADAR = ("id", "titular", "cui", "judet", "mw", "numar", "data_atr", "operator", "semnal", "zile_depasire",
+                 "pif_text", "stare_pif", "data_pif", "regula", "etapa", "stare_teren", "sursa_teren", "parc_id",
+                 "detectie_id")
+# Coloanele CSV-ului: codurile, plus texte de citit, ca fișierul trimis mai departe să nu piardă nuanțele.
+CAMPURI_CSV = ("titular", "cui", "judet", "mw", "numar_atr", "data_atr", "operator", "semnal", "semnal_text",
+               "zile_depasire", "pif_text", "stare_pif", "data_pif", "regula", "regula_text", "etapa",
+               "termen_estimat", "termen_confirmat", "pe_teren", "stare_teren", "sursa_teren", "id")
+ETICHETE_RADAR = {
+    "semnal": {
+        "anulat": "anulat",
+        "construit": "construit",
+        "pif_depasit_neverificat": "PIF depășit, neverificat pe teren",
+        "pif_depasit_santier": "PIF depășit, șantier pe teren",
+        "pif_depasit_teren_gol": "PIF depășit, teren gol",
+        "fara_pif": "fără dată PIF în listă",
+        "in_termen": "PIF în viitor",
+    },
+    "regula": {
+        "contract": "contract existent: termenul general (art. V)",
+        "doar_atr": "regulă diferită: fără contract încă",
+        "necunoscut": "nu știm: etapa lipsește din listă",
+    },
+    # „fără șantier legat” înseamnă că n-am legat încă nimic de ATR, nu că nu s-a construit nimic
+    "teren": {
+        "fara_santier_legat": "neverificat pe teren",
+        "teren_gol": "teren gol",
+        "santier": "șantier",
+        "panouri": "panouri montate",
+        "gata": "gata",
+        "nesigur": "nori, fără verdict",
+    },
+    "sursa_teren": {"detectie": "detecție din satelit", "setul_de_adevar": "verificat de echipă (setul de adevăr)"},
+}
+
+
+def numar_ro(x) -> str:
+    """Număr cu virgulă zecimală, fără zerouri la coadă (770.980 → „770,98”), cum îl citește Excel în română."""
+    if x is None:
+        return ""
+    s = f"{x:f}" if isinstance(x, Decimal) else str(x)
+    if "." in s:
+        s = s.rstrip("0").rstrip(".")
+    return s.replace(".", ",")
+
+
+def csv_radar(randuri: list[dict], termen: dict | None) -> str:
+    """CSV-ul radarului: separator „;” și virgulă zecimală (Excel în română), cu BOM ca să se vadă diacriticele.
+    Aceleași coloane și valori ca descărcarea din pagină (web/app/app.js, csvRadar)."""
+    e = ETICHETE_RADAR
+    iesire = io.StringIO()
+    w = csv.writer(iesire, delimiter=";", lineterminator="\r\n")
+    w.writerow(CAMPURI_CSV)
+    for r in randuri:
+        contract = r["regula"] == "contract" and termen
+        w.writerow([
+            r["titular"], r["cui"], r["judet"], numar_ro(r["mw"]), r["numar"], r["data_atr"], r["operator"],
+            r["semnal"], e["semnal"][r["semnal"]], r["zile_depasire"], r["pif_text"], r["stare_pif"], r["data_pif"],
+            r["regula"], e["regula"][r["regula"]], r["etapa"],
+            termen["data"] if contract else None, ("da" if termen["confirmat"] else "nu") if contract else None,
+            e["teren"].get(r["stare_teren"], r["stare_teren"]), r["stare_teren"], r["sursa_teren"], r["id"],
+        ])
+    return "﻿" + iesire.getvalue()
 
 
 def folder_timelapse() -> Path | None:
@@ -239,6 +315,50 @@ def creeaza_app(dsn: str | None = None) -> FastAPI:
             "SELECT id, numar, data_atr, judet, mw, etapa, data_pif, tehnologie, detectie_id, stare_teren, stadiu_produs"
             " FROM v_atr WHERE cui = %s ORDER BY mw DESC", (cui,))
         return c
+
+    def radar_din_baza(judet: str | None, cui: str | None, semnal: str | None, mw_min: float,
+                       limit: int | None, offset: int) -> dict:
+        """Termenul, totalurile și rândurile radarului, citite într-o singură tranzacție, ca „azi” să fie același
+        în toate interogările (azi_ro() se calculează din now(), adică ora de început a tranzacției)."""
+        filtru = ("(%(j)s::text IS NULL OR judet = %(j)s) AND (%(cui)s::text IS NULL OR cui = %(cui)s)"
+                  " AND mw >= %(mw_min)s::numeric")
+        cu_semnal = f"{filtru} AND (%(s)s::text IS NULL OR semnal = %(s)s)"
+        cui = (cui or "").strip()
+        # doar un câmp gol înseamnă „fără filtru”; „RO” singur nu se potrivește cu nimic, ca la /api/atr
+        params = {"j": (judet or "").strip().upper() or None,
+                  "cui": cui.upper().removeprefix("RO").strip() if cui else None,
+                  "s": semnal or None, "mw_min": mw_min, "limit": limit, "offset": offset}
+        with conexiune() as conn:
+            termene = {t["cheie"]: t for t in conn.execute(
+                "SELECT cheie, data, confirmat, descriere, sursa, data - azi_ro() AS zile_ramase FROM termene_legale"
+                " WHERE cheie IN (%s, %s)", (TERMEN, TERMEN_PRELUNGIT)).fetchall()}
+            azi = conn.execute("SELECT azi_ro() AS azi").fetchone()["azi"]
+            pe_semnal = {s: {"n": 0, "mw": 0} for s in SEMNALE}
+            for r in conn.execute(f"SELECT semnal, count(*) AS n, sum(mw) AS mw FROM v_radar_termene WHERE {filtru}"
+                                  " GROUP BY semnal", params).fetchall():
+                pe_semnal[r["semnal"]] = {"n": r["n"], "mw": r["mw"]}
+            total = conn.execute(f"SELECT count(*) AS n, coalesce(sum(mw), 0) AS mw FROM v_radar_termene"
+                                 f" WHERE {cu_semnal}", params).fetchone()
+            randuri = conn.execute(
+                f"SELECT {', '.join(CAMPURI_RADAR)} FROM v_radar_termene WHERE {cu_semnal}"
+                " ORDER BY mw DESC, id LIMIT %(limit)s OFFSET %(offset)s", params).fetchall()
+        return {"termen": termene.get(TERMEN), "termen_prelungit": termene.get(TERMEN_PRELUNGIT), "calculat_la": azi,
+                "total": total["n"], "mw_total": total["mw"], "pe_semnal": pe_semnal, "rezultate": randuri}
+
+    @app.get("/api/radar", summary="Radarul de termene ANRE: ATR-urile peste 1 MW, cu termenul, PIF-ul și ce e pe teren")
+    def radar(judet: str | None = None, cui: str | None = None,
+              semnal: Semnal | None = Query(None, description="un semnal: " + ", ".join(SEMNALE)),
+              mw_min: float = Query(0, ge=0, description="doar ATR-urile cu cel puțin atâția MW (tot peste 1 MW)"),
+              limit: int = Query(50, ge=1, le=500), offset: int = Query(0, ge=0)):
+        # pe_semnal ignoră filtrul de semnal, ca pagina să arate mereu toate totalurile
+        return radar_din_baza(judet, cui, semnal, mw_min, limit, offset)
+
+    @app.get("/api/radar.csv", summary="Radarul de termene ca CSV (Excel în română: „;”, virgulă zecimală, BOM)")
+    def radar_csv(judet: str | None = None, cui: str | None = None, semnal: Semnal | None = None,
+                  mw_min: float = Query(0, ge=0)):
+        r = radar_din_baza(judet, cui, semnal, mw_min, None, 0)
+        return Response(csv_radar(r["rezultate"], r["termen"]), media_type="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": f'attachment; filename="radar_termene_{r["calculat_la"]}.csv"'})
 
     @app.get("/api/detectii/{detectie_id}/raport", response_class=PlainTextResponse,
              summary="Raportul de dovezi datat al unei detecții (Markdown)")
