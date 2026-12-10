@@ -45,12 +45,21 @@ Probleme de date (nu de interfață), de corectat de echipa de validare:
 
 ## Deciziile de design
 
-- **Stil:** pagini de date ca la Global Energy Monitor și Ember: fundal alb, text bleumarin, harta ca element principal, o singură culoare de accent. Păstrăm culorile MWitness din logo: bleumarin `#0A1A30`, chihlimbar `#F5B301` doar pentru accente (selecție, butonul principal), albastrul panourilor `#3B82F6`.
-- **Font:** Inter (Google Fonts, cu `system-ui` ca rezervă când nu e internet). Patru mărimi de text.
+- **Stil (10 decembrie 2026):** „masa de monitorizare din satelit”. Fundal de noapte `#07101c` pe tot site-ul, același cu pagina de start, text deschis, harta ca element principal. Chihlimbarul MWitness `#F5B301` rămâne singurul accent: selecția, butonul principal, reticulul și gardul parcului. Colțurile de țintă de pe imaginile Sentinel-2 repetă reticulul de pe pagina de start. Etapele au nuanțe mai deschise, ca să se vadă pe fond închis (panouri `#5b9bff`, gata `#22c08f`). Înainte (9 decembrie) fundalul era alb; l-am schimbat ca pagina de start și aplicația să pară același produs.
+- **Font:** Inter pentru text, IBM Plex Mono pentru cifre, date, coordonate și etichetele tabelelor. Ambele sunt în `backend/web/app/fonturi/` (licență SIL OFL), deci demo-ul arată la fel fără internet.
 - **Culorile etapelor** sunt mereu însoțite de text (eticheta etapei), nu doar de culoare.
 - **Navigare:** trei secțiuni (Hartă, Parcuri, Companii și ATR) și căutarea. „Despre date” e în subsol.
 - **Dezvăluire progresivă:** clasamentul județelor, tabelul de dovezi, notele echipei și raportul se deschid doar la cerere.
 - **Fără scroll intern** în panouri pe telefon; totul curge pe o coloană.
+
+## Pagina de start: lanterna din satelit
+
+`start.html` e prima pagină (adresa fără `#` trimite acolo). Fundalul e decupajul Sentinel-2 de lângă Titu din 13 iulie 2024, când terenul era gol. O lupă care urmărește cursorul arată același cadru din 30 iulie 2026, cu parcul gata. Cele două imagini au exact aceeași extindere (6,4 × 3,6 km, 10 m/pixel), deci se suprapun pixel cu pixel; scenele sunt cele citate în setul de adevăr. Lângă lupă apar coordonatele locului de sub cursor, iar peste parc eticheta devine „TITU · ATR 41,24 MW · CONSTRUIT”, cu datele din `parcuri.csv`.
+
+- La încărcare lupa merge singură pe parc, apoi se plimbă încet pe o curbă care trece prin el, până mișcați cursorul. Pe telefon se atinge sau se trage; săgețile o mută din tastatură.
+- „Deschide harta”, rotița sau glisarea în jos măresc lupa până acoperă ecranul și deschid harta, pe același fundal închis.
+- Cu `prefers-reduced-motion` nu există lupă: imaginea e împărțită, 2024 în stânga, 2026 în dreapta.
+- Imaginile se refac cu `python backend/src/imagini_start.py` (nu cere baza de date).
 
 ## Cum se verifică
 

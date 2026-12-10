@@ -5,9 +5,9 @@
 const ETAPE = {
   teren_gol: { nume: "neînceput", c: "var(--s-gol)", hex: "#8e98a6" },
   santier: { nume: "șantier", c: "var(--s-santier)", hex: "#e0a100" },
-  panouri: { nume: "panouri montate", c: "var(--s-panouri)", hex: "#3b82f6" },
-  gata: { nume: "gata", c: "var(--s-gata)", hex: "#0e9f77" },
-  nesigur: { nume: "nori, fără verdict", c: "var(--s-nesigur)", hex: "#a78bcc" },
+  panouri: { nume: "panouri montate", c: "var(--s-panouri)", hex: "#5b9bff" },
+  gata: { nume: "gata", c: "var(--s-gata)", hex: "#22c08f" },
+  nesigur: { nume: "nori, fără verdict", c: "var(--s-nesigur)", hex: "#b59ce0" },
 };
 const PRODUS = { neinceput: "neînceput", in_constructie: "în construcție", construit: "construit", nesigur: "fără verdict" };
 const LUNI = ["ian", "feb", "mar", "apr", "mai", "iun", "iul", "aug", "sep", "oct", "nov", "dec"];
@@ -50,7 +50,8 @@ function eticheteazaTabel(t) {
 
 /* ---------- harta ---------- */
 function nuanta(v, max) {
-  const pasi = ["#eef3f9", "#cddcee", "#9fbde0", "#6a97cc", "#3b6fb0", "#1d4b88", "#10284A"];
+  // pe fondul de noapte: de la aproape negru (puțin aprobat) la albastru deschis (mult aprobat)
+  const pasi = ["#111f33", "#16304f", "#1d4370", "#28598f", "#3b74ad", "#5f97cb", "#9cc3ea"];
   const t = Math.sqrt(Math.max(v, 0) / max);
   return pasi[Math.min(pasi.length - 1, Math.round(t * (pasi.length - 1)))];
 }
@@ -67,7 +68,7 @@ function initHarta() {
   const max = Math.max(...D.judete.features.map(f => +f.properties.mw_aprobat || 0));
   stratJudete = L.geoJSON(D.judete, {
     filter: f => f.geometry.type !== "Point",
-    style: f => ({ color: "#fff", weight: 1, fillColor: nuanta(+f.properties.mw_aprobat || 0, max), fillOpacity: .85 }),
+    style: f => ({ color: "#07101c", weight: 1, fillColor: nuanta(+f.properties.mw_aprobat || 0, max), fillOpacity: .85 }),
     onEachFeature: (f, l) => {
       const p = f.properties;
       l.bindTooltip(`<b>${esc(p.nume)}</b><br>${fmt(p.mw_aprobat)} MW aprobați`, { className: "tt", sticky: true });
@@ -75,7 +76,7 @@ function initHarta() {
     },
   }).addTo(harta);
   for (const p of D.parcuri) {
-    L.circleMarker([p.lat, p.lon], { radius: 6 + Math.sqrt(+p.mwp || 10) / 3, color: "#0A1A30", weight: 2,
+    L.circleMarker([p.lat, p.lon], { radius: 6 + Math.sqrt(+p.mwp || 10) / 3, color: "#07101c", weight: 2,
       fillColor: ETAPE[p.stadiu_curent]?.hex || "#888", fillOpacity: 1 })
       .bindTooltip(`<b>${esc(numeScurt(p.nume))}</b><br>${fmt(p.mwp, 1)} MWp · ${esc(ETAPE[p.stadiu_curent]?.nume || "")}`, { className: "tt" })
       .on("click", () => { location.hash = "parc-" + p.parc_id; })
@@ -137,7 +138,7 @@ function selecteazaJudet(cod) {
   judetSel = cod;
   stratJudete.eachLayer(l => {
     const sel = l.feature.properties.judet === cod;
-    l.setStyle({ weight: sel ? 3 : 1, color: sel ? "#F5B301" : "#fff" });
+    l.setStyle({ weight: sel ? 3 : 1, color: sel ? "#F5B301" : "#07101c" });
     if (sel) { l.bringToFront(); harta.fitBounds(l.getBounds(), { padding: [30, 30], maxZoom: 9 }); }
   });
   harta.eachLayer(l => { if (l instanceof L.CircleMarker) l.bringToFront(); });
@@ -454,7 +455,7 @@ function ruta() {
   setTimeout(() => harta.invalidateSize(), 0);
   if ((m = h.match(/^judet-([A-Z]{1,2})$/))) selecteazaJudet(m[1]);
   else {
-    if (judetSel) { judetSel = null; stratJudete.setStyle({ weight: 1, color: "#fff" }); harta.setView([45.85, 24.9], 6.75); }
+    if (judetSel) { judetSel = null; stratJudete.setStyle({ weight: 1, color: "#07101c" }); harta.setView([45.85, 24.9], 6.75); }
     panouTara();
   }
 }

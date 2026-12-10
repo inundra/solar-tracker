@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MWitness: aprobat pe hârtie, verificat din satelit</title>
+<meta name="description" content="MWitness verifică din satelit dacă parcurile solare aprobate în România chiar se construiesc. Pe pagina de start, o lupă care urmărește cursorul arată același loc de lângă Titu în 2024 (câmp) și în 2026 (parc solar).">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%230A1A30'/%3E%3Cpath d='M8 32Q32 10 56 32Q32 54 8 32Z' fill='none' stroke='%23F5B301' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='10' fill='%233B82F6'/%3E%3C/svg%3E">
+<link rel="preload" href="start/titu-inainte.jpg" as="image">
+<link rel="preload" href="start/titu-dupa.jpg" as="image">
+<link rel="stylesheet" href="fonturi.css">
+<link rel="stylesheet" href="start.css">
+</head>
+<body>
+<nav class="nav" aria-label="Principal">
+  <a class="marca" href="./#harta" aria-label="MWitness, deschide harta">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#0A1A30"/><path d="M7 32Q32 9 57 32Q32 55 7 32Z" fill="none" stroke="#F5B301" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="32" r="10" fill="#3B82F6"/><circle cx="35" cy="29" r="2.2" fill="#fff"/></svg>
+    <span>MWitness</span>
+  </a>
+  <div class="pastila">
+    <a href="./#harta" data-spre-harta>Hartă</a>
+    <a href="./#parcuri">Parcuri verificate</a>
+    <a href="./#atr">Companii și ATR</a>
+    <a href="./#despre">Despre date</a>
+  </div>
+  <a class="nav-dreapta" href="./#parc-DB-001" data-spre-harta>Fișa parcului Titu</a>
+</nav>
+
+<section class="erou" id="erou" tabindex="0"
+  aria-label="Imagine din satelit lângă Titu, Dâmbovița. Lupa arată același loc în iulie 2026, cu parcul solar construit; în jur, iulie 2024, câmp. Săgețile mută lupa.">
+  <div class="scena zoom" id="scena">
+    <svg class="strat strat-baza" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <image href="start/titu-inainte.jpg" width="640" height="360"/>
+    </svg>
+    <svg class="strat strat-lupa" id="lupa" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <image href="start/titu-dupa.jpg" width="640" height="360"/>
+      <polygon id="contur" class="contur" points=""/>
+    </svg>
+  </div>
+  <div class="umbra" aria-hidden="true"></div>
+
+  <div class="reticul" id="reticul" aria-hidden="true">
+    <svg viewBox="-100 -100 200 200">
+      <circle r="99" class="inel"/>
+      <path d="M-99 0H-62M62 0H99M0 -99V-62M0 62V99" class="tic"/>
+      <path d="M-14 0H-5M5 0H14M0 -14V-5M0 5V14" class="cruce"/>
+    </svg>
+    <div class="eticheta" id="eticheta">
+      <span class="e-sus" id="e-sus">44.6106°N 25.6178°E</span>
+      <span class="e-jos" id="e-jos">Sentinel-2 · 30.07.2026</span>
+    </div>
+  </div>
+
+  <h1 class="titlu">
+    <span class="r1 anim ridica" style="animation-delay:.25s">Aprobat pe hârtie.</span>
+    <span class="r2 anim ridica" style="animation-delay:.42s">Verificat din satelit.</span>
+  </h1>
+
+  <p class="stanga anim apare" style="animation-delay:.7s" id="text-stanga">
+    Statul a dat <b>1.432</b> de avize de racordare, pentru <b>82 GW</b>. Nimeni nu merge pe teren să vadă care parcuri se construiesc cu adevărat.
+  </p>
+
+  <div class="dreapta anim apare" style="animation-delay:.85s">
+    <p id="indemn">Mută cursorul peste câmpuri. În cerc vezi locul în iulie 2026, în jur același loc cu doi ani înainte. Caută parcul de la Titu.</p>
+    <a class="buton" href="./#harta" data-spre-harta>Deschide harta</a>
+  </div>
+
+  <p class="banda" aria-hidden="true">
+    <span>Copernicus Sentinel-2 L2A · ESA · 10 m/pixel</span>
+    <span class="sep">|</span>
+    <span>în cerc: <b>30.07.2026</b></span>
+    <span>în jur: <b>13.07.2024</b></span>
+    <span class="sep ascuns-mic">|</span>
+    <span class="ascuns-mic">Titu, Dâmbovița</span>
+  </p>
+  <span class="jos" aria-hidden="true">derulează pentru hartă ↓</span>
+</section>
+<div class="voal" aria-hidden="true"></div>
+
+<script src="start.js"></script>
+</body>
+</html>
