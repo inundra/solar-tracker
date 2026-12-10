@@ -16,6 +16,17 @@ Template:
 
 ---
 
+## 2026-12-11 · P16 / P12 · Visual inspection of the remaining big errors (diagnosis only, nothing changed)
+- **Done:** S2 true-colour PNGs with overlays in `data/inspect/` (display-only script, session scratchpad; P16 masks vectorised first because a thumbnail request cannot carry the inline OSM training data): Tismana 1 Aug 2023–2026 + change zone coloured by change year; Titu P16 mask on the clearest summer-2026 scene (2026-08-30); the two worst OSM over-counts with their P16 masks and OSM outlines.
+- **Why:** item 4 of the improvement list (said, not done until now): know whether the remaining errors are the detector, the rules or the reference data before the hand-in.
+- **Result:**
+  1. **Tismana 1, clearing −430 d:** the zone mixes change years (2023 59.5 ha, 2024 52.2 ha, 2025 5.2 ha, 2026 42.1 ha). Aug 2023 → Aug 2024 the whole landscape, inside and outside the AOI, turns brown: the dry 2024 summer on the dump grassland, read as a lasting vegetation loss. The real works (smooth levelled strips) are the 2026 part. So the error is a **drought false clearing**, not the zone code.
+  2. **Titu, MWp −55%:** the P16 mask (24.6 ha) covers the visible dark array rows well; the rest of the AOI is crops. Not a detector miss: 54.28 MWp on ~25 ha visible array is ~2.2 MWp/ha, ~2× the calibration parks. Either a very dense layout or the reported MWp covers more than this block (the block was never confirmed as Enery Titu, LOG 2026-11-14).
+  3. **OSM over-counts** `osm-w719958556` (Pian del Sol, 4 MW tag, +325%) and `osm-w801639532` (Grojdibodu, 10 MW tag, +143%): masks lie inside the OSM outlines and fill them (17.3 / 24.7 ha), no spill onto fields. The tags give 0.17 / 0.32 MW per outline ha: old low-density parks or AC tags. Reference-data limit, not the detector.
+- **Not checked / risks:** Ișalnița's −66% MWp not re-inspected (known: built during the mask window, LOG step 11). One scene per image; no hi-res basemap.
+- **Next (after 11 Dec):** drought guard for clearings (same-year regional vegetation drop outside the AOI), confirm Titu's identity / capacity, keep old or AC-tagged OSM parks out of MWp tests, more calibration parks.
+- **Commit:** pipeline/changezone-fix
+
 ## 2026-12-11 · P8 · MWp interval coverage check (protocol fixed before results)
 - **Done:** both candidates scored offline with `osmpanels.score` / `run.calibration_table` (no EE). Calibration densities (P16): Ciorani 0.88, Rătești 1.03, Studina 1.20, Văcărești 0.85 MWp/ha. Measured coverage written into `CONTRACT.md` and `README.md` (`mwp`).
 - **Why:** 0 of 4 scored intervals contain the reported MWp (external review `lastresort.md`, point 3.2): the interval may claim more than it delivers.
