@@ -54,11 +54,11 @@ def build_output(site: dict, df, meta: dict, res: dict, area, est: dict | None, 
     }
 
 
-def calibration_table(p: dict) -> pd.DataFrame:
-    """Panel area (from data/panelmask/) and calibration MWp of every park, same rows as `python -m src.mwp`."""
+def calibration_table(p: dict, scored_id: str) -> pd.DataFrame:
+    """Panel area (panelmask.for_mwp) and calibration MWp of every park, same rows as `python -m src.mwp`."""
     rows = []
     for s in sites.load_all():  # CALIB parks calibrate the density too
-        rows.append({"site_id": s["id"], "panel_area_ha": panelmask.area_ha(panelmask.load(s["id"]), p),
+        rows.append({"site_id": s["id"], "panel_area_ha": panelmask.area_ha(panelmask.for_mwp(s["id"], scored_id, p), p),
                      "reported_mwp": mwp.calibration_mwp(s)})
     return pd.DataFrame(rows, columns=["site_id", "panel_area_ha", "reported_mwp"])
 
@@ -95,7 +95,7 @@ def main(argv=None, log_dir: Path = LOG_DIR, out_dir: Path = OUT_DIR) -> None:
     _, meta = extract.load(site["id"])
     log.info("%s: %s", site["id"], extract.summary(df))
     res = stage.decide(df, p)
-    table = calibration_table(p)
+    table = calibration_table(p, site["id"])
     mine = table.loc[table["site_id"] == site["id"], "panel_area_ha"].dropna()
     area = float(mine.iloc[0]) if len(mine) else None
     est = mwp.estimate(site["id"], area, table, p)

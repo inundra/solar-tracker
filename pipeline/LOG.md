@@ -16,6 +16,14 @@ Template:
 
 ---
 
+## 2026-12-10 · P16 · step 8: MWp area switched to the P16 detector (human decision)
+- **Done:** `mwp.area_mask: p16` in `config/params.yaml` (`rf4` restores the 4-class masks). `panelmask.for_mwp(site, scored, p)`: P16 masks from `data/p16/panelmask/`; for a scored park with a `without_<scored>/` folder (Titu, Ișalnița, Văcărești) the calibration masks come from there, a missing one drops out instead of falling back to the leaky mask. Used by `run.calibration_table` and `python -m src.mwp`. Giurgiu P16 mask made (`data/logs/osmpanels-mask_20261210-114846.log`: 43.72 ha, 35 scenes; 4-class 41.55 ha). All 7 scored sites re-run from cache; old outputs kept in `data/outputs_rf4_20261210/`. 1 test added.
+- **Why:** human chose the switch on the step-7 evidence (21 OSM test parks never used: median |mid err| 69% → 27%, no empty masks), recorded in `docs/decizii/2026-12-10_mwp-p16.md`.
+- **Result:** check-run `data/check_runs/2026-12-10_850ce04-dirty.md`. MWp interval, 4-class → P16 (reported): Titu [21.5, 43.8] → [20.6, 28.5] (54.28, mid −40% → −55%); Ișalnița [3.1, 6.2] → [24.8, 35.7] (90, −95% → −66%); Văcărești [138.2, 288.0] → [130.3, 178.3] (126, +69% → +22%); Giurgiu [47.4, 96.5] → [35.1, 50.6] (52, +38% → −18%). Mean |mid err| 60% → 40%; inside 1/4 → 0/4. Tismana 1/2, Rovinari: no panels yet, MWp null both ways. Stage series identical on all 7 (stage acc mean 79%). Titu / Ișalnița / Văcărești match the step-7 leak-free chain to 0.1 MWp.
+- **Not checked / risks:** Giurgiu is a second look at the P17 park (nothing tuned on it; first score was with the 4-class mask). P16 intervals are narrower, so "inside" got worse while the error shrank. Tismana / Rovinari calibration masks include their own hand labels (they have no reported MWp, nothing scored on them). The P16 masks live under `data/p16/` (gitignored): a fresh machine must rebuild them with `osmpanels mask`.
+- **Next:** test band ratios in the production 4-class RF (stage), then P14 freeze.
+- **Commit:** pipeline/p16-mwp-switch
+
 ## 2026-12-10 · P16 · step 7: overnight results, leak-free chain and 21-park OSM MWp test (scored per step-6 protocol)
 - **Done:** `run_p16_night.ps1` ran all 32 jobs (01:47–04:09, 0 failed; `mask --site studina --without isalnita` hit an EE "Computation timed out" once, passed on retry), summary `data/p16/night_summary.txt`. Scored once, nothing changed after: `osmpanels score` (log `data/logs/osmpanels-score_20261210-040940.log`) and the leak-free chain (same `osmpanels.score` / `mwp.estimate` path, calibration masks from `data/p16/panelmask/without_<park>/`; ad-hoc script, not committed). No code change.
 - **Why:** step-6 protocol: remove the hand-label leak from the in-sample chain, then one out-of-sample MWp test on parks never used.

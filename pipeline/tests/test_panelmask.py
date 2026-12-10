@@ -44,3 +44,15 @@ def test_mask_ee_titu():
     df, _ = extract.load("titu")
     res = panelmask.make(sites.get("titu"), panelmask.window(df, p)[-3:], p)
     assert res["panel_ha"] >= 0 and len(res["scenes"]) == 3 and res["n_matched"] == 3
+
+
+def test_for_mwp_takes_calibration_masks_made_without_the_scored_park(tmp_path):
+    p16 = {"mwp": {"area_mask": "p16"}}
+    panelmask.save({"panel_ha": 10.0}, "ratesti", tmp_path)                       # trained with every hand park
+    panelmask.save({"panel_ha": 9.0}, "ratesti", tmp_path / "without_titu")       # trained without Titu's labels
+    panelmask.save({"panel_ha": 5.0}, "titu", tmp_path)
+    assert panelmask.for_mwp("ratesti", "titu", p16, tmp_path)["panel_ha"] == 9.0
+    assert panelmask.for_mwp("titu", "titu", p16, tmp_path)["panel_ha"] == 5.0   # own mask: own folder
+    assert panelmask.for_mwp("ratesti", "rovinari", p16, tmp_path)["panel_ha"] == 10.0  # no without_rovinari folder
+    assert panelmask.for_mwp("studina", "titu", p16, tmp_path) is None            # missing: dropped, no leaky fallback
+    assert panelmask.for_mwp("ratesti", "titu", {"mwp": {"area_mask": "rf4"}}, tmp_path) == panelmask.load("ratesti")

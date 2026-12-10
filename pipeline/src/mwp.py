@@ -90,7 +90,7 @@ def main() -> None:
              p["mwp"]["target_rel_error"], p["mwp"]["dc_ac_ratio"])
     rows = []
     for s in sites.load_all():  # CALIB parks too: they exist for this table
-        mask = panelmask.load(s["id"]) or {}
+        mask = panelmask.for_mwp(s["id"], s["id"], p) or {}  # p16: own-folder masks, not the per-park leak-free ones
         log.info("%s mask scenes=%d classifier_trained_on=%s made_at=%s", s["id"], len(mask.get("scenes", [])),
                  mask.get("classifier_trained_on"), mask.get("made_at"))
         rows.append({"site_id": s["id"], "panel_area_ha": panelmask.area_ha(mask, p),

@@ -83,6 +83,17 @@ def load(site_id: str, mask_dir: Path = MASK_DIR) -> dict | None:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
 
+def for_mwp(site_id: str, scored_id: str, p: dict, base: Path = MASK_DIR.parent / "p16" / "panelmask") -> dict | None:
+    """Mask whose area feeds the MWp of `scored_id` (mwp.area_mask). p16: the scored park's own mask from `base`
+    (made without its own labels); other parks' masks from base/without_<scored_id> when that folder exists
+    (`osmpanels mask --site X --without <scored_id>`), so the calibration never saw the scored park's labels.
+    A mask missing from that folder is None (park dropped), not a fall back to the leaky one."""
+    if p["mwp"]["area_mask"] == "rf4":
+        return load(site_id)
+    leak_free = base / f"without_{scored_id}"
+    return load(site_id, leak_free if site_id != scored_id and leak_free.is_dir() else base)
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(prog="src.panelmask")
     who = ap.add_mutually_exclusive_group(required=True)
