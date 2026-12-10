@@ -16,6 +16,21 @@ Template:
 
 ---
 
+## 2026-12-10 · P16 · step 7: overnight results, leak-free chain and 21-park OSM MWp test (scored per step-6 protocol)
+- **Done:** `run_p16_night.ps1` ran all 32 jobs (01:47–04:09, 0 failed; `mask --site studina --without isalnita` hit an EE "Computation timed out" once, passed on retry), summary `data/p16/night_summary.txt`. Scored once, nothing changed after: `osmpanels score` (log `data/logs/osmpanels-score_20261210-040940.log`) and the leak-free chain (same `osmpanels.score` / `mwp.estimate` path, calibration masks from `data/p16/panelmask/without_<park>/`; ad-hoc script, not committed). No code change.
+- **Why:** step-6 protocol: remove the hand-label leak from the in-sample chain, then one out-of-sample MWp test on parks never used.
+- **Result:**
+  1. **Leak-free chain** (own mask already trained without own labels; calibration masks without the scored park's labels): Titu [20.6, 28.5] vs 54.28, mid **−55%** (leaky −55%); Ișalnița [24.8, 35.7] vs 90, **−66%** (leaky −66%); Văcărești [130.3, 178.3] vs 126, **+22%** (leaky +23%). None inside. The leak moved calibration areas by < 1 ha except Văcărești in the Titu chain (148.5 → 137.0 ha): it did not flatter the step-5 numbers.
+  2. **OSM test, 21 of 21 parks done**, 13–63 scenes each, density from the 4 calibration parks:
+     | detector | mean \|mid err\| | median \|mid err\| | inside interval | parks read as ~empty (≤ −95%) |
+     |---|---|---|---|---|
+     | today's 4-class RF | 63% | 69% | 9 / 21 | 7 |
+     | P16 (OSM + hand, ratios) | **50%** | **27%** | 9 / 21 | 0 |
+     P16 closer on **17 of 21** parks, worse on 4. Breakdown by tag size (chosen after seeing results, descriptive only): MW ≥ 20 (11 parks) median 46% → 17%, inside 6 → 5; MW < 20 (10 parks) 82% → 48%, inside 3 → 4. P16's big misses are over-counts on small old parks (osm-w719958556 4 MW tag on 17 ha mask: +325%; osm-w801639532 +143%) and one under-count (osm-w1449302509, 101 MW tag, 41 ha mask: −60%).
+- **Not checked / risks:** OSM MW tags mix AC/DC and old low-density parks (limit written down in step 6), so absolute errors are noisy; the head-to-head on the same parks is the result. Test masks cover outline + 200 m, so over-counts may partly be neighbouring fields: masks not inspected visually. Titu / Ișalnița undercount is real, not a leak artefact. Still not a substitute for a fresh ground-truth park.
+- **Next:** human decisions: (1) switch MWp area to the P16 detector (needs a `docs/decizii/` note; evidence: same inside count, median error 69% → 27%, no empty masks); (2) ratios for the production 4-class RF; (3) push branch to `main` or PR. Then visual check of the over-count test parks and the Titu mask.
+- **Commit:** pipeline/p16-osm-panel-detector
+
 ## 2026-12-10 · P16 · step 6: leak-free MWp chain + OSM MWp test, protocol fixed before the overnight run
 - **Done:** `osmpanels mask --without Y` (detector trained without the park itself and without Y's hand labels → `data/p16/panelmask/without_Y/`), `osmpanels testset` → `checks/osm_test_parks.geojson` (21 parks, 656 MW tagged: shortlisted like the training parks, OSM MW tag, not in `labels/osm_parks.geojson`, ≥ 5 km from every training park and every `sites.yaml` park), `osmpanels test --park` (scenes from `osm_panels.test_window` over outline + `test_buffer_m` 200 m; panel mask with the P16 detector trained on the 34 OSM parks + all 6 hand parks, and with today's 4-class RF trained on all 6 hand parks, production features) → `data/p16/test/<id>.json`, `osmpanels score` (offline). `panelmask.make(aoi=)` for outlines not in `sites.yaml`. `run_p16_night.ps1`: 32 jobs, one park per process, resume / retry / memory checks. 2 tests (100 offline pass).
 - **Protocol (fixed now, before any test-park result):**
