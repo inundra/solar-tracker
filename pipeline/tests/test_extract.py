@@ -48,6 +48,7 @@ def test_cache_used_unless_refresh(tmp_path, monkeypatch):
     monkeypatch.setattr(extract.params, "hash_", lambda: "h")
     monkeypatch.setattr(extract.classify, "for_site", lambda *a: (None, []))   # independent of the real labels/
     monkeypatch.setattr(extract.classify, "labelled_parks", lambda: [])
+    monkeypatch.setattr(extract, "panel_detector", lambda *a: None)                # no EE / OSM samples
     first = extract.extract(SITE, "2026-01-01", "2026-02-01", P, refresh=False, ts_dir=tmp_path)
     again = extract.extract(SITE, "2026-01-01", "2026-02-01", P, refresh=False, ts_dir=tmp_path)
     extract.extract(SITE, "2026-01-01", "2026-02-01", P, refresh=True, ts_dir=tmp_path)

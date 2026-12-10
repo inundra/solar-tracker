@@ -16,6 +16,13 @@ Template:
 
 ---
 
+## 2026-12-10 · P16 · step 10 protocol: modules / construit from the P16 detector (fixed before results)
+- **Done:** extract can add `frac_p16` / `zone_frac_p16` per S2 scene (P16 binary detector, trained without the park's own hand labels, `extract.panel_detector`; one reduceRegion per scene with the 4-class shares). `stage.panel_source` (`rf4` default, unchanged results) = `p16` makes modules, plateau and construit read `frac_p16`. 2 tests (stage switch, column order); extract cache test stubs the detector.
+- **Why:** modules dates are late (Ișalnița +150 d, Titu +232 d, Văcărești +278 d) and the 4-class RF misses panels the P16 detector finds; P12e (mask window from the modules date) needs a modules date that isn't late.
+- **Protocol (before results):** re-extract the 7 scored parks over each cache's own date range (no new scenes), change zones unchanged; sanity: 4-class `frac_*` equal to the cached ones. Then check-run with `panel_source` rf4 vs p16, **no threshold changed** (`panel_min` 0.10 etc.). Adopt p16 only if mean |modules err| falls, mean stage acc does not drop, and no TRACK park gets a modules date. Giurgiu reported on its own (only out-of-sample park); the rest is in-sample.
+- **Result:** no run yet.
+- **Commit:** pipeline/p16-mwp-switch
+
 ## 2026-12-10 · P16 · step 9: band ratios in the production 4-class RF tried and rejected (human asked to test)
 - **Done:** `classifier.ratios` set to `osm_panels.ratios` (not committed); per scored park, change zone rebuilt and extract re-run over the cached date range only (no new scenes), then `src.run` + check-run. Production restored after: params reverted, caches back from `data/ratios_test/backup/`, check-run re-run gives the baseline again (stage 79%, |clearing| 123 d, |modules| 189 d). Ratio-run caches and outputs kept in `data/ratios_test/with_ratios/`; its check-run file was overwritten by the restore run (same commit name), numbers below.
 - **Why:** human decision (2026-12-10): test ratios for stages before deciding; they help the P16 panel detector.

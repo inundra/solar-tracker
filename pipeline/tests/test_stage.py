@@ -213,3 +213,20 @@ def test_params_block():
     assert {"veg_drop", "bare_min", "panel_min", "built_frac", "confirm_n", "window_days", "min_obs_window",
             "plateau_growth", "peak_months", "max_lead_days"} <= set(p)
     assert stage.STAGES == (NOT, BUILDING, BUILT, UNSURE)
+
+
+def test_panel_source_p16_reads_frac_p16_and_needs_it():
+    """stage.panel_source: p16 dates modules from the P16 detector's share; the 4-class frac_panel is ignored."""
+    rows = farm(every("2023-01-01", "2023-12-31")) + [s2(d, 0.3, 0.5) for d in every("2024-01-05", "2024-03-31")]
+    rows += [s2(d, 0.3, 0.3, 0.0) for d in every("2024-04-05", "2025-10-10")]  # 4-class sees no panels
+    df = frame(rows)
+    df["frac_p16"] = df["frac_panel"]
+    df.loc[df["date"] >= "2024-05-01", "frac_p16"] = 0.4                        # P16 sees them from May 2024
+    p16 = {**P, "stage": {**P["stage"], "panel_source": "p16"}}
+    assert stage.decide(df, P)["modules_date"] is None
+    assert stage.decide(df, p16)["modules_date"]["to"] == "2024-05-15"
+    try:
+        stage.decide(frame(rows), p16)
+        assert False, "no frac_p16 must raise"
+    except ValueError:
+        pass

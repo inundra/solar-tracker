@@ -27,6 +27,7 @@ stage:
   min_obs_window: 2         # fewer clear S2 obs than this in the window → candidate for nesigur
   peak_months: [5, 6, 7, 8] # a clearing counts only if vegetation stays down through the next one of these (crop rotation, decided 2026-12-09)
   max_lead_days: 548        # a clearing more than this before the modules date is farming, not works (18 months, prior; P12 Titu, 2026-12-09)
+  panel_source: rf4         # rf4 = frac_panel of the 4-class RF; p16 = frac_p16 of the P16 detector (P16 step 10 test)
 
 mwp:
   density_mwp_per_ha: null  # not set by hand: src/mwp.py fits it per park from the OTHER parks' reported_mwp (P8)
