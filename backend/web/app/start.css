@@ -5,7 +5,7 @@
   --mut: #8a8f98;
   --line: #1f2023;
   --galben: #f2c94c;
-  --mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --mono: 'Inter', system-ui, sans-serif;
   --r: 170px;               /* raza lupei */
 }
 * { box-sizing: border-box; }
@@ -70,7 +70,7 @@ a { color: inherit; text-decoration: none; }
 .eticheta {
   position: absolute; left: 80%; top: 80%;
   display: flex; flex-direction: column; gap: 3px;
-  font-family: var(--mono); font-size: 11px; letter-spacing: 0; line-height: 1.3;
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0; line-height: 1.35; font-variant-numeric: tabular-nums;
   white-space: nowrap; color: rgba(255,255,255,.75);
   padding: 6px 9px; border-left: 1px solid rgba(255,255,255,.35);
   background: rgba(8,9,10,.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
@@ -108,7 +108,7 @@ a { color: inherit; text-decoration: none; }
 .indemn { margin: 0; font-size: 12.5px; color: var(--mut); pointer-events: none; }
 .banda {
   position: absolute; z-index: 50; right: 32px; bottom: 24px; margin: 0;
-  font-family: var(--mono); font-size: 11px; letter-spacing: 0; color: #62666d;
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0; color: #8a8f98;
   pointer-events: none;
 }
 
@@ -148,9 +148,9 @@ body.alb .voal { opacity: 1; }
 @media (max-width: 640px) {
   :root { --r: 120px; }
   .mesaj { left: 20px; right: 20px; bottom: 48px; }
-  .banda { left: 20px; right: 20px; bottom: 18px; font-size: 10px; }
+  .banda { left: 20px; right: 20px; bottom: 18px; font-size: 12px; }
   /* pe telefon eticheta stă în lupă, jos, ca să nu acopere textul */
-  .eticheta, .reticul.st .eticheta, .reticul.sus .eticheta { font-size: 10px; left: 50%; right: auto; top: 14%; bottom: auto; transform: translateX(-50%); text-align: left; border-right: 0; border-left: 1px solid rgba(255,255,255,.35); }
+  .eticheta, .reticul.st .eticheta, .reticul.sus .eticheta { font-size: 12px; left: 50%; right: auto; top: 14%; bottom: auto; transform: translateX(-50%); text-align: left; border-right: 0; border-left: 1px solid rgba(255,255,255,.35); }
   .erou.pe-parc .eticheta { border-left-color: var(--galben) !important; }
 }
 @media (hover: none) { .buton kbd { display: none; } }

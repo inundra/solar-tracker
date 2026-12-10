@@ -69,12 +69,15 @@ const CONTUR = "#08090a";
 function initHarta() {
   // harta nu pleacă departe de România: pan limitat la țară plus o margine mică, zoom minim cât să încapă țara
   const RO = L.latLngBounds([43.6, 20.2], [48.3, 29.8]);
-  const LIMITE = RO.pad(0.12);
+  // la vest, marginea e mai mare: acolo stă panoul de filtre, care acoperă o parte din hartă
+  const LIMITE = L.latLngBounds([43.0, 15.5], [48.9, 30.9]);
   harta = L.map("harta", { zoomSnap: 0.25, scrollWheelZoom: true, zoomControl: false,
     maxBounds: LIMITE, maxBoundsViscosity: 1.0 }).setView([45.85, 25.6], 7);
   const zoomMinim = () => harta.setMinZoom(Math.max(5, harta.getBoundsZoom(LIMITE, false) - 0.25));
   zoomMinim();
   harta.on("resize", zoomMinim);
+  vedereTara(false);
+  harta.on("movestart", () => harta.eachLayer(l => l.closeTooltip && l.closeTooltip()));
   L.control.zoom({ position: "bottomright" }).addTo(harta);
   fundalOsm(harta);
   const max = Math.max(...D.judete.features.map(f => +f.properties.mw_aprobat || 0));
@@ -114,6 +117,14 @@ function aplicaFiltre() {
   const c = $("#nr-vizibile"); if (c) c.textContent = `${D.parcuri.filter(vizibil).length} din ${D.parcuri.length} parcuri pe hartă`;
 }
 
+// toată țara, în spațiul rămas liber lângă panoul de filtre
+function vedereTara(anim) {
+  const lat = window.innerWidth > 900;
+  const opt = { paddingTopLeft: [lat ? 350 : 10, 10], paddingBottomRight: [10, 10] };
+  const b = L.latLngBounds([43.6, 20.2], [48.3, 29.8]);
+  anim ? harta.flyToBounds(b, { ...opt, duration: .6 }) : harta.fitBounds(b, opt);
+}
+
 function panouFiltre() {
   const r = D.rezumat;
   const jud = D.judete.features.map(f => f.properties).sort((a, b) => a.nume.localeCompare(b.nume, "ro"));
@@ -121,11 +132,10 @@ function panouFiltre() {
   const cate = st => D.parcuri.filter(p => p.stadiu_curent === st).length;
   $("#panou-filtre").innerHTML = `
     <div class="sect">
-      <h1>${fmt(r.mw_aprobat / 1000, 0)} GW aprobați. Cât se construiește?</h1>
-      <p class="mic">Avizele de racordare (ATR) date de stat pentru parcuri solare și baterii, și parcurile pe care le-am verificat din satelit, lună de lună.</p>
+      <h2>România</h2>
       <div class="cifre">
+        <div class="cifra"><b>${fmt(r.mw_aprobat / 1000, 0)} GW</b><span>aprobați</span></div>
         <div class="cifra"><b>${fmt(r.nr_atr)}</b><span>ATR-uri</span></div>
-        <div class="cifra"><b>${fmt(r.nr_companii)}</b><span>companii</span></div>
         <div class="cifra"><b>${fmt(r.nr_parcuri)}</b><span>verificate</span></div>
       </div>
     </div>
@@ -163,7 +173,7 @@ function detaliiJudet() {
   if (!judetSel) {
     const j = D.judete.features.map(f => f.properties).filter(p => +p.mw_aprobat > 0).sort((a, b) => b.mw_aprobat - a.mw_aprobat);
     const max = j[0]?.mw_aprobat || 1;
-    loc.innerHTML = `<p class="mic">Alegeți un județ sau dați click pe hartă. Cei mai mulți MW aprobați:</p>
+    loc.innerHTML = `<p class="mic">Cei mai mulți MW aprobați</p>
       <div class="bare">${j.slice(0, 6).map(p => `<button class="bara-rand" data-j="${esc(p.judet)}">
         <span>${esc(p.nume)}</span><i style="width:${(100 * p.mw_aprobat / max).toFixed(1)}%"></i><span class="n">${fmt(p.mw_aprobat)}</span></button>`).join("")}</div>`;
     $$("#detalii-judet .bara-rand").forEach(b => b.onclick = () => { location.hash = "judet-" + b.dataset.j; });
@@ -204,7 +214,7 @@ function deselecteazaJudet() {
   if (!judetSel) return;
   judetSel = null;
   stratJudete.setStyle({ weight: 1, color: CONTUR });
-  harta.flyTo([45.85, 25.6], 7, { duration: .6 });
+  vedereTara(true);
   if ($("#f-judet")) $("#f-judet").value = "";
   detaliiJudet();
 }
@@ -245,7 +255,10 @@ async function fisaParc(id) {
   if (!p) { sec.innerHTML = `<div class="gol-stare">Nu găsim parcul „${esc(id)}”. <a href="#parcuri">Înapoi la parcuri</a></div>`; return; }
   parcSel = id;
   aplicaFiltre();
-  harta.flyTo([p.lat, p.lon], Math.max(harta.getZoom(), 10), { duration: .7 });
+  // parcul ajunge în mijlocul hărții rămase între panoul din stânga și fișă; zoom de județ, ca să rămână context
+  const z = Math.min(Math.max(harta.getZoom(), 8.5), 9.5);
+  const lat = window.innerWidth > 900 ? harta.unproject(harta.project([p.lat, p.lon], z).add([80, 0]), z) : L.latLng(p.lat, p.lon);
+  harta.flyTo(lat, z, { duration: .6 });
   $("#sertar-titlu").textContent = `${numeJudet(p.judet)} · ${p.parc_id}`;
   $("#sertar-inchide").setAttribute("href", judetSel ? "#judet-" + judetSel : "#harta");
   const prima = st => p.stadii_adevar.find(s => s.stadiu === st)?.luna;
@@ -454,7 +467,7 @@ function paginaAtr() {
 function paginaDespre() {
   const r = D.rezumat;
   $("#v-despre").innerHTML = `<h1>Despre date</h1>
-    <p class="lead">De unde vine fiecare număr din pagină și ce lipsește încă.</p>
+    <p class="lead">De unde vine fiecare număr din pagină.</p>
     <h2>Ce folosim</h2>
     <ul><li><b>Lista ATR-urilor</b> publicată de Guvern în 2026: ${fmt(r.nr_atr)} avize, ${fmt(r.mw_aprobat)} MW, ${fmt(r.nr_companii)} companii.
         Lista dă titularul, CUI-ul, puterea și județul, dar nu și locul exact.</li>
@@ -463,13 +476,10 @@ function paginaDespre() {
       <li><b>Imaginile</b> sunt chiar scenele Sentinel-2 din notițele noastre, decupate din arhiva publică Copernicus (10 m pe pixel).
         Pentru parcurile fără etape lunare am luat cea mai senină imagine din fiecare vară, 2022–2026.</li>
       <li><b>Contururile județelor</b>: geoBoundaries (CC BY 4.0).</li></ul>
-    <h2>Ce nu e încă aici</h2>
-    <ul><li>Detecțiile automate din satelit. Apar pe hartă după rularea finală a pipeline-ului.</li>
-      <li>Legătura automată dintre un parc și ATR-ul lui. Fără coordonate în lista Guvernului, o confirmăm de mână, cu sursa.</li></ul>
-    <h2>Cum se reface</h2>
-    <p>Din rădăcina repo-ului: <code>bash backend/incarca_tot.sh</code>, apoi <code>python backend/src/imagini_sentinel.py</code> și
-      <code>python backend/src/exporta_demo.py</code>. Ca să porniți doar pagina: <code>python backend/demo.py</code>.</p>
-    <p class="mic">Date exportate pe ${esc(zi(r.exportat_la))}. Echipa Inundra, Rospin Data Processing Masterclass 2026.</p>`;
+    <h2>Limite</h2>
+    <ul><li>Lista Guvernului nu dă locul exact al unui ATR. Legătura dintre un parc și ATR-ul lui o confirmăm de mână, cu sursa.</li>
+      <li>Deocamdată parcurile sunt verificate de echipă. Detecția automată pe toată țara e în lucru.</li></ul>
+    <p class="mic">Date actualizate pe ${esc(zi(r.exportat_la))}.</p>`;
 }
 
 /* ---------- căutarea rapidă (Cmd+K) ---------- */
