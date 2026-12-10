@@ -113,7 +113,7 @@ def extract(site: dict, start: str, end: str, p: dict, refresh: bool = False, ts
     zone_fc = changezone.load(site["id"])
     zone = changezone.geometry(zone_fc)
     log.info("change zone for %s: %s", site["id"], f"{len(zone_fc['features'])} polygons" if zone else "none: zone_frac_* empty")
-    p16 = panel_detector(site["id"], p)
+    p16 = panel_detector(site["id"], p) if p.get("stage", {}).get("panel_source") == "p16" else None  # unused otherwise: ~50 min a park
     df = to_frame(fetch(site, start, end, p, clf, zone, p16 and p16[:2]), p)
     meta = {"site_id": site["id"], "date_range": [start, end], "end_exclusive": True,
             "collections": [s2.S2, s2.CSP, s1.S1], "s1_orbit": site["s1_orbit"], "params_hash": params.hash_(),

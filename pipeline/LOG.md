@@ -16,6 +16,13 @@ Template:
 
 ---
 
+## 2026-12-11 · P12 · change-zone MultiPolygon bug fix (protocol fixed before results)
+- **Done:** `changezone.geometry` kept only `Polygon` features of the `reduceToVectors` output and dropped every `MultiPolygon`: 60–91% of each park's zone area (kept / dropped ha: Tismana 1 22.6 / 147.1, Giurgiu 4.2 / 42.6, Văcărești 16.9 / 81.6, Titu 3.3 / 12.7, Rovinari 27.7 / 79.9, Tismana 2 24.8 / 57.9, Ișalnița 9.0 / 13.5). New pure `changezone.polygons` unpacks both; 1 test. Extract computes the P16 share only when `stage.panel_source` is `p16` (it ran unused since step 10, ~50 min a park); `s2.fetch_months` back to 12. Found by an external review (`lastresort.md`, 11 Dec), confirmed on the cached zone files.
+- **Why:** the 2026-12-09 change-zone rule is "pixels vegetated every earlier summer, lastingly not after"; the code applied it to a fraction of those pixels. A correctness fix, not a tuning choice.
+- **Protocol (before results):** zone files unchanged (`data/changezone/`, 6-park classifier, 9 Dec); re-extract the 7 scored parks over each cache's date range; check 4-class whole-AOI `frac_*` unchanged; outputs + check-run. **Adopted whatever the numbers** (the stage rules were tuned on the buggy zones, so in-sample parks may get worse); no threshold re-tuned tonight. Report per park against the P14 freeze (`data/check_runs/2026-12-10_d9c27a1.md`). If it is much worse the human decides which outputs to hand in; the bug is logged either way.
+- **Result:** no run yet.
+- **Commit:** pipeline/changezone-fix
+
 ## 2026-12-10 · P15 · README for a from-scratch run
 - **Done:** `README.md`: Giurgiu in the site list; run steps 4a–4c for the P16 detector (sample OSM + hand parks, `osmpanels mask` incl. the `without_<id>` calibration sets), old `panelmask --all` marked optional (`area_mask: rf4` only); `panel_area_ha` and `classifier_trained_on` rows say the MWp area comes from P16; note to extract every park before sampling (extract computes the unused P16 share once samples exist, ~50 min a park). `osmpanels` docstring no longer says "not used in outputs". Docs only, no behaviour change after the P14 freeze.
 - **Why:** P15 done-when: a teammate can run one site from scratch.

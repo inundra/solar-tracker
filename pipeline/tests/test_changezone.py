@@ -30,3 +30,11 @@ def test_zone_ee_small():
     s = {y: ids[:6] for y, ids in changezone.seasons(df, p).items() if y >= 2024}
     fc = changezone.make(sites.get("tismana_2"), s, p)
     assert fc["type"] == "FeatureCollection"
+
+
+def test_polygons_keeps_multipolygon_parts():
+    sq = lambda x: [[[x, 0], [x + 1, 0], [x + 1, 1], [x, 0]]]
+    fc = {"features": [{"geometry": {"type": "Polygon", "coordinates": sq(0)}},
+                       {"geometry": {"type": "MultiPolygon", "coordinates": [sq(2), sq(4)]}}]}
+    assert changezone.polygons(fc) == [sq(0), sq(2), sq(4)]
+    assert changezone.polygons(None) == []

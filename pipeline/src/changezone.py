@@ -78,9 +78,19 @@ def make(site: dict, by_year: dict[int, list[str]], p: dict, clf=None) -> dict:
     return {"type": "FeatureCollection", "features": out["features"]}
 
 
+def polygons(fc: dict | None) -> list:
+    """Every polygon of the zone: reduceToVectors gives Polygon and MultiPolygon features (MultiPolygons were dropped
+    until 2026-12-11, 60-91% of each park's zone area)."""
+    out = []
+    for f in (fc or {}).get("features", []):
+        g = f["geometry"]
+        out += [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"] if g["type"] == "MultiPolygon" else []
+    return out
+
+
 def geometry(fc: dict | None):
     """ee.Geometry of the zone, or None when there is none."""
-    polys = [f["geometry"]["coordinates"] for f in (fc or {}).get("features", []) if f["geometry"]["type"] == "Polygon"]
+    polys = polygons(fc)
     if not polys:
         return None
     import ee
