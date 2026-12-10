@@ -23,7 +23,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src import classify, ee_client, extract, labels, mwp, panelmask, params, s2, sites
+from src import classify, ee_client, extract, labels, mwp, panelmask, params, s2, sites, stage
 from src.log import setup_logging
 
 PARKS = labels.DIR / "osm_parks.geojson"
@@ -368,7 +368,8 @@ def main(argv=None) -> None:
     if args.cmd == "mask":
         site = sites.get(args.site)
         df, _ = extract.load(site["id"])
-        scenes = panelmask.window(df, p)
+        mod = stage.decide(df, p)["modules_date"] if p["panel_mask"]["from_modules"] else None
+        scenes = panelmask.window(df, p, mod and mod["from"])
         without = (args.without,) if args.without else ()
         clf, hand = detector(site["id"], read_dir(DATA / "samples"), p, without)
         res = panelmask.make(site, scenes, p, clf, panel=1)

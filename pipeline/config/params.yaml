@@ -8,7 +8,7 @@ s2:
   clear_threshold: 0.60     # Cloud Score+ cs_cdf, from project README
   min_clear_frac: 0.80      # share of AOI pixels clear for a scene to count
   scale_m: 10
-  fetch_months: 3           # extract: one getInfo per this many months (12 until P16 step 10: 4-class + P16 RF on a year of scenes exceeded EE memory)
+  fetch_months: 1           # extract: one getInfo per this many months (12 until P16 step 10: 4-class + P16 RF exceeded EE memory on a year (Isalnita) and 3 months (Titu))
 
 s1:
   instrument_mode: IW
@@ -42,6 +42,7 @@ panel_mask:                 # src/panelmask.py: per-pixel vote over a year of cl
   months_back: 12
   min_share: 0.5            # pixel is panel if classed panel in >= this share of its clear scenes; tune leave-one-park-out
   min_obs: 6                # clear scenes a pixel (and the window) needs
+  from_modules: false       # P12e: `osmpanels mask` window starts at the stage modules date (P16 step 11 test; OSM test parks have no stage series)
 
 classifier:
   trees: 200

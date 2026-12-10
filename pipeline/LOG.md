@@ -16,6 +16,13 @@ Template:
 
 ---
 
+## 2026-12-10 · P16 · step 11 protocol: P16 mask window from the modules date (P12e; fixed before results)
+- **Done:** `panelmask.window(df, p, since)` drops scenes before `since`; `panel_mask.from_modules` (false default) makes `osmpanels mask` start the window at the stage modules date (`from` end of its interval), using whichever `stage.panel_source` step 10 adopts. OSM test parks unchanged (no stage series). 1 test. `s2.fetch_months` 1: Titu hit the EE memory limit at 3 months.
+- **Why:** Ișalnița got panels during the 12-month window, so its early scenes outvote them (−66%).
+- **Protocol (before results):** after step 10, rebuild the P16 masks with `from_modules: true` for the scored parks that have a modules date, and the calibration masks (Rătești, Studina, Ciorani, + `without_<park>` sets) the same way, no other change. A park with fewer than `min_obs` scenes after modules keeps no area (MWp null), not a fallback. Adopt only if mean |MWp mid err| on Titu, Ișalnița, Văcărești, Giurgiu falls and no park loses its MWp. In-sample except Giurgiu.
+- **Result:** no run yet.
+- **Commit:** pipeline/p16-mwp-switch
+
 ## 2026-12-10 · P16 · step 10 protocol: modules / construit from the P16 detector (fixed before results)
 - **Done:** extract can add `frac_p16` / `zone_frac_p16` per S2 scene (P16 binary detector, trained without the park's own hand labels, `extract.panel_detector`; one reduceRegion per scene with the 4-class shares). `stage.panel_source` (`rf4` default, unchanged results) = `p16` makes modules, plateau and construit read `frac_p16`. 2 tests (stage switch, column order); extract cache test stubs the detector.
 - **Why:** modules dates are late (Ișalnița +150 d, Titu +232 d, Văcărești +278 d) and the 4-class RF misses panels the P16 detector finds; P12e (mask window from the modules date) needs a modules date that isn't late.

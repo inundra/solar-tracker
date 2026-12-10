@@ -24,10 +24,13 @@ MASK_DIR = Path(__file__).resolve().parents[1] / "data" / "panelmask"
 log = logging.getLogger(__name__)
 
 
-def window(df: pd.DataFrame, p: dict) -> list[str]:
+def window(df: pd.DataFrame, p: dict, since: str | None = None) -> list[str]:
     """system_index of the clear leaf-on S2 scenes (mwp.area_months) in the panel_mask.months_back months up to
-    the newest one, oldest first."""
+    the newest one, oldest first; with `since` (the modules date), none before it: a park built during the
+    window has no panels in its early scenes, so they outvote them (Isalnita, P12e)."""
     o = df[(df["sensor"] == "S2") & df["obs"].astype(bool) & df["date"].dt.month.isin(p["mwp"]["area_months"])]
+    if since is not None:
+        o = o[o["date"] >= pd.Timestamp(since)]
     if o.empty:
         return []
     o = o[o["date"] > o["date"].max() - pd.DateOffset(months=p["panel_mask"]["months_back"])]

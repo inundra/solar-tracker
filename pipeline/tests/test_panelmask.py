@@ -57,3 +57,9 @@ def test_for_mwp_takes_calibration_masks_made_without_the_scored_park(tmp_path, 
     assert panelmask.for_mwp("studina", "titu", p16, tmp_path) is None            # missing: dropped, no leaky fallback
     monkeypatch.setattr(panelmask, "load", lambda site_id, mask_dir=None: (site_id, mask_dir))
     assert panelmask.for_mwp("ratesti", "titu", {"mwp": {"area_mask": "rf4"}}, tmp_path) == ("ratesti", None)  # 4-class folder
+
+
+def test_window_since_modules_drops_earlier_scenes():
+    df = frame([("S2", "2026-05-01", "may", True), ("S2", "2026-07-01", "jul", True), ("S2", "2026-10-20", "oct", True)])
+    assert panelmask.window(df, P, "2026-06-15") == ["jul", "oct"]
+    assert panelmask.window(df, P, None) == ["may", "jul", "oct"]
