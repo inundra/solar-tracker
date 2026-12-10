@@ -16,6 +16,14 @@ Template:
 
 ---
 
+## 2026-12-10 · P15 · README for a from-scratch run
+- **Done:** `README.md`: Giurgiu in the site list; run steps 4a–4c for the P16 detector (sample OSM + hand parks, `osmpanels mask` incl. the `without_<id>` calibration sets), old `panelmask --all` marked optional (`area_mask: rf4` only); `panel_area_ha` and `classifier_trained_on` rows say the MWp area comes from P16; note to extract every park before sampling (extract computes the unused P16 share once samples exist, ~50 min a park). `osmpanels` docstring no longer says "not used in outputs". Docs only, no behaviour change after the P14 freeze.
+- **Why:** P15 done-when: a teammate can run one site from scratch.
+- **Result:** no run; `pytest` 103 passed.
+- **Not checked / risks:** nobody has followed the steps on a fresh machine; the OSM download for `select` (Overpass) is not scripted.
+- **Next:** hand-in; then (after 11 Dec) a fresh check park for a guarded P16 modules rule and more calibration parks.
+- **Commit:** pipeline/p16-mwp-switch
+
 ## 2026-12-10 · P14 · Freeze and final outputs
 - **Done:** params frozen at `params_hash` cdfc31612a75 (stage 4-class `panel_source: rf4`, MWp area `area_mask: p16`, `classifier.ratios: []`, `from_modules: false`). All 7 scored sites re-run from cache at clean commit `d9c27a1` → `outputs/<site>.json`, each with `provenance.git_commit` d9c27a1 (no `-dirty`) and the params hash; all 7 validate against `CONTRACT.schema.json`; every site has its time-lapse (Giurgiu GIF made now, `data/timelapse/giurgiu.gif`). Previous outputs kept in `data/p14/outputs_before/`.
 - **Why:** P14 (hand-in 11 Dec): one reproducible set for the backend import (`backend/src/importa_iesiri_pipeline.py pipeline/outputs/*.json`).

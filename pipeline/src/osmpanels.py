@@ -2,7 +2,7 @@
 
 Labels come from OSM outlines, not from people: points inside an outline (off its edge) are panel, points in a ring
 around it (other OSM solar polygons removed) are not. Sampled on the least cloudy summer-2026 scenes, closest to the
-OSM snapshot, so a mapped park is built. Not used in outputs: `evaluate` compares it with today's 4-class RF on our
+OSM snapshot, so a mapped park is built. Its masks give the MWp panel area (`mwp.area_mask: p16`, since 2026-12-10); `evaluate` compares it with today's 4-class RF on our
 hand-labelled points (labels/<site>.geojson), each park scored by models that never saw it.
 
 CLI (run with the project venv; EE work one park per command, see LOG):
@@ -10,6 +10,7 @@ CLI (run with the project venv; EE work one park per command, see LOG):
   python -m src.osmpanels sample --park osm-w123                            -> data/p16/samples/osm-w123.csv
   python -m src.osmpanels sample --hand titu                                -> data/p16/hand/titu.csv
   python -m src.osmpanels evaluate                                          -> per-park table in the log
+  python -m src.osmpanels mask --site titu [--without isalnita]             -> data/p16/panelmask/[without_isalnita/]titu.json
 """
 from __future__ import annotations
 

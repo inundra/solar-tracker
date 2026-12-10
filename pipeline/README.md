@@ -57,14 +57,16 @@ On macOS / Linux use `source .venv/bin/activate` and `export EE_PROJECT=<your-gc
 
 ### One park from scratch
 
-All commands from `pipeline/`. Each one caches what it makes under `data/`, so a re-run is cheap. Site ids are in `config/sites.yaml` (`tismana_1`, `tismana_2`, `rovinari`, `isalnita`, `vacaresti`, `titu`; `ratesti`, `studina`, `ciorani` are calibration-only and get no output).
+All commands from `pipeline/`. Each one caches what it makes under `data/`, so a re-run is cheap. Site ids are in `config/sites.yaml` (`tismana_1`, `tismana_2`, `rovinari`, `isalnita`, `vacaresti`, `titu`, `giurgiu`; `ratesti`, `studina`, `ciorani` are calibration-only and get no output). Run steps 3 for every park before step 4: once OSM samples exist, extract also computes an unused P16 share and takes ~50 min a park instead of a few.
 
 | # | Command | Makes | Time (one park) |
 |---|---|---|---|
 | 1 | `python -m src.labels` | progress of the hand-drawn training points (`labels/<site>.geojson`) | seconds |
 | 2 | `python -m src.classify` | confusion matrix per held-out park, in the log | ~1 min |
 | 3 | `python -m src.extract --site <id> --refresh` | S2 + S1 time series with `frac_*` class shares: `data/timeseries/<id>.csv` | 1–3 min |
-| 4 | `python -m src.panelmask --all` | annual panel mask and panel ha for every park (MWp calibration needs all of them): `data/panelmask/` | a few min |
+| 4a | `python -m src.osmpanels sample --park <osm id>` for each `role: train` park in `labels/osm_parks.geojson`, and `--hand <id>` for each labelled park | training samples of the P16 panel detector: `data/p16/samples/`, `data/p16/hand/` | ~1 min each |
+| 4b | `python -m src.osmpanels mask --site <id>` for every park (calibration ones too), then `--site <calib id> --without <id>` for each of `titu`, `isalnita`, `vacaresti` | P16 panel masks the MWp uses (`mwp.area_mask: p16`): `data/p16/panelmask/`; the `without_<id>` sets keep a scored park's labels out of its own calibration | ~5 min each |
+| 4c | (optional) `python -m src.panelmask --all` | the older 4-class masks, used only with `mwp.area_mask: rf4`: `data/panelmask/` | a few min |
 | 5 | `python -m src.timelapse --site <id>` | monthly time-lapse: `data/timelapse/<id>.gif` | ~1 min |
 | 6 | `python -m src.run --site <id>` | the result: `outputs/<id>.json`, checked against `CONTRACT.schema.json` | seconds (from cache) |
 | 7 | `python -m checks.check_run` | metric table against `validare/` (stage accuracy, date error, MWp error) | seconds |
@@ -86,7 +88,7 @@ The full contract, with an example, is `CONTRACT.md`; the machine check is `CONT
 | `provenance.collections` | Earth Engine collections read (Sentinel-2 SR, Cloud Score+, Sentinel-1 GRD) |
 | `provenance.date_range` | first and last date searched for images |
 | `provenance.held_out` | `true` = this park was **not** used to train the classifier or the MWp density, so its result is a fair test |
-| `provenance.classifier_trained_on` | parks whose training points the pixel classifier used |
+| `provenance.classifier_trained_on` | parks whose training points the 4-class pixel classifier (stages) used; the MWp area comes from the P16 detector, see `panel_area_ha` |
 | `provenance.density_mwp_per_ha` | [low, high] MWp per ha of panel used for `mwp`; `null` when no density could be fitted |
 | `provenance.density_train_parks` | parks the density came from (may include calibration-only parks) |
 | `current_stage` | stage today: `neînceput` (not started), `în construcție` (works visible), `construit` (built), `nesigur` (too few clear images to decide) |
@@ -94,7 +96,7 @@ The full contract, with an example, is `CONTRACT.md`; the machine check is `CONT
 | `modules_date` | `{from, to}`: same, for the panels appearing; `null` if not seen |
 | `mwp` | `{low, high}`: estimated DC power in MWp, always an interval (decision `docs/decizii/2026-12-08_mwp-interval.md`); `null` when unknown or when no `modules_date` was found |
 | `mwac` | `{low, high}`: `mwp` divided by the DC/AC ratio range in `params.yaml` |
-| `panel_area_ha` | ha of 10 m pixels classed as panel in at least half of their clear Apr–Oct scenes over the last 12 months |
+| `panel_area_ha` | ha of 10 m pixels the P16 panel detector (trained on 34 OSM solar parks + the other hand-labelled parks) calls panel in at least half of their clear Apr–Oct scenes over the last 12 months (decision `docs/decizii/2026-12-10_mwp-p16.md`) |
 | `stage_series[]` | one entry per stage **change**: `date` it starts, `stage`, and `evidence_ids` that back it; the stage holds until the next entry |
 | `evidence[].id` | id cited from `stage_series` |
 | `evidence[].claim` | what the image supports: `stage`, `clearing` or `modules` |
