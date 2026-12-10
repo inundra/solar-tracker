@@ -59,6 +59,8 @@ def test_year_windows_cover_range_without_gaps():
     assert extract.year_windows("2022-03-05", "2024-02-01") == [
         ("2022-03-05", "2023-01-01"), ("2023-01-01", "2024-01-01"), ("2024-01-01", "2024-02-01")]
     assert extract.year_windows("2026-08-01", "2026-09-01") == [("2026-08-01", "2026-09-01")]
+    assert extract.year_windows("2025-11-20", "2026-05-02", 3) == [
+        ("2025-11-20", "2026-01-01"), ("2026-01-01", "2026-04-01"), ("2026-04-01", "2026-05-02")]
 
 
 def test_missing_orbit_is_clear(tmp_path):

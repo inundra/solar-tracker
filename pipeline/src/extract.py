@@ -21,10 +21,16 @@ COLS = ["sensor", "date", "system_index", "product_id", "tile", "orbit", "platfo
 log = logging.getLogger(__name__)
 
 
-def year_windows(start: str, end: str) -> list[tuple[str, str]]:
-    """[start, end) cut at each 1 January."""
-    cuts = [start] + [f"{y}-01-01" for y in range(int(start[:4]) + 1, int(end[:4]) + 1) if f"{y}-01-01" < end] + [end]
-    return list(zip(cuts, cuts[1:]))
+def year_windows(start: str, end: str, months: int = 12) -> list[tuple[str, str]]:
+    """[start, end) cut on the 1st of every `months`-th month counted from January (12: on 1 January)."""
+    cuts, y, m = [start], int(start[:4]), int(start[5:7])
+    while True:
+        m += months - (m - 1) % months
+        y, m = y + (m - 1) // 12, (m - 1) % 12 + 1
+        c = f"{y}-{m:02d}-01"
+        if c >= end:
+            return list(zip(cuts, cuts[1:] + [end]))
+        cuts.append(c)
 
 
 def panel_detector(site_id: str, p: dict):
@@ -43,11 +49,11 @@ def panel_detector(site_id: str, p: dict):
 
 
 def fetch(site: dict, start: str, end: str, p: dict, clf=None, zone=None, p16=None) -> dict:
-    """S2 and S1 rows merged server-side, one getInfo per calendar year: classifying every scene of
+    """S2 and S1 rows merged server-side, one getInfo per s2.fetch_months window: classifying every scene of
     2022→today in one request exceeds the EE user memory limit (P6)."""
     aoi = sites.aoi(site)
     feats = []
-    for a, b in year_windows(start, end):
+    for a, b in year_windows(start, end, p["s2"]["fetch_months"]):
         s2fc = s2.scene_rows(aoi, a, b, p, clf, zone, p16).map(lambda f: f.set("sensor", "S2"))
         s1fc = s1.scene_rows(aoi, a, b, site["s1_orbit"], p).map(lambda f: f.set("sensor", "S1"))
         feats += s2fc.merge(s1fc).getInfo()["features"]

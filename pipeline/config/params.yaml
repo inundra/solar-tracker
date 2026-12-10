@@ -8,6 +8,7 @@ s2:
   clear_threshold: 0.60     # Cloud Score+ cs_cdf, from project README
   min_clear_frac: 0.80      # share of AOI pixels clear for a scene to count
   scale_m: 10
+  fetch_months: 3           # extract: one getInfo per this many months (12 until P16 step 10: 4-class + P16 RF on a year of scenes exceeded EE memory)
 
 s1:
   instrument_mode: IW
