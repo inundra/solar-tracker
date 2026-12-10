@@ -16,6 +16,14 @@ Template:
 
 ---
 
+## 2026-12-11 · P14 · Re-freeze after the change-zone fix
+- **Done:** `lastresort.md` committed (review note), tree clean, `main` at `35c8071`. All 7 scored sites re-run at `35c8071` (params `8c2d3189ca9c`): `provenance.git_commit` clean on all, schema-valid, time-lapse on all. Freeze outputs before the fix kept in `data/zonefix/outputs_freeze/`.
+- **Why:** hand-in version must come from committed code; the zone fix changed outputs.
+- **Result:** check-run `data/check_runs/2026-12-11_35c8071.md`, identical to the `46b5fbf-dirty` run: stage acc 80%, |clearing| 174 d, |modules| 151 d, |MWp mid err| 40.3%, 0/7 `nesigur`.
+- **Not checked / risks:** as in the part-2 entry (Tismana 1 −430 d clearing not inspected; rules tuned on the wrong zones). Still to do: MWp interval coverage check, mask inspection (item 4), fresh test parks.
+- **Next:** hand the 7 outputs to the backend team.
+- **Commit:** pipeline/changezone-fix
+
 ## 2026-12-11 · P12 · change-zone fix, part 2: planar geometry (first fix result invalid)
 - **Done:** `changezone.geometry` builds a **planar** `ee.Geometry.MultiPolygon(polys, None, False)`. EE ee-marked test: painted zone area = its pixel count (Ișalnița).
 - **Why:** diagnosing Ișalnița's drop: its fixed-zone fractions equalled the whole-AOI ones every year. Painted geodesic, the zone covered far more than itself. Painted area (ha) vs expected, measured on the 9 Dec zone files: old Polygon-only geodesic / all parts geodesic / all parts planar / expected: Tismana 1 **414.0** / **294.5** / 169.6 / 169.7; Văcărești **296.0** / 98.5 / 98.5 / 98.5; Ișalnița 9.0 / **309.8** / 22.4 / 22.5; Rovinari 27.5 / 107.4 / 107.4 / 107.6; Tismana 2 24.7 / 82.6 / 82.6 / 82.6; Titu 3.3 / 16.0 / 16.0 / 16.0; Giurgiu 4.1 / 46.7 / 46.7 / 46.7. So the P14 freeze ran Tismana 1 and Văcărești on ~their whole AOI and the other five on 9–25% of their zone; the part-1 result (entry below) ran Ișalnița and Tismana 1 on ~the whole AOI. **The part-1 numbers are invalid.**

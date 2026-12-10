@@ -36,7 +36,7 @@ Status: `todo` / `doing` / `done` / `blocked(<reason>)`. Do items in order unles
 
 | ID | Status | Task | Done when |
 |---|---|---|---|
-| P14 | done | Freeze params; run all sites; export final outputs for backend import | Outputs carry the commit hash in `provenance` (2026-12-10: 7 outputs at d9c27a1, params cdfc31612a75; see LOG) |
+| P14 | done | Freeze params; run all sites; export final outputs for backend import | Outputs carry the commit hash in `provenance` (2026-12-10: 7 outputs at d9c27a1, params cdfc31612a75; 2026-12-11 re-frozen at 35c8071 after the change-zone fix; see LOG) |
 | P15 | done | Update `pipeline/README.md` (English, short): add what each output field means; setup and run steps already there (2026-12-10: Giurgiu, P16 mask steps 4a–4c, P16 panel area) | Teammate can run one site from scratch following it |
 
 ## Next after P12 (from the 2026-12-09 handover in LOG.md; in-sample unless noted)
