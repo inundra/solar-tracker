@@ -1,6 +1,6 @@
 # Pipeline approach (living document)
 
-**Last updated:** 2026-12-10 · **by:** P16 switch: MWp area from the OSM + hand detector · **backlog at:** P16 done (MWp area switched, `mwp.area_mask: p16`); P5 all 6 labelled; P8 calibrated (in-sample); P12 stages: lasting events + change zone, 36% → 73%; P12d panel_min 0.10, P12g; P12b consistent caches: stage 81% (in-sample); P12e blocked (classifier); next: panel mask window (P12e), zone clean-up, OSM-trained panel detector (BACKLOG "Next after P12")
+**Last updated:** 2026-12-10 · **by:** P14 freeze · **backlog at:** P14 done (frozen at `d9c27a1`); P16 done (MWp area switched, `mwp.area_mask: p16`); P5 all 6 labelled; P8 calibrated (in-sample); P12 stages: lasting events + change zone, 36% → 73%; P12d panel_min 0.10, P12g; P12b consistent caches: stage 81% (in-sample); P12e blocked (classifier); next: panel mask window (P12e), zone clean-up, OSM-trained panel detector (BACKLOG "Next after P12")
 
 > This file describes the approach **as it is right now**. Rewrite sections when the approach changes. Don't append history here; history goes in `LOG.md`.
 > Update it at the end of every task that changes *what* the pipeline does or *why*. Keep it readable in 5 minutes by a teammate who missed a week.
@@ -26,6 +26,8 @@ For each solar / BESS project, use Sentinel-2 (optical) and Sentinel-1 (radar) t
 Status values: `planned` / `in progress` / `working` / `replaced` (say by what; reason in LOG).
 
 ## 3. Current results
+
+**2026-12-10 P14 freeze (final, `d9c27a1`, params `cdfc31612a75`; check-run `data/check_runs/2026-12-10_d9c27a1.md`):** stage acc 79%, |clearing err| 123 d, |modules err| 189 d, |MWp mid err| 40% (none of 4 inside); same numbers as the P16 switch below. P16 stage dates and the modules-date mask window were tested and rejected the same day (LOG steps 10–11).
 
 **2026-12-10 P16 MWp switch (check-run `data/check_runs/2026-12-10_850ce04-dirty.md`):** MWp mean |mid err| 60% → 40% on the 4 scored parks (Ișalnița −95% → −66%, Văcărești +69% → +22%, Titu −40% → −55%, Giurgiu +38% → −18%); inside interval 1/4 → 0/4 (P16 intervals are narrower; Giurgiu [35.1, 50.6] vs 52 just misses). Switch chosen on the 21-park OSM test (median 69% → 27%), not on these parks; Giurgiu's second score, not tuned on. Stages unchanged (79% mean).
 

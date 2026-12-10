@@ -16,6 +16,14 @@ Template:
 
 ---
 
+## 2026-12-10 · P14 · Freeze and final outputs
+- **Done:** params frozen at `params_hash` cdfc31612a75 (stage 4-class `panel_source: rf4`, MWp area `area_mask: p16`, `classifier.ratios: []`, `from_modules: false`). All 7 scored sites re-run from cache at clean commit `d9c27a1` → `outputs/<site>.json`, each with `provenance.git_commit` d9c27a1 (no `-dirty`) and the params hash; all 7 validate against `CONTRACT.schema.json`; every site has its time-lapse (Giurgiu GIF made now, `data/timelapse/giurgiu.gif`). Previous outputs kept in `data/p14/outputs_before/`.
+- **Why:** P14 (hand-in 11 Dec): one reproducible set for the backend import (`backend/src/importa_iesiri_pipeline.py pipeline/outputs/*.json`).
+- **Result:** check-run `data/check_runs/2026-12-10_d9c27a1.md`: stage acc mean 79% (Tismana 1 59% `nesigur`, Tismana 2 97%, Rovinari 84%, Ișalnița 85%, Văcărești 71%, Titu 91%, Giurgiu 65%); |clearing err| 123 d; |modules err| 189 d; MWp Titu [20.6, 28.5] vs 54.28, Ișalnița [24.8, 35.7] vs 90, Văcărești [130.3, 178.3] vs 126, Giurgiu [35.1, 50.6] vs 52 (mean |mid err| 40%, none inside). Stage, dates and MWp identical to the pre-freeze outputs on all 7. Six of the seven parks are in-sample; Giurgiu is the only out-of-sample park.
+- **Not checked / risks:** caches were extracted at three params hashes (Rovinari, Văcărești 9 Dec; Ișalnița 10 Dec morning; the rest today); the params changed in between do not touch the 4-class shares (checked: max diff 0 on 5 re-extracted parks), all with the same 6-park classifier, data to 2026-12-10. Outputs and caches are gitignored: the backend needs the 7 JSON files handed over, or a re-run (P16 masks first: `python -m src.osmpanels mask --site <id> [--without <scored>]`). Only 1 of the 4 MWp parks (Giurgiu, −18%) is within 20%.
+- **Next:** P15 README (field meanings), hand-in.
+- **Commit:** pipeline/p16-mwp-switch
+
 ## 2026-12-10 · P16 · steps 10–11 results: P16 stage dates and modules-date mask window rejected (per protocol)
 - **Done:** re-extracted with `frac_p16` (1-month fetch, one park per process, `data/step10/run.log`): Titu, Ișalnița, Giurgiu, Tismana 1, Tismana 2, Rătești, Studina, Ciorani; 4-class `frac_*` identical on the scored parks (max diff 0). Văcărești failed twice (`EEException: Ok`, after 56 and 3 min), not retried once the rule had failed; Rovinari still running at writing. P16 stage variant scored in `data/step10/out_p16` (params.yaml and outputs/ untouched). Step-11 masks for Ișalnița / Titu built with `from_modules` + P16 modules, then restored from `data/step11/backup/`; outputs regenerated and check-run back to baseline (stage 79%, |MWp err| 40.3%).
 - **Why:** step-10 / step-11 protocols, fixed before results (entries below).
