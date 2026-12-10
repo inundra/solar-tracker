@@ -16,6 +16,14 @@ Template:
 
 ---
 
+## 2026-12-10 · P16 · step 9: band ratios in the production 4-class RF tried and rejected (human asked to test)
+- **Done:** `classifier.ratios` set to `osm_panels.ratios` (not committed); per scored park, change zone rebuilt and extract re-run over the cached date range only (no new scenes), then `src.run` + check-run. Production restored after: params reverted, caches back from `data/ratios_test/backup/`, check-run re-run gives the baseline again (stage 79%, |clearing| 123 d, |modules| 189 d). Ratio-run caches and outputs kept in `data/ratios_test/with_ratios/`; its check-run file was overwritten by the restore run (same commit name), numbers below.
+- **Why:** human decision (2026-12-10): test ratios for stages before deciding; they help the P16 panel detector.
+- **Result (in-sample, stage acc / clearing err d / modules err d, without → with ratios):** Tismana 1 59% → 59%; Tismana 2 97% → 97%, −76 → −66; Rovinari 84% → 47%, −246 → −600; Ișalnița 85% → 97%, 68 → −17, 150 → 105; Văcărești 71% → 74%, 142 → 142, 278 → 290; Titu 91% → 79%, 2 → 64, 232 → 300; Giurgiu 65% → 76%, dates same. Mean stage 79% → 76%, |clearing| 123 → 182 d, |modules| 189 → 198 d. MWp unchanged (P16 masks).
+- **Not checked / risks:** mixed per park (Ișalnița, Giurgiu better; Rovinari, Titu much worse); 7 parks, all but Giurgiu in-sample, so no rule chosen from it. Rovinari's −600 d clearing not inspected.
+- **Next:** P14 freeze with ratios off.
+- **Commit:** pipeline/p16-mwp-switch
+
 ## 2026-12-10 · P16 · step 8: MWp area switched to the P16 detector (human decision)
 - **Done:** `mwp.area_mask: p16` in `config/params.yaml` (`rf4` restores the 4-class masks). `panelmask.for_mwp(site, scored, p)`: P16 masks from `data/p16/panelmask/`; for a scored park with a `without_<scored>/` folder (Titu, Ișalnița, Văcărești) the calibration masks come from there, a missing one drops out instead of falling back to the leaky mask. Used by `run.calibration_table` and `python -m src.mwp`. Giurgiu P16 mask made (`data/logs/osmpanels-mask_20261210-114846.log`: 43.72 ha, 35 scenes; 4-class 41.55 ha). All 7 scored sites re-run from cache; old outputs kept in `data/outputs_rf4_20261210/`. 1 test added.
 - **Why:** human chose the switch on the step-7 evidence (21 OSM test parks never used: median |mid err| 69% → 27%, no empty masks), recorded in `docs/decizii/2026-12-10_mwp-p16.md`.
