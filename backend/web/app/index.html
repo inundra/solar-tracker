@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#07101c">
+<meta name="theme-color" content="#08090a">
 <title>MWitness: aprobat vs construit</title>
 <meta name="claude:search" content="MWitness compară puterea solară aprobată prin avize tehnice de racordare (ATR) cu ce se vede construit din satelit, în România. Are o hartă pe județe, o fișă pentru fiecare parc cu imagini Sentinel-2 lună de lună și comparație înainte/după, și o căutare în ATR-uri după companie sau CUI. Seamănă cu trackerele de centrale de tip Global Energy Monitor.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%230A1A30'/%3E%3Cpath d='M8 32Q32 10 56 32Q32 54 8 32Z' fill='none' stroke='%23F5B301' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='10' fill='%233B82F6'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2316171a'/%3E%3Cpath d='M12 32Q32 14 52 32Q32 50 12 32Z' fill='none' stroke='%23f7f8f8' stroke-width='3.5'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23f2c94c'/%3E%3C/svg%3E">
 <script>if (!location.hash) location.replace("start.html");</script>
 <link rel="stylesheet" href="fonturi.css">
 <link rel="stylesheet" href="leaflet/leaflet.css">
@@ -15,7 +15,7 @@
 <body>
 <header class="cap">
   <a class="marca" href="start.html" aria-label="MWitness, pagina de start">
-    <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#0A1A30"/><path d="M7 32Q32 9 57 32Q32 55 7 32Z" fill="none" stroke="#F5B301" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="32" r="10" fill="#3B82F6"/><circle cx="35" cy="29" r="2.2" fill="#fff"/></svg>
+    <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#16171a"/><path d="M12 32Q32 14 52 32Q32 50 12 32Z" fill="none" stroke="#f7f8f8" stroke-width="3.5" stroke-linejoin="round"/><circle cx="32" cy="32" r="7" fill="#f2c94c"/></svg>
     MWitness
   </a>
   <nav class="meniu" aria-label="Secțiuni">
@@ -23,19 +23,21 @@
     <a href="#parcuri" data-v="parcuri">Parcuri</a>
     <a href="#atr" data-v="atr">Companii și ATR</a>
   </nav>
-  <form class="cautare" id="f-cauta" role="search">
-    <input type="search" id="cauta" placeholder="Caută un parc, o companie sau un CUI" autocomplete="off" aria-label="Caută">
-    <div id="sugestii" class="sugestii" hidden></div>
-  </form>
+  <button class="cauta-btn" id="cauta-btn" type="button" aria-keyshortcuts="Meta+K Control+K">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
+    <span>Caută parc, firmă sau CUI</span><kbd id="kbd">⌘K</kbd>
+  </button>
 </header>
 
 <main>
   <section id="v-harta" class="vedere harta-pagina">
-    <aside class="panou" id="panou"></aside>
-    <div class="harta-cutie">
-      <div id="harta" role="region" aria-label="Harta României pe județe"></div>
-      <div class="legenda" id="legenda"></div>
-    </div>
+    <div id="harta" role="region" aria-label="Harta României pe județe"></div>
+    <aside class="panou" id="panou-filtre" aria-label="Straturi și filtre"></aside>
+    <aside class="sertar" id="sertar" aria-label="Fișa parcului" hidden>
+      <div class="sertar-cap"><span class="mic" id="sertar-titlu">Parc</span><a class="inchide" id="sertar-inchide" href="#harta" aria-label="Închide fișa">✕</a></div>
+      <div class="sertar-corp" id="v-parc"></div>
+    </aside>
+    <div class="legenda" id="legenda"></div>
   </section>
 
   <section id="v-parcuri" class="vedere pagina" hidden>
@@ -46,8 +48,6 @@
     <div class="segment" id="filtre-parcuri" role="group" aria-label="Filtrează după etapă"></div>
     <div class="carduri" id="lista-parcuri"></div>
   </section>
-
-  <section id="v-parc" class="vedere pagina" hidden></section>
 
   <section id="v-atr" class="vedere pagina" hidden>
     <div class="titlu">
@@ -71,6 +71,18 @@
   <span>Date: lista ATR (Guvernul României, 2026), imagini Copernicus Sentinel-2, contururi geoBoundaries.</span>
   <a href="#despre">Despre date</a>
 </footer>
+
+<div class="paleta" id="paleta" hidden>
+  <div class="paleta-cutie" role="dialog" aria-modal="true" aria-label="Căutare rapidă">
+    <form id="f-cauta" role="search">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
+      <input type="search" id="cauta" placeholder="Caută un parc, o firmă, un CUI sau un județ" autocomplete="off" aria-label="Caută" aria-controls="sugestii">
+      <kbd>Esc</kbd>
+    </form>
+    <div id="sugestii" class="sugestii" role="listbox"></div>
+    <div class="paleta-jos"><span><kbd>↑</kbd><kbd>↓</kbd> alegi</span><span><kbd>↵</kbd> deschizi</span><span><kbd>Esc</kbd> închizi</span></div>
+  </div>
+</div>
 
 <div class="dialog" id="dialog" hidden>
   <div class="dialog-cutie" role="dialog" aria-modal="true" aria-labelledby="dialog-titlu">

@@ -3,11 +3,11 @@
    Principiile de design sunt în docs/interfata-ux.md. */
 {
 const ETAPE = {
-  teren_gol: { nume: "neînceput", c: "var(--s-gol)", hex: "#8e98a6" },
-  santier: { nume: "șantier", c: "var(--s-santier)", hex: "#e0a100" },
-  panouri: { nume: "panouri montate", c: "var(--s-panouri)", hex: "#5b9bff" },
-  gata: { nume: "gata", c: "var(--s-gata)", hex: "#22c08f" },
-  nesigur: { nume: "nori, fără verdict", c: "var(--s-nesigur)", hex: "#b59ce0" },
+  teren_gol: { nume: "neînceput", c: "var(--s-gol)", hex: "#8a8f98" },
+  santier: { nume: "șantier", c: "var(--s-santier)", hex: "#f2c94c" },
+  panouri: { nume: "panouri montate", c: "var(--s-panouri)", hex: "#4ea7fc" },
+  gata: { nume: "gata", c: "var(--s-gata)", hex: "#4cb782" },
+  nesigur: { nume: "nori, fără verdict", c: "var(--s-nesigur)", hex: "#a48bd6" },
 };
 const PRODUS = { neinceput: "neînceput", in_constructie: "în construcție", construit: "construit", nesigur: "fără verdict" };
 const LUNI = ["ian", "feb", "mar", "apr", "mai", "iun", "iul", "aug", "sep", "oct", "nov", "dec"];
@@ -25,7 +25,10 @@ const titular = t => { t = String(t || ""); return (t.split("(").length > t.spli
 const numeScurt = n => String(n || "").replace(/^parc(ul)? (fotovoltaic|solar)\s*/i, "") || n;
 
 const D = { rezumat: null, judete: null, parcuri: [], atr: [], imagini: {}, parcDupaAtr: {} };
-let harta, stratJudete, judetSel = null, vizor = null;
+let harta, stratJudete, judetSel = null, vizor = null, parcSel = null;
+const markere = [];
+// filtrele din panoul hărții; rămân la fel când treci de la o pagină la alta
+const stare = { judete: true, parcuri: true, stadii: new Set(["teren_gol", "santier", "panouri", "gata"]), mwMin: 0 };
 
 async function json(cale) {
   const r = await fetch(cale);
@@ -50,99 +53,153 @@ function eticheteazaTabel(t) {
 
 /* ---------- harta ---------- */
 function nuanta(v, max) {
-  // pe fondul de noapte: de la aproape negru (puțin aprobat) la albastru deschis (mult aprobat)
-  const pasi = ["#111f33", "#16304f", "#1d4370", "#28598f", "#3b74ad", "#5f97cb", "#9cc3ea"];
+  // gri, de la aproape negru (puțin aprobat) la gri deschis (mult aprobat): culoarea rămâne pentru etape
+  const pasi = ["#16171a", "#1d1f23", "#26282d", "#31343a", "#3f434b", "#555a63", "#767c87"];
   const t = Math.sqrt(Math.max(v, 0) / max);
   return pasi[Math.min(pasi.length - 1, Math.round(t * (pasi.length - 1)))];
 }
 function fundalOsm(h) {
   // fundalul OpenStreetMap se pune doar dacă se încarcă; fără internet harta rămâne pe contururi
   const t = new Image();
-  t.onload = () => L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, opacity: .5,
+  t.onload = () => L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, opacity: .35,
     attribution: "&copy; OpenStreetMap" }).addTo(h).bringToBack();
   t.src = "https://tile.openstreetmap.org/6/36/22.png";
 }
+const CONTUR = "#08090a";
 function initHarta() {
-  harta = L.map("harta", { zoomSnap: 0.25, scrollWheelZoom: false }).setView([45.85, 24.9], 6.75);
+  harta = L.map("harta", { zoomSnap: 0.25, scrollWheelZoom: true, zoomControl: false }).setView([45.85, 25.6], 7);
+  L.control.zoom({ position: "bottomright" }).addTo(harta);
   fundalOsm(harta);
   const max = Math.max(...D.judete.features.map(f => +f.properties.mw_aprobat || 0));
   stratJudete = L.geoJSON(D.judete, {
     filter: f => f.geometry.type !== "Point",
-    style: f => ({ color: "#07101c", weight: 1, fillColor: nuanta(+f.properties.mw_aprobat || 0, max), fillOpacity: .85 }),
+    style: f => ({ color: CONTUR, weight: 1, fillColor: nuanta(+f.properties.mw_aprobat || 0, max), fillOpacity: 1 }),
     onEachFeature: (f, l) => {
       const p = f.properties;
-      l.bindTooltip(`<b>${esc(p.nume)}</b><br>${fmt(p.mw_aprobat)} MW aprobați`, { className: "tt", sticky: true });
+      l.bindTooltip(`<b>${esc(p.nume)}</b><br>${fmt(p.mw_aprobat)} MW aprobați · ${fmt(p.nr_atr)} ATR`, { className: "tt", sticky: true });
       l.on("click", () => { location.hash = "judet-" + p.judet; });
     },
   }).addTo(harta);
   for (const p of D.parcuri) {
-    L.circleMarker([p.lat, p.lon], { radius: 6 + Math.sqrt(+p.mwp || 10) / 3, color: "#07101c", weight: 2,
+    const m = L.circleMarker([p.lat, p.lon], { radius: 5 + Math.sqrt(+p.mwp || 10) / 3, color: CONTUR, weight: 2,
       fillColor: ETAPE[p.stadiu_curent]?.hex || "#888", fillOpacity: 1 })
       .bindTooltip(`<b>${esc(numeScurt(p.nume))}</b><br>${fmt(p.mwp, 1)} MWp · ${esc(ETAPE[p.stadiu_curent]?.nume || "")}`, { className: "tt" })
-      .on("click", () => { location.hash = "parc-" + p.parc_id; })
-      .addTo(harta);
+      .on("click", () => { location.hash = "parc-" + p.parc_id; });
+    m.parc = p;
+    markere.push(m);
   }
-  $("#legenda").innerHTML = `<b>MW aprobați pe județ</b>
+  $("#legenda").innerHTML = `<span>MW aprobați pe județ</span>
     <div class="scara">${[0, .05, .15, .3, .5, .75, 1].map(t => `<i style="background:${nuanta(t * max, max)}"></i>`).join("")}</div>
-    <div class="capete"><span>0</span><span>${fmt(max)} MW</span></div>
-    <div class="leg">${["teren_gol", "santier", "panouri", "gata"].map(k => etapa(k)).join("")}</div>`;
+    <div class="capete"><span>0</span><span>${fmt(max)} MW</span></div>`;
+}
+function vizibil(p) {
+  return stare.parcuri && stare.stadii.has(p.stadiu_curent) && (+p.mwp || 0) >= stare.mwMin;
+}
+function aplicaFiltre() {
+  for (const m of markere) {
+    const sel = m.parc.parc_id === parcSel, da = vizibil(m.parc) || sel;
+    if (da && !harta.hasLayer(m)) m.addTo(harta); else if (!da && harta.hasLayer(m)) m.remove();
+    m.setStyle({ color: sel ? "#ffffff" : CONTUR, weight: sel ? 3 : 2 });
+    if (sel) m.bringToFront();
+  }
+  stratJudete.setStyle({ fillOpacity: stare.judete ? 1 : 0.2 });
+  $("#legenda").hidden = !stare.judete;
+  const c = $("#nr-vizibile"); if (c) c.textContent = `${D.parcuri.filter(vizibil).length} din ${D.parcuri.length} parcuri pe hartă`;
 }
 
-function panouTara() {
+function panouFiltre() {
   const r = D.rezumat;
-  const j = D.judete.features.map(f => f.properties).filter(p => +p.mw_aprobat > 0).sort((a, b) => b.mw_aprobat - a.mw_aprobat);
-  const max = j[0]?.mw_aprobat || 1;
-  $("#panou").innerHTML = `<h1>${fmt(r.mw_aprobat / 1000, 0)} GW aprobați. Cât se construiește?</h1>
-    <p class="lead">Atâtea avize de racordare (ATR) a dat statul pentru parcuri solare și baterii. Pe teren nu le verifică nimeni.
-      Noi ne uităm din satelit, lună de lună.</p>
-    <div class="cifre">
-      <div class="cifra"><b>${fmt(r.nr_atr)}</b><span>ATR-uri</span></div>
-      <div class="cifra"><b>${fmt(r.nr_companii)}</b><span>companii</span></div>
-      <div class="cifra"><b>${fmt(r.nr_parcuri)}</b><span>parcuri verificate</span></div>
+  const jud = D.judete.features.map(f => f.properties).sort((a, b) => a.nume.localeCompare(b.nume, "ro"));
+  const maxMw = Math.ceil(Math.max(...D.parcuri.map(p => +p.mwp || 0)) / 10) * 10;
+  const cate = st => D.parcuri.filter(p => p.stadiu_curent === st).length;
+  $("#panou-filtre").innerHTML = `
+    <div class="sect">
+      <h1>${fmt(r.mw_aprobat / 1000, 0)} GW aprobați. Cât se construiește?</h1>
+      <p class="mic">Avizele de racordare (ATR) date de stat pentru parcuri solare și baterii, și parcurile pe care le-am verificat din satelit, lună de lună.</p>
+      <div class="cifre">
+        <div class="cifra"><b>${fmt(r.nr_atr)}</b><span>ATR-uri</span></div>
+        <div class="cifra"><b>${fmt(r.nr_companii)}</b><span>companii</span></div>
+        <div class="cifra"><b>${fmt(r.nr_parcuri)}</b><span>verificate</span></div>
+      </div>
     </div>
-    <p><a class="btn" href="#parcuri">Vezi parcurile verificate</a></p>
-    <p class="mic">Apăsați pe un județ ca să vedeți cine are ATR-uri acolo.</p>
-    <details><summary>Județele cu cei mai mulți MW aprobați</summary>
-      <div class="bare">${j.slice(0, 12).map(p => `<button class="bara-rand" data-j="${esc(p.judet)}">
-        <span>${esc(p.nume)}</span><i style="width:${(100 * p.mw_aprobat / max).toFixed(1)}%"></i><span class="n">${fmt(p.mw_aprobat)}</span></button>`).join("")}</div>
-    </details>`;
-  $$("#panou .bara-rand").forEach(b => b.onclick = () => { location.hash = "judet-" + b.dataset.j; });
+    <div class="sect">
+      <h2>Straturi</h2>
+      <label class="comut"><input type="checkbox" id="f-judete" ${stare.judete ? "checked" : ""}><span>MW aprobați pe județ</span></label>
+      <label class="comut"><input type="checkbox" id="f-parcuri" ${stare.parcuri ? "checked" : ""}><span>Parcuri verificate</span></label>
+    </div>
+    <div class="sect">
+      <h2>Stadiu</h2>
+      ${["teren_gol", "santier", "panouri", "gata"].map(st => `<label class="bifa"><input type="checkbox" data-st="${st}" ${stare.stadii.has(st) ? "checked" : ""}>
+        <i style="--c:${ETAPE[st].c}"></i><span>${ETAPE[st].nume}</span><span class="n mic">${cate(st)}</span></label>`).join("")}
+    </div>
+    <div class="sect">
+      <h2>Putere minimă <span class="n mic" id="mw-val">${stare.mwMin ? fmt(stare.mwMin) + " MWp" : "oricât"}</span></h2>
+      <input type="range" id="f-mw" min="0" max="${maxMw}" step="5" value="${stare.mwMin}" aria-label="Putere minimă, MWp">
+      <p class="mic" id="nr-vizibile"></p>
+    </div>
+    <div class="sect">
+      <h2>Județ</h2>
+      <select id="f-judet" aria-label="Județ"><option value="">Toată țara</option>${jud.map(j => `<option value="${esc(j.judet)}" ${j.judet === judetSel ? "selected" : ""}>${esc(j.nume)}</option>`).join("")}</select>
+      <div id="detalii-judet"></div>
+    </div>`;
+  $("#f-judete").onchange = e => { stare.judete = e.target.checked; aplicaFiltre(); };
+  $("#f-parcuri").onchange = e => { stare.parcuri = e.target.checked; aplicaFiltre(); };
+  $$("#panou-filtre [data-st]").forEach(c => c.onchange = () => { c.checked ? stare.stadii.add(c.dataset.st) : stare.stadii.delete(c.dataset.st); aplicaFiltre(); });
+  $("#f-mw").oninput = e => { stare.mwMin = +e.target.value; $("#mw-val").textContent = stare.mwMin ? fmt(stare.mwMin) + " MWp" : "oricât"; aplicaFiltre(); };
+  $("#f-judet").onchange = e => { location.hash = e.target.value ? "judet-" + e.target.value : "harta"; };
+  detaliiJudet();
+  aplicaFiltre();
 }
 
-function panouJudet(cod) {
-  const f = D.judete.features.find(x => x.properties.judet === cod);
-  if (!f) return panouTara();
-  const p = f.properties;
-  const atr = D.atr.filter(a => a.judet === cod);
+function detaliiJudet() {
+  const loc = $("#detalii-judet"); if (!loc) return;
+  if (!judetSel) {
+    const j = D.judete.features.map(f => f.properties).filter(p => +p.mw_aprobat > 0).sort((a, b) => b.mw_aprobat - a.mw_aprobat);
+    const max = j[0]?.mw_aprobat || 1;
+    loc.innerHTML = `<p class="mic">Alegeți un județ sau dați click pe hartă. Cei mai mulți MW aprobați:</p>
+      <div class="bare">${j.slice(0, 6).map(p => `<button class="bara-rand" data-j="${esc(p.judet)}">
+        <span>${esc(p.nume)}</span><i style="width:${(100 * p.mw_aprobat / max).toFixed(1)}%"></i><span class="n">${fmt(p.mw_aprobat)}</span></button>`).join("")}</div>`;
+    $$("#detalii-judet .bara-rand").forEach(b => b.onclick = () => { location.hash = "judet-" + b.dataset.j; });
+    return;
+  }
+  const p = D.judete.features.find(x => x.properties.judet === judetSel).properties;
+  const atr = D.atr.filter(a => a.judet === judetSel);
   const titulari = Object.values(atr.reduce((m, a) => {
     const k = a.cui || a.titular; (m[k] ||= { titular: a.titular, cui: a.cui, mw: 0 }).mw += +a.mw || 0; return m;
   }, {})).sort((a, b) => b.mw - a.mw).slice(0, 5);
-  const parcuri = D.parcuri.filter(x => x.judet === cod);
-  $("#panou").innerHTML = `<a href="#harta" class="inapoi">← Toată țara</a>
-    <h1>${esc(p.nume)}</h1>
-    <div class="cifre">
+  const parcuri = D.parcuri.filter(x => x.judet === judetSel);
+  loc.innerHTML = `<div class="cifre">
       <div class="cifra"><b>${fmt(p.mw_aprobat)}</b><span>MW aprobați</span></div>
       <div class="cifra"><b>${fmt(p.nr_atr)}</b><span>ATR-uri</span></div>
-      <div class="cifra"><b>${parcuri.length}</b><span>parcuri verificate</span></div>
+      <div class="cifra"><b>${parcuri.length}</b><span>verificate</span></div>
     </div>
-    ${parcuri.length ? `<h2>Ce am verificat aici</h2><ul class="lista">${parcuri.map(x =>
+    ${parcuri.length ? `<h3>Ce am verificat aici</h3><ul class="lista">${parcuri.map(x =>
       `<li><a href="#parc-${esc(x.parc_id)}">${esc(numeScurt(x.nume))}</a>${etapa(x.stadiu_curent)}</li>`).join("")}</ul>`
       : `<p class="mic">N-am verificat încă niciun parc în ${esc(p.nume)}.</p>`}
-    <details><summary>Cine are cei mai mulți MW aici</summary>
-      <ul class="lista">${titulari.map(t => `<li>${t.cui ? `<a href="#companie-${esc(t.cui)}">${esc(t.titular)}</a>` : esc(t.titular)}
-        <span class="n">${fmt(t.mw)} MW</span></li>`).join("")}</ul></details>
-    <p style="margin-top:18px"><a class="btn sec" href="#atr-${esc(cod)}">Toate cele ${fmt(atr.length)} ATR-uri din județ</a></p>`;
+    <h3>Cine are cei mai mulți MW</h3>
+    <ul class="lista">${titulari.map(t => `<li>${t.cui ? `<a href="#companie-${esc(t.cui)}">${esc(t.titular)}</a>` : esc(t.titular)}
+      <span class="n mic">${fmt(t.mw)} MW</span></li>`).join("")}</ul>
+    <p><a class="btn sec" href="#atr-${esc(judetSel)}">Toate cele ${fmt(atr.length)} ATR-uri</a></p>`;
 }
 
 function selecteazaJudet(cod) {
   judetSel = cod;
   stratJudete.eachLayer(l => {
     const sel = l.feature.properties.judet === cod;
-    l.setStyle({ weight: sel ? 3 : 1, color: sel ? "#F5B301" : "#07101c" });
-    if (sel) { l.bringToFront(); harta.fitBounds(l.getBounds(), { padding: [30, 30], maxZoom: 9 }); }
+    l.setStyle({ weight: sel ? 2 : 1, color: sel ? "#ffffff" : CONTUR });
+    if (sel) { l.bringToFront(); harta.flyToBounds(l.getBounds(), { paddingTopLeft: [360, 40], paddingBottomRight: [40, 40], maxZoom: 9, duration: .6 }); }
   });
-  harta.eachLayer(l => { if (l instanceof L.CircleMarker) l.bringToFront(); });
-  panouJudet(cod);
+  markere.forEach(m => { if (harta.hasLayer(m)) m.bringToFront(); });
+  if ($("#f-judet")) $("#f-judet").value = cod;
+  detaliiJudet();
+}
+function deselecteazaJudet() {
+  if (!judetSel) return;
+  judetSel = null;
+  stratJudete.setStyle({ weight: 1, color: CONTUR });
+  harta.flyTo([45.85, 25.6], 7, { duration: .6 });
+  if ($("#f-judet")) $("#f-judet").value = "";
+  detaliiJudet();
 }
 
 /* ---------- parcurile ---------- */
@@ -179,11 +236,16 @@ async function fisaParc(id) {
   const p = D.parcuri.find(x => x.parc_id === id);
   const sec = $("#v-parc");
   if (!p) { sec.innerHTML = `<div class="gol-stare">Nu găsim parcul „${esc(id)}”. <a href="#parcuri">Înapoi la parcuri</a></div>`; return; }
+  parcSel = id;
+  aplicaFiltre();
+  harta.flyTo([p.lat, p.lon], Math.max(harta.getZoom(), 10), { duration: .7 });
+  $("#sertar-titlu").textContent = `${numeJudet(p.judet)} · ${p.parc_id}`;
+  $("#sertar-inchide").setAttribute("href", judetSel ? "#judet-" + judetSel : "#harta");
   const prima = st => p.stadii_adevar.find(s => s.stadiu === st)?.luna;
   const nota = (p.note || "").replace(/Coordonate:[^.]*\.\s*/i, "").replace(/https?:\/\/\S+/g, "").trim();
   const osm = (p.note || "").match(/https?:\/\/www\.openstreetmap\.org\/\S+/)?.[0]?.replace(/[.,)]+$/, "");
   const a = p.atr;
-  sec.innerHTML = `<div class="parc-cap"><a class="inapoi" href="#parcuri">← Toate parcurile</a>
+  sec.innerHTML = `<div class="parc-cap">
       <h1>${esc(p.nume)}</h1>
       <div class="meta"><span>${esc(numeJudet(p.judet))}${p.uat ? ", " + esc(p.uat) : ""}</span>${p.mwp ? `<span>${fmt(p.mwp, 1)} MWp</span>` : ""}${etapa(p.stadiu_curent)}</div></div>
     <div class="parc-grid">
@@ -226,7 +288,7 @@ function construiesteVizor(p, im) {
     return null;
   }
   const C = im.cadre, n = C.length, lunar = im.tip === "adevar";
-  const contur = (im.contur || []).map(inel => `<polygon points="${inel.map(([x, y]) => `${x},${y}`).join(" ")}" fill="none" stroke="#F5B301" stroke-width="${im.px / 220}" stroke-dasharray="${im.px / 80} ${im.px / 160}"/>`).join("");
+  const contur = (im.contur || []).map(inel => `<polygon points="${inel.map(([x, y]) => `${x},${y}`).join(" ")}" fill="none" stroke="#ffffff" stroke-width="${im.px / 220}" stroke-dasharray="${im.px / 80} ${im.px / 160}"/>`).join("");
   const barM = im.latura_m >= 2000 ? 1000 : 500;
   const culoare = c => c.stadiu ? ETAPE[c.stadiu].c : "var(--s-panouri)";
   loc.innerHTML = `<div class="vizor" id="vizor">
@@ -250,7 +312,7 @@ function construiesteVizor(p, im) {
     <div class="axa"><span>${esc(luna(C[0].luna))}</span><span>${esc(luna(C[n - 1].luna))}</span></div>
     ${lunar ? `<div class="leg">${Object.keys(ETAPE).map(etapa).join("")}</div>` : ""}
     <p class="sursa">${lunar ? "O imagine pe lună" : "Câte o imagine de vară pe an"}, Copernicus Sentinel-2, 10 m pe pixel.
-      ${contur ? "Linia galbenă punctată e gardul parcului." : ""}</p>`;
+      ${contur ? "Linia albă punctată e gardul parcului." : ""}</p>`;
 
   const v = $("#vizor"), acum = v.querySelector(".acum"), inainte = v.querySelector(".inainte"), linie = v.querySelector(".linie");
   const tl = $("#timeline"), taie = $("#taie"), play = $("#v-play");
@@ -311,7 +373,7 @@ function construiesteVizor(p, im) {
   eticheteazaTabel($("#tabel-dovezi"));
   tb.onclick = e => {
     const tr = e.target.closest("tr[data-i]"); if (!tr) return;
-    opreste(); arata(+tr.dataset.i); v.scrollIntoView({ behavior: "smooth", block: "center" });
+    opreste(); arata(+tr.dataset.i); v.scrollIntoView({ behavior: "smooth", block: "nearest" });
   };
   arata(i);
   return { opreste };
@@ -333,7 +395,12 @@ $("#dialog-copiaza").onclick = async e => {
   catch { b.textContent = "Selectați textul de mână"; }
   setTimeout(() => { b.textContent = "Copiază textul"; }, 1600);
 };
-document.addEventListener("keydown", e => { if (e.key === "Escape") { inchideDialog(); $("#sugestii").hidden = true; } });
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (!$("#dialog").hidden) return inchideDialog();
+  if (!$("#paleta").hidden) return inchidePaleta();
+  if (!$("#sertar").hidden) location.hash = $("#sertar-inchide").getAttribute("href").slice(1);
+});
 
 /* ---------- companii și ATR ---------- */
 let atrPagina = 50;
@@ -398,39 +465,75 @@ function paginaDespre() {
     <p class="mic">Date exportate pe ${esc(zi(r.exportat_la))}. Echipa Inundra, Rospin Data Processing Masterclass 2026.</p>`;
 }
 
-/* ---------- căutarea de sus ---------- */
+/* ---------- căutarea rapidă (Cmd+K) ---------- */
+let activ = 0;
 function sugestii(text) {
   const box = $("#sugestii"), q = norm(text.trim());
-  if (q.length < 2) { box.hidden = true; return; }
-  const parcuri = D.parcuri.filter(p => norm(`${p.nume} ${p.detinator} ${p.uat}`).includes(q)).slice(0, 5);
-  const judete = D.judete.features.map(f => f.properties).filter(j => norm(j.nume).includes(q)).slice(0, 3);
-  const comp = {};
-  for (const a of D.atr) if (a.cui && (norm(a.titular).includes(q) || a.cui === q.replace(/^ro\s*/, ""))) {
-    (comp[a.cui] ||= { titular: a.titular, cui: a.cui, mw: 0, n: 0 }).mw += +a.mw || 0; comp[a.cui].n++;
-  }
-  const companii = Object.values(comp).sort((a, b) => b.mw - a.mw).slice(0, 5);
   const grup = (t, xs, f) => xs.length ? `<div class="grup">${t}</div>` + xs.map(f).join("") : "";
-  box.innerHTML = grup("Parcuri", parcuri, p => `<a href="#parc-${esc(p.parc_id)}">${esc(numeScurt(p.nume))}<small>${esc(numeJudet(p.judet))} · ${esc(ETAPE[p.stadiu_curent]?.nume || "")}</small></a>`) +
-    grup("Județe", judete, j => `<a href="#judet-${esc(j.judet)}">${esc(j.nume)}<small>${fmt(j.mw_aprobat)} MW aprobați</small></a>`) +
-    grup("Companii", companii, c => `<a href="#companie-${esc(c.cui)}">${esc(c.titular)}<small>${c.n} ATR · ${fmt(c.mw)} MW</small></a>`) ||
-    `<div class="gol">Nu găsim nimic pentru „${esc(text)}”.</div>`;
-  box.hidden = false;
+  const rand = (href, titlu, sub, semn) => `<a href="${href}" role="option">${semn}<span class="r-text">${titlu}${sub ? `<small>${sub}</small>` : ""}</span></a>`;
+  const gol = '<i class="punct gol"></i>';
+  const pParc = p => rand(`#parc-${esc(p.parc_id)}`, esc(numeScurt(p.nume)), `${esc(numeJudet(p.judet))}${p.mwp ? " · " + fmt(p.mwp, 1) + " MWp" : ""} · ${esc(ETAPE[p.stadiu_curent]?.nume || "")}`,
+    `<i class="punct" style="--c:${ETAPE[p.stadiu_curent]?.c || "var(--mut)"}"></i>`);
+  if (q.length < 2) {
+    const urm = D.parcuri.filter(p => p.stadii_adevar.length).sort((a, b) => (b.mwp || 0) - (a.mwp || 0)).slice(0, 5);
+    box.innerHTML = grup("Parcuri urmărite lunar", urm, pParc) +
+      grup("Pagini", [["#harta", "Harta"], ["#parcuri", "Parcurile verificate"], ["#atr", "Companii și ATR"], ["#despre", "Despre date"]],
+        ([h, t]) => rand(h, t, "", gol));
+  } else {
+    const parcuri = D.parcuri.filter(p => norm(`${p.nume} ${p.detinator} ${p.uat} ${p.parc_id}`).includes(q)).slice(0, 5);
+    const judete = D.judete.features.map(f => f.properties).filter(j => norm(j.nume).includes(q)).slice(0, 3);
+    const comp = {};
+    for (const a of D.atr) if (a.cui && (norm(a.titular).includes(q) || a.cui === q.replace(/^ro\s*/, ""))) {
+      (comp[a.cui] ||= { titular: a.titular, cui: a.cui, mw: 0, n: 0 }).mw += +a.mw || 0; comp[a.cui].n++;
+    }
+    const companii = Object.values(comp).sort((a, b) => b.mw - a.mw).slice(0, 5);
+    box.innerHTML = grup("Parcuri", parcuri, pParc) +
+      grup("Firme", companii, c => rand(`#companie-${esc(c.cui)}`, esc(c.titular), `CUI ${esc(c.cui)} · ${c.n} ATR · ${fmt(c.mw)} MW`, gol)) +
+      grup("Județe", judete, j => rand(`#judet-${esc(j.judet)}`, esc(j.nume), `${fmt(j.mw_aprobat)} MW aprobați`, gol)) ||
+      `<div class="gol-text">Nu găsim nimic pentru „${esc(text)}”. Încercați o parte din nume sau CUI-ul fără RO.</div>`;
+  }
+  activ = 0; marcheaza();
 }
+function marcheaza() {
+  const xs = $$("#sugestii a");
+  xs.forEach((a, k) => a.setAttribute("aria-selected", k === activ));
+  xs[activ]?.scrollIntoView({ block: "nearest" });
+}
+function deschidePaleta() {
+  $("#paleta").hidden = false;
+  $("#cauta").value = ""; sugestii("");
+  $("#cauta").focus();
+}
+function inchidePaleta() { $("#paleta").hidden = true; }
+$("#cauta-btn").onclick = deschidePaleta;
+if (!/Mac|iPhone|iPad/.test(navigator.platform)) $("#kbd").textContent = "Ctrl K";
+document.addEventListener("keydown", e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("#paleta").hidden ? deschidePaleta() : inchidePaleta(); }
+  else if (e.key === "/" && $("#paleta").hidden && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) { e.preventDefault(); deschidePaleta(); }
+});
 $("#cauta").addEventListener("input", e => sugestii(e.target.value));
-$("#cauta").addEventListener("focus", e => sugestii(e.target.value));
-$("#sugestii").addEventListener("click", () => { $("#sugestii").hidden = true; $("#cauta").value = ""; });
-document.addEventListener("click", e => { if (!e.target.closest(".cautare")) $("#sugestii").hidden = true; });
+$("#cauta").addEventListener("keydown", e => {
+  const n = $$("#sugestii a").length; if (!n) return;
+  if (e.key === "ArrowDown") { e.preventDefault(); activ = (activ + 1) % n; marcheaza(); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); activ = (activ - 1 + n) % n; marcheaza(); }
+});
+$("#sugestii").addEventListener("mousemove", e => {
+  const a = e.target.closest("a"); if (!a) return;
+  const k = $$("#sugestii a").indexOf(a); if (k !== activ) { activ = k; marcheaza(); }
+});
+$("#sugestii").addEventListener("click", e => { if (e.target.closest("a")) inchidePaleta(); });
+$("#paleta").addEventListener("click", e => { if (e.target.id === "paleta") inchidePaleta(); });
 $("#f-cauta").addEventListener("submit", e => {
   e.preventDefault();
-  const prim = $("#sugestii a");
-  if (prim) { location.hash = prim.getAttribute("href").slice(1); $("#sugestii").hidden = true; $("#cauta").value = ""; $("#cauta").blur(); }
+  const a = $$("#sugestii a")[activ];
+  if (a) { location.hash = a.getAttribute("href").slice(1); inchidePaleta(); }
 });
 
 /* ---------- rutare ---------- */
 function arataVedere(v) {
   $$(".vedere").forEach(s => { s.hidden = s.id !== "v-" + v; });
   document.body.classList.toggle("harta-activa", v === "harta");
-  const meniu = v === "parc" ? "parcuri" : v;
+  const meniu = v;
   $$(".meniu a").forEach(a => {
     const da = a.dataset.v === meniu;
     a.classList.toggle("activ", da);
@@ -441,8 +544,17 @@ function ruta() {
   vizor?.opreste?.(); vizor = null;
   const h = decodeURIComponent(location.hash.slice(1));
   let m;
-  if (h !== "harta" && !h.startsWith("judet-")) window.scrollTo(0, 0);
-  if ((m = h.match(/^parc-(.+)$/))) { arataVedere("parc"); fisaParc(m[1]); return; }
+  if (h !== "harta" && !h.startsWith("judet-") && !h.startsWith("parc-")) window.scrollTo(0, 0);
+  const parc = h.match(/^parc-(.+)$/);
+  $("#sertar").hidden = !parc;
+  document.body.classList.toggle("cu-sertar", !!parc);
+  if (!parc && parcSel) { parcSel = null; aplicaFiltre(); }
+  if (parc) {
+    arataVedere("harta");
+    setTimeout(() => harta.invalidateSize(), 0);
+    $("#v-parc").scrollTop = 0;
+    fisaParc(parc[1]); return;
+  }
   if (h === "parcuri") { arataVedere("parcuri"); paginaParcuri(); return; }
   if ((m = h.match(/^(atr|companie)(?:-(.+))?$/))) {
     arataVedere("atr");
@@ -454,23 +566,20 @@ function ruta() {
   arataVedere("harta");
   setTimeout(() => harta.invalidateSize(), 0);
   if ((m = h.match(/^judet-([A-Z]{1,2})$/))) selecteazaJudet(m[1]);
-  else {
-    if (judetSel) { judetSel = null; stratJudete.setStyle({ weight: 1, color: "#07101c" }); harta.setView([45.85, 24.9], 6.75); }
-    panouTara();
-  }
+  else deselecteazaJudet();
 }
 
 (async () => {
   try {
     [D.rezumat, D.judete, D.parcuri, D.atr] = await Promise.all(["rezumat", "judete", "parcuri", "atr"].map(n => json(`json/${n}.json`)));
   } catch (err) {
-    $("#panou").innerHTML = `<h1>Datele nu s-au încărcat</h1><p class="lead">${esc(err.message)}</p>
+    $("#panou-filtre").innerHTML = `<h1>Datele nu s-au încărcat</h1><p class="lead">${esc(err.message)}</p>
       <p class="mic">Rulați <code>python backend/src/exporta_demo.py</code>, apoi reîncărcați pagina.</p>`;
     return;
   }
   // ATR-urile legate în setul de adevăr (validare/parcuri.csv)
   for (const p of D.parcuri) if (p.atr?.id != null) D.parcDupaAtr[p.atr.id] = p;
-  initHarta(); initAtr();
+  initHarta(); panouFiltre(); initAtr();
   window.addEventListener("hashchange", ruta);
   ruta();
 })();

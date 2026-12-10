@@ -152,12 +152,12 @@
     if (yAtingere != null && yAtingere - e.changedTouches[0].clientY > 90) spreHarta("./#harta");
     yAtingere = null;
   }, { passive: true });
-  erou.addEventListener("keydown", e => { if (e.key === "PageDown" || e.key === " ") { e.preventDefault(); spreHarta("./#harta"); } });
+  addEventListener("keydown", e => { if (e.key === "PageDown" || e.key === " " || e.key === "Enter") { e.preventDefault(); spreHarta("./#harta"); } });
 
   // pe telefon (fără cursor) textul spune altceva
   if (matchMedia("(hover: none)").matches) {
     document.getElementById("indemn").textContent =
-      "Atinge sau trage pe imagine. În cerc vezi locul în iulie 2026, în jur același loc cu doi ani înainte.";
+      "Atinge imaginea: în cerc, iulie 2026; în jur, iulie 2024.";
   }
 
   // ---------- datele
@@ -167,11 +167,6 @@
     const xs = c.contur.map(p => p[0]), ys = c.contur.map(p => p[1]);
     centruParc = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
     dePeParc = null;
-  }).catch(() => {});
-  fetch("json/rezumat.json").then(r => r.json()).then(r => {
-    document.getElementById("text-stanga").innerHTML =
-      `Statul a dat <b>${nr.format(r.nr_atr)}</b> de avize de racordare, pentru <b>${nr.format(Math.round(r.mw_aprobat / 1000))} GW</b>. ` +
-      "Nimeni nu merge pe teren să vadă care parcuri se construiesc cu adevărat.";
   }).catch(() => {});
 
   // ---------- fără mișcare: imagine împărțită în două, fără lupă
