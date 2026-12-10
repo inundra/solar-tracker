@@ -51,6 +51,7 @@ Status: `todo` / `doing` / `done` / `blocked(<reason>)`. Do items in order unles
 | P12g | done | Titu stage: clearing tied to modules (`max_lead_days`), plateau over windows, construit confirmed | Titu stage acc well over 26% (2026-12-09: 91%, mean 89%, in-sample) |
 | P16 | done | Binary panel detector trained on 25–40 OSM solar parks in Romania (none from `sites.yaml` / `validare/`) | Held-out panel accuracy per park beats the 2-park RF (2026-12-09 step 1: 36 OSM parks sampled, `src.osmpanels`; better on Ișalnița, not on Titu / Văcărești; step 2: MWp mean |err| 57% → 31% with the P16 mask, in-sample, switch waits on the human; step 7: leak-free chain unchanged (Titu −55%, Ișalnița −66%), 21-park OSM test median |err| 69% → 27%, inside 9/21 both; step 8: MWp area switched to P16, `mwp.area_mask`, 2026-12-10; see LOG) |
 | P17 | done | GR-003 Giurgiu Simtel as out-of-sample CHECK park, outline drawn by us; score once after freeze | One clean, not in-sample, stage + MWp score (2026-12-09: stage 65%, MWp [47.4, 96.5] vs 52, inside; see LOG) |
+| P18 | todo | 3–5 fresh out-of-sample parks (public MWp + construction / commissioning month, outline drawn from S2, not in training or `validare/`), cropland ones too; rule fixed before scoring; then test a guarded P16 modules rule (clearing before modules) and a drought guard for clearings | Each park scored once after the rule is committed (plan agreed 2026-12-10/11, kept for after the hand-in) |
 
 ## Later (not before 11 Dec)
 
