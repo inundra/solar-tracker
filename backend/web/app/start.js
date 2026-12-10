@@ -4,7 +4,7 @@
 (() => {
   "use strict";
   const LERP = 0.1;                       // cât de moale urmărește lupa cursorul
-  const IMG_W = 640, IMG_H = 360;         // pixelii imaginilor (10 m/pixel)
+  const IMG_W = 1280, IMG_H = 720;        // pixelii imaginilor (10 m/pixel)
   const ASTEAPTA_MS = 7000;               // după atâta liniște, lupa pleacă singură la plimbare
 
   const erou = document.getElementById("erou");
@@ -17,7 +17,7 @@
   const nr2 = new Intl.NumberFormat("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   let cadru = null;                       // start/cadru.json
-  let centruParc = [IMG_W / 2, IMG_H * 0.6];
+  let centruParc = [IMG_W / 2, IMG_H * 0.55];
   const tinta = { x: innerWidth / 2, y: innerHeight * 0.62 };
   const neted = { x: innerWidth / 2, y: innerHeight * 0.62 };
   let mod = "intro", ultimaMiscare = 0, t0 = performance.now(), dePeParc = null;

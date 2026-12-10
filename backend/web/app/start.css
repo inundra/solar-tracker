@@ -6,7 +6,7 @@
   --line: #1f2023;
   --galben: #f2c94c;
   --mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-  --r: 210px;               /* raza lupei */
+  --r: 170px;               /* raza lupei */
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--fond); }
@@ -146,7 +146,7 @@ body.alb .voal { opacity: 1; }
 
 /* ---------- ecrane mici ---------- */
 @media (max-width: 640px) {
-  :root { --r: 140px; }
+  :root { --r: 120px; }
   .mesaj { left: 20px; right: 20px; bottom: 48px; }
   .banda { left: 20px; right: 20px; bottom: 18px; font-size: 10px; }
   /* pe telefon eticheta stă în lupă, jos, ca să nu acopere textul */

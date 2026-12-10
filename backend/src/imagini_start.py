@@ -1,6 +1,6 @@
 """Imaginile pentru pagina de start (lanterna din satelit): același cadru Sentinel-2 la Titu, înainte și după.
 
-Ia o fereastră largă (6,4 × 3,6 km, 10 m/pixel) în jurul parcului Titu (DB-001), din două scene de vară
+Ia o fereastră largă (12,8 × 7,2 km, 10 m/pixel) în jurul parcului Titu (DB-001), din două scene de vară
 cu aceeași geometrie: iulie 2024 (teren gol, după setul de adevăr) și iulie 2026 (parc gata).
 Cele două imagini au exact aceeași extindere, deci se suprapun pixel cu pixel.
 
@@ -26,8 +26,8 @@ APP = BACKEND / "web" / "app"
 IESIRE = APP / "start"
 PARC = "DB-001"
 TILE, EPSG = "35TLK", 32635
-LATIME_M, INALTIME_M = 6400, 3600
-POZ_Y = 0.60          # parcul stă puțin sub mijlocul imaginii, sub titlu
+LATIME_M, INALTIME_M = 12800, 7200
+POZ_Y = 0.55          # parcul stă puțin sub mijloc, deasupra textului
 # scenele citate în setul de adevăr (stadii_lunare.csv): 2024-07 teren gol, 2026-07 gata
 SCENE = {"inainte": ("S2B", "20240713"), "dupa": ("S2A", "20260730")}
 
