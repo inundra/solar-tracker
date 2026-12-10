@@ -16,6 +16,14 @@ Template:
 
 ---
 
+## 2026-12-10 · P16 · steps 10–11 results: P16 stage dates and modules-date mask window rejected (per protocol)
+- **Done:** re-extracted with `frac_p16` (1-month fetch, one park per process, `data/step10/run.log`): Titu, Ișalnița, Giurgiu, Tismana 1, Tismana 2, Rătești, Studina, Ciorani; 4-class `frac_*` identical on the scored parks (max diff 0). Văcărești failed twice (`EEException: Ok`, after 56 and 3 min), not retried once the rule had failed; Rovinari still running at writing. P16 stage variant scored in `data/step10/out_p16` (params.yaml and outputs/ untouched). Step-11 masks for Ișalnița / Titu built with `from_modules` + P16 modules, then restored from `data/step11/backup/`; outputs regenerated and check-run back to baseline (stage 79%, |MWp err| 40.3%).
+- **Why:** step-10 / step-11 protocols, fixed before results (entries below).
+- **Result (in-sample except Giurgiu):** rf4 → p16 stage acc / clearing err / modules err: Ișalnița 85% → 94%, +68 → −17 d, +150 → +55 d; Titu 91% → 88%, dates same; Giurgiu 65% → 71%, dates same; Tismana 1 no modules either way. **Tismana 2 (TRACK, no panels) gets a P16 modules date 2022-08-09 and loses its 2025-07-08 clearing**: fails "no TRACK park gets a modules date", so p16 is **not adopted** (`panel_source: rf4` stays). Step 11 uses the adopted source: with rf4 modules (2026-10-11) Ișalnița's window keeps 3 scenes < `min_obs` 6 → no MWp: fails "no park loses its MWp", **not adopted** (`from_modules: false` stays). For the record, with P16 modules the Ișalnița mask was 55.4 ha, MWp [44.5, 64.2] vs 90 (−40%, was −66%); Titu 24.6 → 24.9 ha. Mask window change only affects Ișalnița / Titu (calibration parks' modules are years before the window).
+- **Not checked / risks:** Tismana 2's 2022 P16 "panels" not inspected (likely the lignite-dump surface; the P16 detector never saw that ground). Rătești / Studina / Ciorani caches were from 8 Dec (4-park classifier) and are now 6-park: no output depends on them. Caches now carry `frac_p16` (unused with rf4). A P16 rule guarded against Tismana 2 would be chosen after seeing it: needs a fresh park.
+- **Next:** P14 freeze on the current settings.
+- **Commit:** pipeline/p16-mwp-switch
+
 ## 2026-12-10 · P16 · step 11 protocol: P16 mask window from the modules date (P12e; fixed before results)
 - **Done:** `panelmask.window(df, p, since)` drops scenes before `since`; `panel_mask.from_modules` (false default) makes `osmpanels mask` start the window at the stage modules date (`from` end of its interval), using whichever `stage.panel_source` step 10 adopts. OSM test parks unchanged (no stage series). 1 test. `s2.fetch_months` 1: Titu hit the EE memory limit at 3 months.
 - **Why:** Ișalnița got panels during the 12-month window, so its early scenes outvote them (−66%).
