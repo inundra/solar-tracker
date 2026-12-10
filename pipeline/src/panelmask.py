@@ -87,7 +87,8 @@ def for_mwp(site_id: str, scored_id: str, p: dict, base: Path = MASK_DIR.parent 
     """Mask whose area feeds the MWp of `scored_id` (mwp.area_mask). p16: the scored park's own mask from `base`
     (made without its own labels); other parks' masks from base/without_<scored_id> when that folder exists
     (`osmpanels mask --site X --without <scored_id>`), so the calibration never saw the scored park's labels.
-    A mask missing from that folder is None (park dropped), not a fall back to the leaky one."""
+    A mask missing from that folder is None (park dropped). No folder: base masks, which saw the scored park's
+    labels if it has any (today Tismana 1/2, Rovinari: no reported MWp, so nothing scored on them)."""
     if p["mwp"]["area_mask"] == "rf4":
         return load(site_id)
     leak_free = base / f"without_{scored_id}"
