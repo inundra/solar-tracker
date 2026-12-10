@@ -16,6 +16,13 @@ Template:
 
 ---
 
+## 2026-12-11 · P12 · change-zone fix, part 2: planar geometry (first fix result invalid)
+- **Done:** `changezone.geometry` builds a **planar** `ee.Geometry.MultiPolygon(polys, None, False)`. EE ee-marked test: painted zone area = its pixel count (Ișalnița).
+- **Why:** diagnosing Ișalnița's drop: its fixed-zone fractions equalled the whole-AOI ones every year. Painted geodesic, the zone covered far more than itself. Painted area (ha) vs expected, measured on the 9 Dec zone files: old Polygon-only geodesic / all parts geodesic / all parts planar / expected: Tismana 1 **414.0** / **294.5** / 169.6 / 169.7; Văcărești **296.0** / 98.5 / 98.5 / 98.5; Ișalnița 9.0 / **309.8** / 22.4 / 22.5; Rovinari 27.5 / 107.4 / 107.4 / 107.6; Tismana 2 24.7 / 82.6 / 82.6 / 82.6; Titu 3.3 / 16.0 / 16.0 / 16.0; Giurgiu 4.1 / 46.7 / 46.7 / 46.7. So the P14 freeze ran Tismana 1 and Văcărești on ~their whole AOI and the other five on 9–25% of their zone; the part-1 result (entry below) ran Ișalnița and Tismana 1 on ~the whole AOI. **The part-1 numbers are invalid.**
+- **Protocol:** unchanged from part 1 (adopt the corrected code whatever the numbers, no re-tuning, report against the P14 freeze).
+- **Result:** pending.
+- **Commit:** pipeline/changezone-fix
+
 ## 2026-12-11 · P12 · change-zone MultiPolygon bug fix (protocol fixed before results)
 - **Done:** `changezone.geometry` kept only `Polygon` features of the `reduceToVectors` output and dropped every `MultiPolygon`: 60–91% of each park's zone area (kept / dropped ha: Tismana 1 22.6 / 147.1, Giurgiu 4.2 / 42.6, Văcărești 16.9 / 81.6, Titu 3.3 / 12.7, Rovinari 27.7 / 79.9, Tismana 2 24.8 / 57.9, Ișalnița 9.0 / 13.5). New pure `changezone.polygons` unpacks both; 1 test. Extract computes the P16 share only when `stage.panel_source` is `p16` (it ran unused since step 10, ~50 min a park); `s2.fetch_months` back to 12. Found by an external review (`lastresort.md`, 11 Dec), confirmed on the cached zone files.
 - **Why:** the 2026-12-09 change-zone rule is "pixels vegetated every earlier summer, lastingly not after"; the code applied it to a fraction of those pixels. A correctness fix, not a tuning choice.

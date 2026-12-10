@@ -95,7 +95,8 @@ def geometry(fc: dict | None):
         return None
     import ee
 
-    return ee.Geometry.MultiPolygon(polys)
+    # planar: painted geodesic, some zones filled most of the AOI (Isalnita 310 ha for a 22.5 ha zone, 2026-12-11)
+    return ee.Geometry.MultiPolygon(polys, None, False)
 
 
 def save(fc: dict, site_id: str, zone_dir: Path = ZONE_DIR) -> Path:
