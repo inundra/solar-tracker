@@ -16,6 +16,17 @@ Template:
 
 ---
 
+## 2026-12-11 · P18 · Fresh out-of-sample parks: set and protocol (fixed before any run)
+- **Done:** 5 CHECK parks added to `config/sites.yaml` (`calibration: false`) and `checks/parc_ids.yaml`: **Teiuș** (AB-001, 69 MWp DC press, outline drawn on S2), **Stâlpu 2** (BZ-002, 63 MWp), **Stâlpu 1** (BZ-001, 48 MWp), **Iepurești** (GR-001, 169.4 MWp), **Ghimpați** (GR-002, 146 MWp); the last four from OSM outlines + 200 m (Stâlpu 1/2 minus each other's outline: adjacent blocks). Chosen from the validation team's park list (human decision 2026-12-11: unused validare parks, as P17 Giurgiu); location, outline and MWp from OSM / S2 / press only, sources in `sites.yaml`. Only Teiuș and Stâlpu 2 have monthly stages (36 months each) in the ground truth; the other three are MWp-only. Excluded: Oradea BH-001 (is a P16 OSM **training** park), Părău 1 / Glodeni I, II / Șimleu / Satu Mare (in the 21-park OSM MWp test set already), Rătești / Studina / Ciorani (our CALIB parks are validare parks too), 7 under-construction parks (approximate locations only).
+- **Why:** P18; every stage idea left was tuned or rejected on the 7 known parks.
+- **Protocol (before results):**
+  1. **Baseline:** frozen pipeline (`35c8071` settings) on the 5 parks: change zone, extract, P16 mask (own + calibration as production), `src.run`, check-run. Reported as the out-of-sample figure next to Giurgiu.
+  2. **Candidates,** each committed as code + rule before its single score, judged on the 2 stage parks (Teiuș, Stâlpu 2) + Giurgiu for stages and on the 5 parks + 21 OSM parks for MWp: B1 drought guard, B2 guarded P16 modules (+ modules-date mask window), C1 more calibration parks, C2 shorter/composite panel mask. A candidate is adopted only if it does not lower mean stage acc on the 3 stage parks and does not worsen mean |modules err| there (B), or lowers mean |MWp mid err| on the 5 + median on the 21 OSM parks without dropping coverage (C); and it must not break any rule already checked on the 7 tuned parks (no TRACK modules date, no park losing MWp).
+  3. With 3 stage parks and 4 candidates, a win is weak evidence; reported as such.
+- **Not checked / risks:** validare lists Teiuș `mwp` 60.2, which press gives as the approved (AC) figure; DC is 69 MWp. The check-run scores MWp against validare's value: Teiuș MWp error is reported against both. Flag to the validation team.
+- **Result:** pending.
+- **Commit:** pipeline/p18-fresh-parks
+
 ## 2026-12-11 · P16 / P12 · Visual inspection of the remaining big errors (diagnosis only, nothing changed)
 - **Done:** S2 true-colour PNGs with overlays in `data/inspect/` (display-only script, session scratchpad; P16 masks vectorised first because a thumbnail request cannot carry the inline OSM training data): Tismana 1 Aug 2023–2026 + change zone coloured by change year; Titu P16 mask on the clearest summer-2026 scene (2026-08-30); the two worst OSM over-counts with their P16 masks and OSM outlines.
 - **Why:** item 4 of the improvement list (said, not done until now): know whether the remaining errors are the detector, the rules or the reference data before the hand-in.
