@@ -94,7 +94,7 @@ The full contract, with an example, is `CONTRACT.md`; the machine check is `CONT
 | `current_stage` | stage today: `neînceput` (not started), `în construcție` (works visible), `construit` (built), `nesigur` (too few clear images to decide) |
 | `clearing_date` | `{from, to}`: interval for the land clearing. `from` = last clear image before the change (`null` if none), `to` = image that confirmed it. `null` if not seen |
 | `modules_date` | `{from, to}`: same, for the panels appearing; `null` if not seen |
-| `mwp` | `{low, high}`: estimated DC power in MWp, always an interval (decision `docs/decizii/2026-12-08_mwp-interval.md`); `null` when unknown or when no `modules_date` was found |
+| `mwp` | `{low, high}`: estimated DC power in MWp, always an interval (decision `docs/decizii/2026-12-08_mwp-interval.md`). **How often it contains the true value** (2026-12-11): 9 of 21 OSM test parks (43%, MW tags, AC/DC mixed) and 0 of 4 scored parks; the typical error of its midpoint is ~27% (median over the 21). Read it as a plausible range, not a confidence interval.; `null` when unknown or when no `modules_date` was found |
 | `mwac` | `{low, high}`: `mwp` divided by the DC/AC ratio range in `params.yaml` |
 | `panel_area_ha` | ha of 10 m pixels the P16 panel detector (trained on 34 OSM solar parks + the other hand-labelled parks) calls panel in at least half of their clear Apr–Oct scenes over the last 12 months (decision `docs/decizii/2026-12-10_mwp-p16.md`) |
 | `stage_series[]` | one entry per stage **change**: `date` it starts, `stage`, and `evidence_ids` that back it; the stage holds until the next entry |

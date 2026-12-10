@@ -17,10 +17,11 @@ Template:
 ---
 
 ## 2026-12-11 · P8 · MWp interval coverage check (protocol fixed before results)
-- **Done:** nothing run yet.
+- **Done:** both candidates scored offline with `osmpanels.score` / `run.calibration_table` (no EE). Calibration densities (P16): Ciorani 0.88, Rătești 1.03, Studina 1.20, Văcărești 0.85 MWp/ha. Measured coverage written into `CONTRACT.md` and `README.md` (`mwp`).
 - **Why:** 0 of 4 scored intervals contain the reported MWp (external review `lastresort.md`, point 3.2): the interval may claim more than it delivers.
 - **Protocol (before results):** two candidates only, no grid: **A** = current `density_quantiles: [0.25, 0.75]`; **B** = `[0.0, 1.0]` (min-max of the calibration densities, the rule before 2026-12-08); both widened by `target_rel_error` 8%, P16 masks, same 4 calibration parks as production. Data: the 21 OSM MWp test parks (`checks/osm_test_parks.geojson`, P16 + MW tags from step 7; not used to set the density), scored with `osmpanels.score`; the ≥ 20 MW subset and the 4 scored parks reported too, not used to decide. Nominal coverage: A ≈ 50% (central half of the densities), B ≈ 60% (min-max of 4 samples, (n−1)/(n+1)). **Adopt B only if A covers < 50% of the 21 and B covers ≥ 60%**; else keep A and write its measured coverage into the README / CONTRACT as what the interval means.
-- **Result:** pending.
+- **Result:** A density [0.80, 1.16]: OSM 21 inside **9/21 (43%)**, median |mid err| 27%, ≥ 20 MW 5/11, scored 0/4. B density [0.78, 1.29]: OSM 21 inside **10/21 (48%)**, median |mid err| 22%, ≥ 20 MW 6/11, scored 2/4. A < 50% but B < 60%: rule says **keep A** (no param change, outputs unchanged). B is better on every count but under-covers its own nominal level too.
+- **Not checked / risks:** OSM MW tags mix AC/DC and old low-density parks, so coverage is noisy; 4 calibration parks make any quantile rule coarse. More calibration parks (backlog) is the real fix.
 - **Commit:** pipeline/changezone-fix
 
 ## 2026-12-11 · P14 · Re-freeze after the change-zone fix
