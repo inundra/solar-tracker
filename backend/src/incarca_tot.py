@@ -10,13 +10,14 @@ Pașii, în ordine:
  2. migrările din sql/migrari/;
  3. conturul județelor (geoBoundaries ROU ADM1, CC BY 4.0), descărcat o dată în date_brute/cache/;
  4. ATR-urile din date_brute/atr_guvern_2026.csv (lista Guvernului);
- 5. setul de adevăr: validare/parcuri.csv și validare/stadii_lunare.csv;
- 6. ieșirile pipeline-ului: pipeline/outputs/*.json (#40), dacă există;
- 7. parcurile deja construite din TZ-SAM și OSM, din date_brute/cache/ (#39), dacă au fost descărcate;
- 8. candidații ATR pentru fiecare detecție (leaga_atr.py propune);
- 9. totalurile, ca în /api/sanatate și /api/judete.
+ 5. PIF-urile din alte surse (CfD, anunțuri ale firmelor) din date_brute/pif_alte_surse.csv, legate de ATR-uri;
+ 6. setul de adevăr: validare/parcuri.csv și validare/stadii_lunare.csv;
+ 7. ieșirile pipeline-ului: pipeline/outputs/*.json (#40), dacă există;
+ 8. parcurile deja construite din TZ-SAM și OSM, din date_brute/cache/ (#39), dacă au fost descărcate;
+ 9. candidații ATR pentru fiecare detecție (leaga_atr.py propune);
+10. totalurile, ca în /api/sanatate și /api/judete.
 
-Pașii 6 și 7 sunt săriți (cu un mesaj) când fișierele lor lipsesc, ca scriptul să meargă și înainte de predare.
+Pașii 7 și 8 sunt săriți (cu un mesaj) când fișierele lor lipsesc, ca scriptul să meargă și înainte de predare.
 """
 
 from __future__ import annotations
@@ -41,6 +42,7 @@ JUDETE_SHA256 = "575dd44adcf34264baf4cf9fe5e4d5ed79dabcd1ccc11e592cb4c4a5895d696
 JUDETE_FISIER = CACHE / "geoBoundaries-ROU-ADM1_simplified.geojson"
 
 ATR_CSV = BACKEND / "date_brute" / "atr_guvern_2026.csv"
+PIF_ALTE_SURSE_CSV = BACKEND / "date_brute" / "pif_alte_surse.csv"
 PIPELINE_OUTPUTS = REPO / "pipeline" / "outputs"
 OFICIAL_RACORDAT_2026 = 2514  # MW racordați în 2026, cifra din issue #39 (de confirmat cu sursa)
 SURSE_CONSTRUITE = [("tz-sam", CACHE / "tz_sam_romania.geojson"), ("osm", CACHE / "osm_solar_romania.geojson")]
@@ -130,10 +132,16 @@ def main(argv: list[str]) -> int:
     pas("4. ATR-urile (lista Guvernului)")
     ruleaza("importa_atr.py", ATR_CSV)
 
-    pas("5. setul de adevăr (validare/)")
+    pas("5. PIF-uri din alte surse (CfD, anunțuri ale firmelor)")
+    if PIF_ALTE_SURSE_CSV.exists():
+        ruleaza("importa_pif_alte_surse.py", PIF_ALTE_SURSE_CSV)
+    else:
+        print(f"sărit: lipsește {PIF_ALTE_SURSE_CSV.relative_to(REPO)}")
+
+    pas("6. setul de adevăr (validare/)")
     ruleaza("importa_csv.py")
 
-    pas("6. ieșirile pipeline-ului (pipeline/outputs/*.json)")
+    pas("7. ieșirile pipeline-ului (pipeline/outputs/*.json)")
     iesiri = sorted(PIPELINE_OUTPUTS.glob("*.json")) if PIPELINE_OUTPUTS.exists() else []
     if not iesiri:
         print(f"sărit: nu există {PIPELINE_OUTPUTS.relative_to(REPO)}/*.json (rulați pipeline-ul sau copiați ieșirile)")
@@ -142,17 +150,17 @@ def main(argv: list[str]) -> int:
     else:
         ruleaza("importa_iesiri_pipeline.py", *iesiri)
 
-    pas("7. parcuri deja construite (TZ-SAM, OSM)")
+    pas("8. parcuri deja construite (TZ-SAM, OSM)")
     for sursa, cale in SURSE_CONSTRUITE:
         if cale.exists():
             ruleaza("importa_detectii.py", cale, "--sursa", sursa)
         else:
             print(f"sărit {sursa}: lipsește {cale.relative_to(REPO)} (vedeți backend/README.md, #39)")
 
-    pas("8. candidați ATR pentru detecții")
+    pas("9. candidați ATR pentru detecții")
     ruleaza("leaga_atr.py", "propune")
 
-    pas("9. totaluri")
+    pas("10. totaluri")
     with conecteaza(dsn) as conn:
         t = totaluri(conn)
     print(f"ATR-uri: {t['atr']} ({t['mw_aprobat']:,.0f} MW aprobați, {t['companii']} companii)")

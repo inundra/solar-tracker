@@ -1,6 +1,6 @@
 # Schema bazei de date
 
-**Versiune:** 004 (9 decembrie 2026) · Issue: #13, #16 · SQL: [`001_schema_initiala.sql`](sql/migrari/001_schema_initiala.sql), [`002_detect_first.sql`](sql/migrari/002_detect_first.sql), [`003_atr_pif.sql`](sql/migrari/003_atr_pif.sql), [`004_radar_termene.sql`](sql/migrari/004_radar_termene.sql)
+**Versiune:** 006 (10 decembrie 2026; 005 e rezervat pentru ramura `backend/harta-construit`) · Issue: #13, #16 · SQL: [`001_schema_initiala.sql`](sql/migrari/001_schema_initiala.sql), [`002_detect_first.sql`](sql/migrari/002_detect_first.sql), [`003_atr_pif.sql`](sql/migrari/003_atr_pif.sql), [`004_radar_termene.sql`](sql/migrari/004_radar_termene.sql), [`006_pif_alte_surse.sql`](sql/migrari/006_pif_alte_surse.sql)
 
 PostgreSQL 16 + PostGIS 3. Toate geometriile sunt în WGS84 (EPSG:4326). Formatul CSV-urilor de la Setul de adevăr e în [`validare/schema_csv.md`](../validare/schema_csv.md) (#14).
 
@@ -183,9 +183,9 @@ Pentru parcurile din setul de adevăr, stadiul prezis lună de lună intră sepa
 
 Valorile sunt aproximări de pornire; echipa de validare le poate corecta pe parcurile CHECK (`UPDATE parametri SET valoare = ... WHERE cheie = ...`).
 
-## Radarul de termene ANRE (migrarea 004)
+## Radarul de termene ANRE (migrările 004 și 006)
 
-Pentru fiecare ATR peste 1 MW: regula din Ordinul ANRE 15/2026, PIF-ul estimat de operator și ce s-a văzut pe teren, într-un singur semnal. Definițiile și ce **nu** spune radarul: [`docs/decizii/2026-12-09_radar-termene.md`](../docs/decizii/2026-12-09_radar-termene.md).
+Pentru fiecare ATR peste 1 MW: regula din Ordinul ANRE 15/2026, PIF-ul estimat de operator, datele PIF din alte surse și ce s-a văzut pe teren, într-un singur semnal. Definițiile și ce **nu** spune radarul: [`docs/decizii/2026-12-09_radar-termene.md`](../docs/decizii/2026-12-09_radar-termene.md).
 
 ### `termene_legale`
 
@@ -203,6 +203,26 @@ Două rânduri, amândouă neconfirmate: `anre_15_2026_art_v` (25 mai 2027, 12 l
 - `azi_ro()`: ziua de azi în România. Baza rulează în UTC; fără ea, între 00:00 și 02:00 (03:00 vara) un PIF ar ieși „depășit” sau nu după oră.
 - `regula_etapa(etapa)`: textul liber din `atr.etapa` → `contract`, `doar_atr` sau `necunoscut`. Compară fără diacritice, cu litere mici și un singur spațiu. Tabelul cu toate valorile din listă e în decizie.
 
+### `pif_alte_surse` (migrarea 006)
+
+Date PIF din alte surse decât lista Guvernului, legate de un ATR. Nu schimbă `atr`: PIF-ul din listă rămâne cel al operatorului. Se încarcă din `backend/date_brute/pif_alte_surse.csv` cu `importa_pif_alte_surse.py` (pasul 5 din `incarca_tot.py`); fiecare rulare înlocuiește tot conținutul tabelului.
+
+| Coloană | Tip | Note |
+|---|---|---|
+| `id` | bigint, cheie | |
+| `atr_id` | bigint → `atr`, poate fi NULL | după `numar_atr` + `cui`; fără CUI, după `numar_atr` + `titular` (fără litere mari, diacritice, spații în plus). NULL când nu găsim exact un ATR |
+| `numar_atr`, `cui`, `titular`, `judet` | text | cum apar în sursă; `cui` fără „RO” și spații |
+| `mw_atr` | numeric(9,3) | MW-ul ATR-ului, după sursă; importul avertizează când diferă de `atr.mw` |
+| `tip_sursa` | text | `cfd_data_tinta`, `declaratie_companie` sau `pus_sub_tensiune` (CHECK) |
+| `data` | dată | ultima zi a perioadei, după `precizie` (T4 2027 → 31.12.2027) |
+| `precizie` | text | `zi`, `luna` sau `trimestru` (CHECK) |
+| `mw_acoperit` | numeric(9,3) | MW la care se referă data; un CfD acoperă doar o parte din ATR |
+| `sursa_url` | text | linkul sursei, doar `http(s)://` (CHECK) |
+| `sursa_publicata_la` | dată | |
+| `potrivire` | text | cum am legat linia de ATR (ex. `nume`) |
+| `cui_confirmat` | bool | `da` / `nu` în CSV; pe 10 decembrie, `false` peste tot |
+| `nota` | text | |
+
 ### `v_radar_termene`
 
 Un rând pe ATR cu `mw > 1`, construit peste `v_atr` (care nu se schimbă):
@@ -214,13 +234,18 @@ Un rând pe ATR cu `mw > 1`, construit peste `v_atr` (care nu se schimbă):
 | `data_pif_calcul` | `data_pif`, sau 31 decembrie din `an_pif` când lista dă doar anul |
 | `stare_teren`, `sursa_teren` | detecția confirmată (cea mai avansată, dacă sunt mai multe; `sursa_teren = 'detectie'`), altfel etapa parcului din setul de adevăr care trimite la ATR prin `atr_numar` (`'setul_de_adevar'`, cu `parc_id`), altfel `fara_santier_legat` = **neverificat pe teren**, nu „nimic construit” |
 | `azi` | `azi_ro()` |
-| `semnal` | în ordinea priorității: `anulat`, `construit`, `pif_depasit_neverificat`, `pif_depasit_santier`, `pif_depasit_teren_gol`, `fara_pif`, `in_termen`. `in_termen` doar pentru un PIF estimat azi sau mai târziu; ce nu prinde niciun semnal de mai sus (fără dată, „retehnologizat”) e `fara_pif` |
-| `zile_depasire` | zile de la PIF-ul estimat, dacă a trecut |
+| `semnal` | în ordinea priorității: `anulat`, `construit`, `pif_depasit_dar_cfd`, `pif_depasit_neverificat`, `pif_depasit_santier`, `pif_depasit_teren_gol`, `in_termen`, `termen_alta_sursa`, `alta_sursa_depasita`, `fara_pif`. `in_termen` doar pentru un PIF estimat azi sau mai târziu; `pif_depasit_dar_cfd` = PIF din listă trecut, dar o dată CfD azi sau mai târziu; `termen_alta_sursa` / `alta_sursa_depasita` = fără PIF în listă, cu un termen din altă sursă în viitor / doar trecute și nimic pus sub tensiune; restul (fără dată, „retehnologizat”) e `fara_pif`. O punere sub tensiune nu face ATR-ul `construit` |
+| `zile_depasire` | zile de la PIF-ul estimat din listă, dacă a trecut |
+| `data_cfd`, `mw_cfd` | (006) data țintă CfD (cea mai târzie, dacă sunt mai multe) și MW acoperiți (suma); NULL fără CfD |
+| `alte_surse` | (006) jsonb: lista datelor din alte surse legate de ATR, `{tip, data, precizie, mw, url, nota}`, după dată; `[]` când nu sunt |
+| `conflict_surse` | (006) bool: sursele de termen (PIF estimat din listă, data CfD, data anunțată de firmă) nu sunt de acord dacă termenul a trecut: una e înainte de azi, alta azi sau după |
 
-**Atenție:** o migrare viitoare care reface `v_atr` (ca 003, cu `DROP VIEW`) trebuie să șteargă întâi `v_radar_termene` și s-o refacă în același fișier. Nu folosiți `CASCADE`: ar șterge radarul fără niciun mesaj.
+Migrarea 006 reface vederea cu `CREATE OR REPLACE VIEW`: coloanele din 004 rămân în aceeași ordine, cele noi sunt la final.
+
+**Atenție:** o migrare viitoare care reface `v_atr` (ca 003, cu `DROP VIEW`) trebuie să șteargă întâi `v_radar_termene` și s-o refacă în același fișier, în varianta din 006. Nu folosiți `CASCADE`: ar șterge radarul fără niciun mesaj.
 
 ## Ce urmează
 
-CfD și tranzacțiile, legate de `companii` și `atr`, într-o migrare `005_...`.
+Contractele CfD complete și tranzacțiile, legate de `companii` și `atr`, într-o migrare nouă (`007_...` sau mai departe). Datele țintă CfD sunt deja în `pif_alte_surse`.
 
-Schema se schimbă doar printr-o migrare nouă (`005_...sql`); migrările deja aplicate nu se editează.
+Schema se schimbă doar printr-o migrare nouă (`007_...sql`; 005 e rezervat pentru `backend/harta-construit`); migrările deja aplicate nu se editează.

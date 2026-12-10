@@ -32,22 +32,24 @@ from db import BACKEND, REPO, citeste_env
 HARTA = BACKEND / "web" / "harta.html"
 ID_SIGUR = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
 
-# --- radarul de termene ANRE (migrarea 004, docs/decizii/2026-12-09_radar-termene.md) ---
+# --- radarul de termene ANRE (migrările 004 și 006, docs/decizii/2026-12-09_radar-termene.md) ---
 # Semnalele, în ordinea priorității din v_radar_termene.
-SEMNALE = ("anulat", "construit", "pif_depasit_neverificat", "pif_depasit_santier", "pif_depasit_teren_gol",
-           "fara_pif", "in_termen")
+SEMNALE = ("anulat", "construit", "pif_depasit_dar_cfd", "pif_depasit_neverificat", "pif_depasit_santier",
+           "pif_depasit_teren_gol", "in_termen", "termen_alta_sursa", "alta_sursa_depasita", "fara_pif")
 # "" = toate semnalele, ca opțiunea „Toate semnalele” din formularul paginii
-Semnal = Literal["", "anulat", "construit", "pif_depasit_neverificat", "pif_depasit_santier", "pif_depasit_teren_gol",
-                 "fara_pif", "in_termen"]
+Semnal = Literal["", "anulat", "construit", "pif_depasit_dar_cfd", "pif_depasit_neverificat", "pif_depasit_santier",
+                 "pif_depasit_teren_gol", "in_termen", "termen_alta_sursa", "alta_sursa_depasita", "fara_pif"]
 TERMEN, TERMEN_PRELUNGIT = "anre_15_2026_art_v", "anre_15_2026_art_v_prelungit"
 # Coloanele unui rând din radar (răspunsul JSON și pachetul demo).
 CAMPURI_RADAR = ("id", "titular", "cui", "judet", "mw", "numar", "data_atr", "operator", "semnal", "zile_depasire",
                  "pif_text", "stare_pif", "data_pif", "regula", "etapa", "stare_teren", "sursa_teren", "parc_id",
-                 "detectie_id")
+                 "detectie_id", "data_cfd", "mw_cfd", "alte_surse", "conflict_surse")
 # Coloanele CSV-ului: codurile, plus texte de citit, ca fișierul trimis mai departe să nu piardă nuanțele.
+# Coloanele din alte surse (migrarea 006) sunt la final, ca vechile coloane să rămână pe aceleași poziții.
 CAMPURI_CSV = ("titular", "cui", "judet", "mw", "numar_atr", "data_atr", "operator", "semnal", "semnal_text",
                "zile_depasire", "pif_text", "stare_pif", "data_pif", "regula", "regula_text", "etapa",
-               "termen_estimat", "termen_confirmat", "pe_teren", "stare_teren", "sursa_teren", "id")
+               "termen_estimat", "termen_confirmat", "pe_teren", "stare_teren", "sursa_teren", "id",
+               "data_cfd", "mw_cfd", "alte_surse", "conflict_surse")
 ETICHETE_RADAR = {
     "semnal": {
         "anulat": "anulat",
@@ -55,8 +57,17 @@ ETICHETE_RADAR = {
         "pif_depasit_neverificat": "PIF depășit, neverificat pe teren",
         "pif_depasit_santier": "PIF depășit, șantier pe teren",
         "pif_depasit_teren_gol": "PIF depășit, teren gol",
+        "pif_depasit_dar_cfd": "PIF depășit, dar termenul CfD e în viitor",
         "fara_pif": "fără dată PIF în listă",
         "in_termen": "PIF în viitor",
+        "termen_alta_sursa": "fără PIF în listă, termen în viitor din altă sursă",
+        "alta_sursa_depasita": "fără PIF în listă, termen depășit din altă sursă",
+    },
+    # datele din alte surse decât lista (migrarea 006): mereu cu tipul și linkul lor
+    "tip_sursa": {
+        "cfd_data_tinta": "CfD",
+        "declaratie_companie": "anunțat de firmă",
+        "pus_sub_tensiune": "pus sub tensiune parțial",
     },
     "regula": {
         "contract": "contract existent: termenul general (art. V)",
@@ -86,6 +97,16 @@ def numar_ro(x) -> str:
     return s.replace(".", ",")
 
 
+def alte_surse_text(r: dict) -> str:
+    """Datele din alte surse ale unui rând, de citit în Excel: „CfD: 2028-09-15 (zi), 520 din 1043,7 MW, <link>”,
+    despărțite de „ | ”. MW-ul sursei e arătat față de MW-ul ATR-ului: un CfD acoperă doar o parte din ATR."""
+    e = ETICHETE_RADAR["tip_sursa"]
+    return " | ".join(
+        f"{e.get(s['tip'], s['tip'])}: {s['data']} ({s['precizie']}), "
+        + (f"{numar_ro(s['mw'])} din {numar_ro(r['mw'])} MW, " if s["mw"] is not None else "") + s["url"]
+        for s in r["alte_surse"] or [])
+
+
 def csv_radar(randuri: list[dict], termen: dict | None) -> str:
     """CSV-ul radarului: separator „;” și virgulă zecimală (Excel în română), cu BOM ca să se vadă diacriticele.
     Aceleași coloane și valori ca descărcarea din pagină (web/app/app.js, csvRadar)."""
@@ -101,6 +122,7 @@ def csv_radar(randuri: list[dict], termen: dict | None) -> str:
             r["regula"], e["regula"][r["regula"]], r["etapa"],
             termen["data"] if contract else None, ("da" if termen["confirmat"] else "nu") if contract else None,
             e["teren"].get(r["stare_teren"], r["stare_teren"]), r["stare_teren"], r["sursa_teren"], r["id"],
+            r["data_cfd"], numar_ro(r["mw_cfd"]), alte_surse_text(r), "da" if r["conflict_surse"] else "nu",
         ])
     return "﻿" + iesire.getvalue()
 

@@ -380,7 +380,9 @@ function paginaAtr() {
    Semnalele vin calculate din bază (v_radar_termene); etichetele, din același fișier, ca să fie identice cu CSV-ul din API. */
 const SEMNALE = [ // ordinea cartonașelor și culoarea punctului
   ["pif_depasit_neverificat", "var(--s-nesigur)"], ["pif_depasit_santier", "var(--s-santier)"],
-  ["pif_depasit_teren_gol", "var(--s-gol)"], ["in_termen", "var(--acc)"], ["fara_pif", "var(--mut)"],
+  ["pif_depasit_teren_gol", "var(--s-gol)"], ["pif_depasit_dar_cfd", "var(--r-cfd)"],
+  ["alta_sursa_depasita", "var(--r-alta-depasita)"], ["in_termen", "var(--acc)"],
+  ["termen_alta_sursa", "var(--r-alta)"], ["fara_pif", "var(--mut)"],
   ["construit", "var(--s-gata)"], ["anulat", "var(--ink)"],
 ];
 const culoareSemnal = Object.fromEntries(SEMNALE);
@@ -438,6 +440,7 @@ function initRadar(R) {
     </div>
     <p id="radar-vechi" hidden></p>
     <div class="cifre" id="radar-cifre"></div>
+    <p class="mic" id="radar-alte-surse" hidden></p>
     <div class="atr-filtre">
       <label>Județ<select id="radar-judet"><option value="">Toată țara</option>${jud.map(j =>
         `<option value="${esc(j.judet)}">${esc(j.nume)}</option>`).join("")}</select></label>
@@ -449,10 +452,17 @@ function initRadar(R) {
     <div class="comenzi"><p class="rezumat" id="radar-rezumat"></p><span class="spatiu"></span>
       <button class="btn sec" id="radar-csv">Descarcă CSV</button></div>
     <div class="scroll"><table class="tabel stack" id="radar-tabel"><thead><tr><th>Titular</th><th>Județ</th><th class="n">MW</th>
-      <th>PIF estimat, din listă</th><th>Pe teren</th><th>Semnal</th><th>Regula ANRE</th></tr></thead><tbody></tbody></table></div>
+      <th>PIF estimat: lista și alte surse</th><th>Pe teren</th><th>Semnal</th><th>Regula ANRE</th></tr></thead><tbody></tbody></table></div>
     <p id="radar-mai-mult"></p>`;
   for (const id of ["#radar-judet", "#radar-q", "#radar-semnal", "#radar-mw"]) $(id).addEventListener("input", () => { radarPagina = 50; arataRadar(); });
   $("#radar-csv").onclick = descarcaRadar;
+  // un radar.json exportat înainte de migrarea 006 nu are datele din alte surse: atunci propoziția nu apare
+  if (R.campuri.includes("alte_surse")) {
+    const n = R.randuri.filter(r => r.alte_surse?.length).length;
+    $("#radar-alte-surse").hidden = false;
+    $("#radar-alte-surse").textContent = `Date din alte surse decât lista (CfD, anunțuri ale firmelor) avem doar pentru ` +
+      `${n === 1 ? "un ATR" : fmt(n) + " ATR-uri"}, legate de listă după numele firmei, cu CUI-ul neconfirmat; PIF-ul din listă rămâne cel al operatorului.`;
+  }
 }
 
 function filtreazaRadar() {
@@ -471,6 +481,43 @@ function peTerenRadar(r) {
   if (r.sursa_teren === "setul_de_adevar" && r.parc_id)
     return `<a href="#parc-${esc(r.parc_id)}">${etapa(r.stare_teren)}</a><div class="mic">verificat de echipă</div>`;
   return `${etapa(r.stare_teren) || esc(e[r.stare_teren] || r.stare_teren)}<div class="mic">din satelit</div>`;
+}
+
+// Datele din alte surse, câte una pe linie sub PIF-ul din listă, mereu cu tipul și linkul.
+// `data` e ultima zi a perioadei: precizia spune cât de exactă e („T4 2027” = 31.12.2027).
+function dataSursa(s) {
+  const [a, l, z] = String(s.data).split("-");
+  return s.precizie === "zi" ? `${z}.${l}.${a}` : s.precizie === "luna" ? `${LUNI[+l - 1]} ${a}` : `T${Math.ceil(+l / 3)} ${a}`;
+}
+function alteSurseRadar(r) {
+  const R = D.radar, tipuri = R.etichete.tip_sursa || {}, mw = x => fmt(x, 1);
+  return (r.alte_surse || []).map(s => {
+    let text;
+    if (s.tip === "cfd_data_tinta") {
+      // un CfD acoperă doar o parte din ATR: arătăm mereu „X din Y MW”
+      text = `${tipuri[s.tip] || "CfD"}: ${dataSursa(s)}` + (s.mw != null ? ` · ${mw(s.mw)} din ${mw(r.mw)} MW` : "");
+      if (r.semnal === "pif_depasit_dar_cfd" && s.data >= R.calculat_la)
+        text += ` · termenul CfD e încă înainte: mai sunt ${zile(zileIntre(R.calculat_la, s.data))}`;
+    } else if (s.tip === "pus_sub_tensiune") {
+      text = `${tipuri[s.tip] || s.tip} (anunț ${dataSursa(s)}${s.mw != null ? `, ${mw(s.mw)} MW` : ""})`;
+    } else {
+      text = `${tipuri[s.tip] || s.tip}: ${dataSursa(s)}`;
+    }
+    // comparăm cu o zecimală, ca pe pagină: 170,00 MW în CfD față de 169,97 în listă nu e „mai mult”
+    const peste = s.tip === "cfd_data_tinta" && s.mw != null && Math.round(s.mw * 10) > Math.round(r.mw * 10)
+      ? `<div>CfD-ul acoperă mai mulți MW decât ATR-ul din listă (${mw(s.mw)} față de ${mw(r.mw)} MW).</div>` : "";
+    return `<div class="sursa-alta"${s.nota ? ` title="${esc(s.nota)}"` : ""}>${esc(text)} ·
+      <a href="${esc(s.url)}" target="_blank" rel="noopener">sursă</a>${peste}</div>`;
+  }).join("");
+}
+function pifRadar(r) {
+  const R = D.radar;
+  const lista = r.pif_text ? `„${esc(r.pif_text)}”` : '<span class="mic">lipsește din listă</span>';
+  const depasit = !r.zile_depasire ? "" : r.semnal === "pif_depasit_dar_cfd"
+    ? `<div class="mic">PIF-ul din listă e depășit cu ${zile(r.zile_depasire)}</div>`
+    : `<div class="mic">depășit cu ${zile(r.zile_depasire)}</div>`;
+  const conflict = r.conflict_surse ? `<div class="conflict-nota" title="Sursele de termen ale acestui ATR (PIF-ul estimat din listă, data CfD, data anunțată de firmă) nu sunt de acord dacă termenul a trecut: una e înainte de ${esc(zi(R.calculat_la))}, alta e în ziua aceea sau mai târziu. Punerea sub tensiune nu e un termen și nu intră în calcul.">sursele nu se potrivesc</div>` : "";
+  return lista + depasit + alteSurseRadar(r) + conflict;
 }
 
 function arataRadar() {
@@ -497,12 +544,12 @@ function arataRadar() {
   $("#radar-rezumat").textContent = `${rez.length === 1 ? "1 ATR" : fmt(rez.length) + " ATR-uri"}, ${fmt(suma(rez))} MW.` +
     ` Semnale calculate pe ${zi(R.calculat_la)}.`;
   $("#radar-csv").disabled = !rez.length;
-  $("#radar-tabel tbody").innerHTML = rez.slice(0, radarPagina).map(r => `<tr>
+  $("#radar-tabel tbody").innerHTML = rez.slice(0, radarPagina).map(r => `<tr${r.conflict_surse ? ' class="conflict"' : ""}>
     <td>${r.cui ? `<a href="#companie-${esc(r.cui)}">${esc(titular(r.titular))}</a>` : esc(titular(r.titular))}
       <div class="id-img">${String(r.numar).startsWith("fara-numar-") ? "fără număr ATR în listă" : "ATR " + esc(r.numar)}</div></td>
     <td><a href="#atr-${esc(r.judet)}">${esc(numeJudet(r.judet))}</a></td>
     <td class="n">${fmt(r.mw, 1)}</td>
-    <td>${r.pif_text ? `„${esc(r.pif_text)}”` : '<span class="mic">lipsește din listă</span>'}${r.zile_depasire ? `<div class="mic">depășit cu ${zile(r.zile_depasire)}</div>` : ""}</td>
+    <td>${pifRadar(r)}</td>
     <td>${peTerenRadar(r)}</td>
     <td>${chipSemnal(r.semnal)}</td>
     <td>${esc(R.etichete.regula[r.regula] || r.regula)}</td></tr>`).join("") ||
@@ -515,14 +562,18 @@ function arataRadar() {
 
 // Aceleași coloane și valori ca /api/radar.csv (backend/src/api.py, csv_radar): „;”, virgulă zecimală, BOM.
 function csvRadar(randuri) {
-  const R = D.radar, e = R.etichete, t = R.termen;
+  const R = D.radar, e = R.etichete, t = R.termen, tipuri = e.tip_sursa || {};
   const numar = x => x == null || x === "" ? "" : String(Number(x)).replace(".", ",");
+  // ca alte_surse_text() din api.py: „CfD: 2028-09-15 (zi), 520 din 1043,7 MW, <link>”, despărțite de „ | ”
+  const alte = r => (r.alte_surse || []).map(s => `${tipuri[s.tip] ?? s.tip}: ${s.data} (${s.precizie}), ` +
+    (s.mw != null ? `${numar(s.mw)} din ${numar(r.mw)} MW, ` : "") + s.url).join(" | ");
   const celula = x => { const s = x == null ? "" : String(x); return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const linie = r => {
     const contract = r.regula === "contract" && t;
     const v = { ...r, mw: numar(r.mw), numar_atr: r.numar, semnal_text: e.semnal[r.semnal], regula_text: e.regula[r.regula],
       termen_estimat: contract ? t.data : null, termen_confirmat: contract ? (t.confirmat ? "da" : "nu") : null,
-      pe_teren: e.teren[r.stare_teren] ?? r.stare_teren };
+      pe_teren: e.teren[r.stare_teren] ?? r.stare_teren,
+      mw_cfd: numar(r.mw_cfd), alte_surse: alte(r), conflict_surse: r.conflict_surse ? "da" : "nu" };
     return R.campuri_csv.map(k => celula(v[k])).join(";");
   };
   return "﻿" + [R.campuri_csv.join(";"), ...randuri.map(linie)].join("\r\n") + "\r\n";

@@ -9,7 +9,8 @@ LAYOUT: thin top bar; map page = panel + map; other pages one column up to 1180p
   --bg:light-dark(#ffffff,#0c1626);--alt:light-dark(#f6f7f9,#111e33);--ink:light-dark(#0f1b2d,#e9eef6);
   --mut:light-dark(#5d6979,#9eadc2);--line:light-dark(#e4e7ec,#22324a);--navy:#0A1A30;--amber:#F5B301;
   --acc:light-dark(#0A1A30,#F5B301);--acc-ink:light-dark(#fff,#0A1A30);
-  --s-gol:#8e98a6;--s-santier:#e0a100;--s-panouri:#3b82f6;--s-gata:#0e9f77;--s-nesigur:#a78bcc}
+  --s-gol:#8e98a6;--s-santier:#e0a100;--s-panouri:#3b82f6;--s-gata:#0e9f77;--s-nesigur:#a78bcc;
+  --r-cfd:#0d9488;--r-alta:#2563eb;--r-alta-depasita:#c2410c}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}
@@ -134,6 +135,11 @@ details>*:not(summary){margin-top:10px}
 .tabel th,.tabel td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 .tabel th{font-size:13px;color:var(--mut);font-weight:600}
 .tabel tr.sel td{background:light-dark(#fff8e1,#2a250f)}
+/* radar: rânduri ale căror surse nu sunt de acord dacă termenul a trecut; datele din alte surse sub PIF */
+.tabel tr.conflict>td{background:light-dark(#fdf1ec,#2b1a13)}
+.tabel tr.conflict>td:first-child{box-shadow:inset 3px 0 0 var(--r-alta-depasita)}
+.sursa-alta{font-size:13px;color:var(--mut);margin-top:4px}
+.conflict-nota{font-size:13px;font-weight:600;margin-top:4px;cursor:help;text-decoration:underline dotted}
 .tabel tbody tr[data-i]{cursor:pointer}
 .tabel tbody tr[data-i]:hover td{background:var(--alt)}
 .id-img{font-size:12px;color:var(--mut);overflow-wrap:anywhere}

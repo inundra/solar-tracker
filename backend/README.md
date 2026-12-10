@@ -14,6 +14,7 @@ Lucrăm pe planul **detect-first** ([decizia](../docs/decizii/2026-11-26_detect-
   - `importa_csv.py`: setul de adevăr, `validare/parcuri.csv` și `validare/stadii_lunare.csv` (#15).
   - `extrage_atr_pdf.py`: tabelul din PDF-ul Guvernului cu ATR-uri → CSV.
   - `importa_atr.py`: ATR-urile și companiile (CUI).
+  - `importa_pif_alte_surse.py`: datele PIF din alte surse decât lista (date țintă CfD, anunțuri ale firmelor, puneri sub tensiune), din `date_brute/pif_alte_surse.csv`, legate de ATR-uri după număr și CUI sau titular; nu schimbă PIF-ul din listă ([decizia](../docs/decizii/2026-12-09_radar-termene.md)).
   - `importa_judete.py`: conturul județelor (opțional).
   - `descarca_construite.py`: parcurile deja construite din OSM (Overpass) și TZ-SAM, în contractul de detecții (#39).
   - `importa_detectii.py`: detecțiile de la pipeline (sau TZ-SAM / OSM) și jurnalul lor de dovezi.
@@ -42,7 +43,7 @@ bash backend/incarca_tot.sh                             # sau: python backend/sr
 uvicorn api:app --app-dir backend/src                   # harta: http://localhost:8000/
 ```
 
-`incarca_tot.py` golește baza (doar dacă e pe localhost; altfel cere `--da`), aplică migrările și încarcă, în ordine: conturul județelor, ATR-urile, setul de adevăr, ieșirile pipeline-ului (`pipeline/outputs/*.json`), parcurile construite din TZ-SAM și OSM, apoi propune legăturile cu ATR-urile și scrie totalurile. Ce lipsește (de exemplu ieșirile pipeline-ului înainte de rularea finală) e sărit, cu un mesaj. Cu `--fara-reset` doar completează baza.
+`incarca_tot.py` golește baza (doar dacă e pe localhost; altfel cere `--da`), aplică migrările și încarcă, în ordine: conturul județelor, ATR-urile, datele PIF din alte surse, setul de adevăr, ieșirile pipeline-ului (`pipeline/outputs/*.json`), parcurile construite din TZ-SAM și OSM, apoi propune legăturile cu ATR-urile și scrie totalurile. Ce lipsește (de exemplu ieșirile pipeline-ului înainte de rularea finală) e sărit, cu un mesaj. Cu `--fara-reset` doar completează baza.
 
 Descărcările mari stau în `backend/date_brute/cache/` (nu intră în repo):
 
@@ -73,6 +74,7 @@ python backend/src/migreaza.py
 python backend/src/importa_csv.py                                   # setul de adevăr (validare/)
 python backend/src/extrage_atr_pdf.py Lista_titularilor_care_detin_ATR.pdf backend/date_brute/atr_guvern_2026.csv
 python backend/src/importa_atr.py backend/date_brute/atr_guvern_2026.csv
+python backend/src/importa_pif_alte_surse.py                        # CfD, anunțuri ale firmelor (după ATR-uri)
 python backend/src/importa_detectii.py <detectii_pipeline>.geojson  # de la Pipeline Satelitar
 python backend/src/leaga_atr.py propune
 
