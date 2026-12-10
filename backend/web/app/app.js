@@ -28,7 +28,7 @@ const D = { rezumat: null, judete: null, parcuri: [], atr: [], imagini: {}, parc
 let harta, stratJudete, judetSel = null, vizor = null, parcSel = null;
 const markere = [];
 // filtrele din panoul hărții; rămân la fel când treci de la o pagină la alta
-const stare = { judete: true, parcuri: true, stadii: new Set(["teren_gol", "santier", "panouri", "gata"]), mwMin: 0 };
+const stare = { judete: false, parcuri: true, stadii: new Set(["teren_gol", "santier", "panouri", "gata"]), mwMin: 0 };
 
 async function json(cale) {
   const r = await fetch(cale);
@@ -59,6 +59,13 @@ function nuanta(v, max) {
   const t = Math.sqrt(Math.max(v, 0) / max);
   return pasi[Math.min(pasi.length - 1, Math.round(t * (pasi.length - 1)))];
 }
+let stratOrase;
+// județele stau peste relief doar ca linii; stratul „MW aprobați” le umple cu alb, mai opac unde s-a aprobat mai mult
+function stilJudet(f, max) {
+  const v = +f.properties.mw_aprobat || 0;
+  return { color: "#ffffff", opacity: .14, weight: .8, fillColor: "#ffffff",
+    fillOpacity: stare.judete ? .02 + .26 * Math.sqrt(v / max) : 0 };
+}
 function fundalOsm(h) {
   // fundalul OpenStreetMap se pune doar dacă se încarcă; fără internet harta rămâne pe contururi
   const t = new Image();
@@ -69,12 +76,22 @@ function fundalOsm(h) {
 const CONTUR = "#08090a";
 // pe hartă etapele se strâng în trei grupuri, ca bulinele să se citească dintr-o privire
 const GRUPURI = [
-  { id: "construit", nume: "construit", stadii: ["gata", "panouri"], fill: "#4cb782", stroke: CONTUR },
-  { id: "santier", nume: "șantier", stadii: ["santier"], fill: "#f2c94c", stroke: CONTUR },
-  { id: "neinceput", nume: "neînceput", stadii: ["teren_gol"], fill: "#08090a", stroke: "#c9ced6" },
+  { id: "construit", nume: "construit", stadii: ["gata", "panouri"], c: "#4cb782" },
+  { id: "santier", nume: "șantier", stadii: ["santier"], c: "#f2c94c" },
+  { id: "neinceput", nume: "neînceput", stadii: ["teren_gol"], c: "#c9ced6" },
 ];
 const grupParc = p => GRUPURI.find(g => g.stadii.includes(p.stadiu_curent)) || GRUPURI[2];
-const razaParc = p => 4 + Math.sqrt(+p.mwp || 10) / 2.4;
+// ca la trackerele de energie: cercul crește cu puterea, umplutura e translucidă ca să se vadă suprapunerile
+const razaParc = p => 3 + Math.sqrt(+p.mwp || 10) * 0.95;
+const stilParc = (p, sel) => {
+  const g = grupParc(p), gol = g.id === "neinceput";
+  return { color: sel ? "#ffffff" : g.c, weight: sel ? 2.5 : 1.5, dashArray: gol && !sel ? "3 3" : null,
+    fillColor: g.c, fillOpacity: gol ? 0.08 : 0.32 };
+};
+const ORASE = [["București", 44.43, 26.10], ["Cluj-Napoca", 46.77, 23.59], ["Timișoara", 45.75, 21.23], ["Iași", 47.16, 27.59],
+  ["Constanța", 44.18, 28.63], ["Craiova", 44.32, 23.80], ["Brașov", 45.65, 25.60], ["Galați", 45.44, 28.05],
+  ["Oradea", 47.07, 21.93], ["Sibiu", 45.80, 24.15], ["Bacău", 46.57, 26.91], ["Pitești", 44.86, 24.87],
+  ["Arad", 46.18, 21.31], ["Suceava", 47.65, 26.26], ["Baia Mare", 47.66, 23.58], ["Târgu Mureș", 46.54, 24.56]];
 function initHarta() {
   // harta nu pleacă departe de România: pan limitat la țară plus o margine mică, zoom minim cât să încapă țara
   const RO = L.latLngBounds([43.6, 20.2], [48.3, 29.8]);
@@ -88,40 +105,51 @@ function initHarta() {
   vedereTara(false);
   harta.on("movestart", () => harta.eachLayer(l => l.closeTooltip && l.closeTooltip()));
   L.control.zoom({ position: "bottomright" }).addTo(harta);
-  fundalOsm(harta);
+  // relieful (Copernicus DEM, umbrit în backend/src/relief_romania.py) e fundalul: merge fără internet
+  harta.createPane("relief").style.zIndex = 150;
+  L.imageOverlay("harta/relief.png", [[43, 19], [49, 31]], { pane: "relief", interactive: false }).addTo(harta);
   const max = Math.max(...D.judete.features.map(f => +f.properties.mw_aprobat || 0));
   // tot ce e în afara României se stinge: lumea e un inel, județele sunt găurile din el
   const gauri = [];
   for (const f of D.judete.features) {
-    const g = f.geometry; if (!g || g.type === "Point") continue;
+    const g = f.geometry; if (!g || g.type === "Point" || f.properties.judet === "B") continue;   // Bucureștiul e deja în inelul Ilfovului
     const poligoane = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
     for (const pol of poligoane) gauri.push(pol[0].map(([x, y]) => [y, x]));
   }
   L.polygon([[[89, -179], [89, 179], [-89, 179], [-89, -179]], ...gauri],
-    { stroke: false, fillColor: "#08090a", fillOpacity: .82, interactive: false }).addTo(harta);
+    { stroke: false, fillColor: "#08090a", fillOpacity: .72, interactive: false }).addTo(harta);
+  harta.createPane("orase").style.zIndex = 420;
+  stratOrase = L.layerGroup(ORASE.map(([n, la, lo]) => L.marker([la, lo], { pane: "orase", interactive: false, keyboard: false,
+    icon: L.divIcon({ className: "oras", html: `<i></i><span>${n}</span>`, iconSize: null }) }))).addTo(harta);
   stratJudete = L.geoJSON(D.judete, {
     filter: f => f.geometry.type !== "Point",
-    style: f => ({ color: CONTUR, weight: 1, fillColor: nuanta(+f.properties.mw_aprobat || 0, max), fillOpacity: 1 }),
+    style: f => stilJudet(f, max),
     onEachFeature: (f, l) => {
       const p = f.properties;
       l.bindTooltip(`<b>${esc(p.nume)}</b><br>${fmt(p.mw_aprobat)} MW aprobați · ${fmt(p.nr_atr)} ATR`, { className: "tt", sticky: true });
       l.on("click", () => { location.hash = "judet-" + p.judet; });
+      l.on("mouseover", () => { if (p.judet !== judetSel) l.setStyle({ fillColor: "#ffffff", fillOpacity: Math.max(l.options.fillOpacity, .06) }); });
+      l.on("mouseout", () => { if (p.judet !== judetSel) stratJudete.resetStyle(l); });
     },
   }).addTo(harta);
   for (const p of D.parcuri) {
-    const g = grupParc(p);
-    const m = L.circleMarker([p.lat, p.lon], { radius: razaParc(p), color: g.stroke, weight: g.id === "neinceput" ? 1.5 : 1,
-      fillColor: g.fill, fillOpacity: 1 })
-      .bindTooltip(`<b>${esc(numeScurt(p.nume))}</b><br>${fmt(p.mwp, 1)} MWp · ${esc(ETAPE[p.stadiu_curent]?.nume || "")}`, { className: "tt" })
+    const text = `<b>${esc(numeScurt(p.nume))}</b><br>${fmt(p.mwp, 1)} MWp · ${esc(ETAPE[p.stadiu_curent]?.nume || "")}`;
+    const m = L.circleMarker([p.lat, p.lon], { radius: razaParc(p), ...stilParc(p, false) })
+      .bindTooltip(text, { className: "tt", direction: "top", offset: [0, -razaParc(p)], opacity: 1 })
+      .on("mouseover", () => imagini(p.parc_id).then(im => {
+        if (!im?.cadre.length) return;
+        const c = im.cadre[ultimaSenina(im.cadre)];
+        m.setTooltipContent(`<img src="${c.src}" alt="">${text}<br><span class="tt-data">Sentinel-2 · ${esc(zi(c.data))}</span>`);
+      }))
       .on("click", () => { location.hash = "parc-" + p.parc_id; });
     m.parc = p;
     markere.push(m);
   }
   $("#legenda").innerHTML = `<div class="leg-parcuri"><span class="leg-tit">Parcuri verificate</span>
-      ${GRUPURI.map(g => `<span class="leg-el"><i style="background:${g.fill};border-color:${g.stroke === CONTUR ? g.fill : g.stroke}"></i>${g.nume}</span>`).join("")}
+      ${GRUPURI.map(g => `<span class="leg-el"><i style="background:${g.c}${g.id === "neinceput" ? "14" : "52"};border-color:${g.c};border-style:${g.id === "neinceput" ? "dashed" : "solid"}"></i>${g.nume}</span>`).join("")}
       <span class="leg-nota">mărimea = MWp</span></div>
     <div class="leg-judete" id="leg-judete"><span class="leg-tit">MW aprobați pe județ</span>
-      <div class="scara">${[0, .1, .3, .6, 1].map(t => `<i style="background:${nuanta(t * t * max, max)}"></i>`).join("")}</div>
+      <div class="scara">${[0, .1, .3, .6, 1].map(t => `<i style="background:rgba(255,255,255,${(.02 + .26 * t).toFixed(2)})"></i>`).join("")}</div>
       <div class="capete"><span>puțin</span><span>${fmt(max)} MW</span></div></div>`;
 }
 function vizibil(p) {
@@ -131,11 +159,10 @@ function aplicaFiltre() {
   for (const m of markere) {
     const sel = m.parc.parc_id === parcSel, da = vizibil(m.parc) || sel;
     if (da && !harta.hasLayer(m)) m.addTo(harta); else if (!da && harta.hasLayer(m)) m.remove();
-    const g = grupParc(m.parc);
-    m.setStyle({ color: sel ? "#ffffff" : g.stroke, weight: sel ? 2.5 : (g.id === "neinceput" ? 1.5 : 1) });
+    m.setStyle(stilParc(m.parc, sel));
     if (sel) m.bringToFront();
   }
-  stratJudete.setStyle({ fillOpacity: stare.judete ? 1 : 0.2 });
+  stratJudete.eachLayer(l => { if (l.feature.properties.judet !== judetSel) stratJudete.resetStyle(l); });
   $("#leg-judete").hidden = !stare.judete;
   $(".leg-parcuri").hidden = !stare.parcuri;
   const c = $("#nr-vizibile"); if (c) c.textContent = `${D.parcuri.filter(vizibil).length} din ${D.parcuri.length} parcuri pe hartă`;
@@ -171,7 +198,7 @@ function panouFiltre() {
     <div class="sect">
       <h2>Stadiu</h2>
       ${GRUPURI.map(g => `<label class="bifa"><input type="checkbox" data-st="${g.id}" ${g.stadii.every(st => stare.stadii.has(st)) ? "checked" : ""}>
-        <i style="--c:${g.fill};${g.id === "neinceput" ? "box-shadow:inset 0 0 0 1.5px " + g.stroke : ""}"></i><span>${g.nume}</span><span class="n mic">${g.stadii.reduce((n, st) => n + cate(st), 0)}</span></label>`).join("")}
+        <i style="--c:${g.id === "neinceput" ? "transparent" : g.c};box-shadow:inset 0 0 0 1.5px ${g.c}"></i><span>${g.nume}</span><span class="n mic">${g.stadii.reduce((n, st) => n + cate(st), 0)}</span></label>`).join("")}
     </div>
     <div class="sect">
       <h2>Putere minimă <span class="n mic" id="mw-val">${stare.mwMin ? fmt(stare.mwMin) + " MWp" : "oricât"}</span></h2>
@@ -230,7 +257,8 @@ function selecteazaJudet(cod) {
   judetSel = cod;
   stratJudete.eachLayer(l => {
     const sel = l.feature.properties.judet === cod;
-    l.setStyle({ weight: sel ? 1.5 : 1, color: sel ? "#c9ced6" : CONTUR });
+    stratJudete.resetStyle(l);
+    if (sel) l.setStyle({ weight: 1.5, color: "#c9ced6", fillColor: "#ffffff", fillOpacity: Math.max(l.options.fillOpacity, .05) });
     if (sel) { l.bringToFront(); harta.flyToBounds(l.getBounds(), { paddingTopLeft: [360, 40], paddingBottomRight: [40, 40], maxZoom: 9, duration: .6 }); }
   });
   markere.forEach(m => { if (harta.hasLayer(m)) m.bringToFront(); });
@@ -240,7 +268,7 @@ function selecteazaJudet(cod) {
 function deselecteazaJudet() {
   if (!judetSel) return;
   judetSel = null;
-  stratJudete.setStyle({ weight: 1, color: CONTUR });
+  stratJudete.eachLayer(l => stratJudete.resetStyle(l));
   vedereTara(true);
   if ($("#f-judet")) $("#f-judet").value = "";
   detaliiJudet();

@@ -257,3 +257,11 @@ code{font-family:var(--mono);font-size:12.5px;background:var(--alt);border:1px s
 @media (hover:none){.cauta-btn kbd{display:none}}
 
 .fundal-osm{filter:grayscale(1) brightness(.55) contrast(.9)}
+
+/* harta: orașe, relief, previzualizare din satelit la hover */
+.oras{display:flex;align-items:center;gap:5px;white-space:nowrap;pointer-events:none;transform:translate(-3px,-50%)}
+.oras i{width:4px;height:4px;border-radius:50%;background:#8a8f98;flex:none}
+.oras span{font-size:12px;color:#8a8f98;text-shadow:0 0 3px #08090a,0 0 6px #08090a}
+.leaflet-container{background:#08090a}
+.leaflet-tooltip.tt img{display:block;width:180px;height:180px;object-fit:cover;border-radius:4px;margin:2px 0 6px}
+.tt-data{color:var(--mut)}
