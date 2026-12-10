@@ -67,7 +67,14 @@ function fundalOsm(h) {
 }
 const CONTUR = "#08090a";
 function initHarta() {
-  harta = L.map("harta", { zoomSnap: 0.25, scrollWheelZoom: true, zoomControl: false }).setView([45.85, 25.6], 7);
+  // harta nu pleacă departe de România: pan limitat la țară plus o margine mică, zoom minim cât să încapă țara
+  const RO = L.latLngBounds([43.6, 20.2], [48.3, 29.8]);
+  const LIMITE = RO.pad(0.12);
+  harta = L.map("harta", { zoomSnap: 0.25, scrollWheelZoom: true, zoomControl: false,
+    maxBounds: LIMITE, maxBoundsViscosity: 1.0 }).setView([45.85, 25.6], 7);
+  const zoomMinim = () => harta.setMinZoom(Math.max(5, harta.getBoundsZoom(LIMITE, false) - 0.25));
+  zoomMinim();
+  harta.on("resize", zoomMinim);
   L.control.zoom({ position: "bottomright" }).addTo(harta);
   fundalOsm(harta);
   const max = Math.max(...D.judete.features.map(f => +f.properties.mw_aprobat || 0));
