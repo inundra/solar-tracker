@@ -16,6 +16,14 @@ Template:
 
 ---
 
+## 2026-12-11 · ON2 · Bug: panel mask dropped the second S2 tile of every date (rule before scoring)
+- **Found:** Lazuri's mask (11 ha of ~40) covered only the S part of the outline: the newest scene is a tile clipped by the tile edge. `panelmask.window` kept one scene per date (first system_index), so on tile-edge parks the other tile never voted and its pixels never reached `min_obs`. Parks on two tiles: Teiuș, Stâlpu 1, Stâlpu 2, Iepurești, Ghimpați, Lazuri: the undercounted "dense new parks" of P18.
+- **Fix:** `window` keeps every tile; `make` mosaics the tiles of each datatake (`by_date`), one vote per date. Single-tile parks unchanged. Stage `observations` already medians a date's tiles (not changed).
+- **Rule:** a bug fix, kept if the 6 masks grow and an S2 check shows the added area is panels; scored for the record (MWp check-run mean |err|, coverage).
+- **Second finding while fixing:** the two tiles of one datatake classify differently (each tile has its own L2A atmospheric correction): Stâlpu 2 fully covered by both, 38.8 ha on T35TMK vs 25.1 ha on T35TML; a mosaic just takes the top tile. Final rule: one vote per date on the **mean of its tiles** (no tile preferred; a pixel on one tile only gets that tile). Tile-vote averaging (each tile votes) hit the EE memory limit on Teiuș (163 tile-scenes); `tileScale` did not help (memory follows the number of classified images).
+- **Result (in-sample; check-run `data/check_runs/2026-12-11_a5206d0-dirty.md`):** masks Lazuri 11.2 → 42.9 ha (S2 check `data/inspect/lazuri_p16mask.png`: fills the block, road excluded), Teiuș 20.1 → 32.9, Stâlpu 2 38.8 → 36.4, Stâlpu 1 33.7 → 26.9, Iepurești 146.3 → 145.8, Ghimpați 91.2 → 91.7. MWp: Lazuri −80 → −24%, Teiuș −67 → −46%, Stâlpu 1 −31 → −45%, Stâlpu 2 −40 → −43%. Check-run mean |MWp err| 36.9% → **31.5%**; inside 2 → 1 (Iepurești now 168.9 vs 169.4). LOO (10 parks) 39.5% → 33.5%. **Adopted** as a bug fix.
+- **Commit:** pipeline/overnight
+
 ## 2026-12-11 · ON1 · Overnight branch: protocol; C2 mask window from modules date (rule before scoring)
 - **Setting (human, 2026-12-11):** overnight, branch `pipeline/overnight`, no PR, no push; try ideas until the pipeline improves. `main` and the hand-in zip stay as frozen (`35c8071`).
 - **No unseen parks are left**, so every result below is **in-sample** (rules picked after seeing these 15 parks). Score = all 15 parks: mean stage acc (parks with monthly GT), mean |modules err|, current stage = GT `stadiu_curent`, MWp mean |mid err| and coverage, MWp leave-one-park-out (scratch `mwp_eval.py`: one density never fitted on its own park). An idea is kept only if it improves its target metric without worsening any other summary metric and without changing a correct current stage.

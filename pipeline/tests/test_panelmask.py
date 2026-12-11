@@ -26,7 +26,9 @@ def test_window_keeps_one_scene_per_date():
     # overlapping tiles of one datatake must not vote twice (as stage.observations)
     df = frame([("S2", "2026-06-01", "a_T35TLK", True), ("S2", "2026-06-01", "a_T35TMK", True),
                 ("S2", "2026-07-01", "b_T35TLK", True)])
-    assert panelmask.window(df, P) == ["a_T35TLK", "b_T35TLK"]
+    # ON1: every tile kept (a park on a tile edge needs both); make() mosaics per date, one vote
+    assert panelmask.window(df, P) == ["a_T35TLK", "a_T35TMK", "b_T35TLK"]
+    assert panelmask.by_date(["a_T35TLK", "a_T35TMK", "b_T35TLK"]) == [["a_T35TLK", "a_T35TMK"], ["b_T35TLK"]]
     assert panelmask.window(df.iloc[0:0], P) == []
 
 
