@@ -530,31 +530,123 @@ function textSemnal(r) {
 }
 const chipSemnal = r => `<span class="etapa" style="--c:${culoareSemnal[r.semnal]};white-space:normal">${esc(textSemnal(r))}</span>`;
 
-/* Pâlnia de deasupra radarului: json/palnie.json (/api/palnie). Se încarcă separat de radar.json: dacă lipsește
-   (un pachet vechi), pâlnia nu apare și radarul merge la fel. Fiecare bară are sursa și data ei: primele patru vin
-   din același raport ANRE, ultima de la Transelectrica. Lista Guvernului (o selecție) e doar o notă sub bare. */
+/* Antetul radarului, „De la aviz la priză”: cinci pași de la aviz la racordare, apoi ce pune MWitness lângă fiecare
+   aviz. Pașii vin din json/palnie.json (/api/palnie), fiecare cu sursa și data ei: primii patru din același raport ANRE,
+   ultimul de la Transelectrica. Cifrele de sub pași vin din radar.json (aceleași reguli ca tabelul) și din rezumat.json.
+   Fără palnie.json (un pachet vechi) antetul nu apare; fără radar.json lipsesc doar cifrele de sub pași. Niciun număr
+   nu e scris aici de mână. */
 let palnieCerut = null;
-function arataPalnie() {
-  const P = D.palnie, el = $("#radar-palnie");
-  if (!P?.trepte?.length) { el.innerHTML = ""; return; }
-  const max = Math.max(...P.trepte.map(t => +t.mw || 0)) || 1;
-  const g = P.lista_guvern, t = P.termen_ai;
-  el.innerHTML = `<div class="palnie"><h2>De la aviz la racordare: proiectele regenerabile de la 1 MW</h2>
-    ${P.trepte.map(s => `<div class="palnie-rand">
-      <div class="palnie-cap"><b>${fmt(s.mw)} MW</b>${s.proiecte != null ? `<b>${fmt(s.proiecte)} ${s.proiecte === 1 ? "proiect" : "proiecte"}</b>` : ""}<span>${esc(s.eticheta)}</span></div>
-      <div class="palnie-bara"><i style="width:${Math.max(0.6, 100 * (+s.mw || 0) / max).toFixed(1)}%"></i></div>
-      <div class="mic">Sursa: <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.sursa)}</a> · situația la ${esc(zi(s.la_data))}${s.nota ? `. ${esc(s.nota)}` : ""}</div>
-    </div>`).join("")}
-    ${g?.mw != null ? `<p class="mic">Lista publicată de Guvern în aprilie: ${fmt(g.mw / 1000, 1)} GW, o selecție
-      (<a href="${esc(g.url)}" target="_blank" rel="noopener">gov.ro, ${esc(zi(g.la_data))}</a>).</p>` : ""}
-    ${t ? `<p class="palnie-termen">${esc(t.text)} <a href="${esc(t.url)}" target="_blank" rel="noopener">Textul ordinului</a>.</p>` : ""}
-  </div>`;
+const PASI_FLUX = { atr_valabile: "Aviz de racordare", contract: "Contract de racordare", contract_ac: "Autorizație de construire",
+  contract_ac_ai: "Autorizație ANRE", racordat_2026: "Racordat în 2026" };
+const gw1 = mw => (mw / 1000).toLocaleString("ro-RO", { minimumFractionDigits: 1, maximumFractionDigits: 1 });   // „66,0”
+const gwRotund = mw => mw >= 10000 ? fmt(mw / 1000) : gw1(mw);                                                    // „114”, „2,5”
+const ziLuna = d => `${+String(d).slice(8, 10)} ${LUNI_LUNG[+String(d).slice(5, 7) - 1]}`;                         // „20 august”
+const ziLunaAn = d => `${ziLuna(d)} ${String(d).slice(0, 4)}`;                                                    // „25 mai 2027”
+const proiecte = n => n === 1 ? "1 proiect" : `${fmt(n)} ${deN(n)}proiecte`;
+const SAGEATA = `<svg aria-hidden="true" width="18" height="28" viewBox="0 0 18 28"><path d="M4 4 L14 14 L4 24"/></svg>`;
+const linkExt = (url, text) => url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}</a>` : esc(text);
+
+function arataAntetRadar() {
+  const P = D.palnie, R = D.radar, el = $("#radar-palnie");
+  const pasi = (P?.trepte || []).filter(s => +s.mw > 0);
+  if (!pasi.length) { el.innerHTML = ""; return; }
+  const baza = +pasi[0].mw, t = P.termen_ai, g = P.lista_guvern;
+  const ai = pasi.find(s => s.cheie === "contract_ac_ai"), rac = pasi.find(s => s.cheie === "racordat_2026");
+  // scăderea de la un pas la următorul are sens doar între pașii din aceeași sursă (aceeași zi)
+  const scade = i => i > 0 && pasi[i].url === pasi[i - 1].url ? `−${gwRotund(pasi[i - 1].mw - pasi[i].mw)} GW` : "";
+  const pas = (s, i) => {
+    const cheie = s.cheie === "contract_ac_ai" && t;
+    return `<div class="flux-pas${cheie ? " cheie" : ""}" title="${esc(s.eticheta)}">
+      <span class="flux-eticheta">${i + 1} · ${esc(PASI_FLUX[s.cheie] || s.eticheta)}</span>
+      <span class="flux-gw">${gw1(s.mw)} <small>GW</small></span>
+      <span class="flux-bara"><i class="${s.url === pasi[0].url ? "" : "alta"}" style="width:${Math.max(1, 100 * s.mw / baza).toFixed(1)}%"></i></span>
+      <span class="flux-n">${s.proiecte != null ? proiecte(s.proiecte) : `până la ${esc(ziLuna(s.la_data))}`}</span>
+      ${scade(i) ? `<span class="flux-scade">${scade(i)}</span>` : ""}
+      ${cheie ? `<span class="flux-termen">${t.confirmat ? "Termen" : "Termen estimat"}<br>${esc(ziLunaAn(t.data))}</span>` : ""}
+    </div>`;
+  };
+  const legatura = i => `<div class="flux-sageata">${SAGEATA}${scade(i) ? `<span class="flux-scade">${scade(i)}</span>` : ""}</div>`;
+
+  // sursele pașilor, grupate: pașii la rând cu același link au o singură sursă („pașii 1–4”)
+  const grupuri = [];
+  pasi.forEach((s, i) => { const x = grupuri.at(-1); if (x && x.s.url === s.url) x.pana = i + 1; else grupuri.push({ s, de: i + 1, pana: i + 1 }); });
+  const care = x => x.de === x.pana ? `pasul ${x.de}` : `pașii ${x.de}–${x.pana}`;
+  const scurt = x => `${x.s.sursa.split(",")[0]}, ${ziLunaAn(x.s.la_data)} (${care(x)})`;
+
+  // ce pune MWitness lângă fiecare aviz: din lista Guvernului (radar.json), cu aceleași reguli ca tabelul
+  let cifre = "";
+  if (R) {
+    const rand = R.randuri, suma = xs => xs.reduce((s, r) => s + (+r.mw || 0), 0);
+    const cuFirme = R.campuri.includes("firma_stare");
+    // fără CUI sau fără bilanț nu știm salariații și cifra de afaceri: nu intră în cifră (ca firmaGoala și contorul)
+    const goale = cuFirme ? rand.filter(firmaGoala) : [], necunoscut = cuFirme ? rand.filter(r => !r.cui || r.an_bilant == null) : [];
+    const faraTermen = rand.filter(r => r.semnal === "fara_pif");
+    const prim = rand.length ? rand.reduce((a, b) => ordineRadar(a, b) <= 0 ? a : b) : null;   // primul rând din tabel
+    const rz = D.rezumat;
+    cifre = `<div class="flux-cifre-cap"><h3>Ce pune MWitness lângă fiecare aviz</h3>
+        <span>din lista Guvernului: ${nrAtr(rand.length)} peste 1 MW, ${gw1(suma(rand))} GW</span></div>
+      <div class="flux-cifre">
+        ${cuFirme ? `<div class="flux-cifra"><span class="flux-sursa">Cine · ANAF</span><b>${gwRotund(suma(goale))} GW</b>
+          <span>la firme fără angajați și fără venituri în ultimul bilanț</span>
+          ${necunoscut.length ? `<span class="flux-nota">la ${gwRotund(suma(necunoscut))} GW nu știm: lista nu dă CUI-ul sau firma n-are bilanț</span>` : ""}</div>` : ""}
+        <div class="flux-cifra"><span class="flux-sursa">Când · listă + CfD</span><b>${gwRotund(suma(faraTermen))} GW</b>
+          <span>fără niciun termen public</span></div>
+        ${rz?.nr_parcuri ? `<div class="flux-cifra"><span class="flux-sursa">Ce e pe teren · Sentinel-2</span>
+          <b>${fmt(rz.nr_parcuri)} <small>${deN(rz.nr_parcuri)}parcuri</small></b>
+          <span>verificate pe imagini din satelit${rz.nr_parcuri_lunare ? `, ${fmt(rz.nr_parcuri_lunare)} dintre ele lună de lună` : ""}</span></div>` : ""}
+        ${prim ? `<div class="flux-sageata">${SAGEATA}</div>
+        <div class="flux-exemplu" style="--c:${culoareSemnal[prim.semnal]}"><span class="flux-sursa">Un semnal pe fiecare aviz</span>
+          <b>${esc(titular(prim.titular))} · ${fmt(prim.mw, 1)} MW</b>${chipSemnal(prim)}</div>` : ""}
+      </div>`;
+  }
+
+  const p = R?.termen_prelungit;
+  el.innerHTML = `<section class="flux" aria-labelledby="flux-titlu">
+    <div><h2 id="flux-titlu">De la aviz la priză</h2>
+      <p class="flux-lead">${gwRotund(baza)} GW au aviz.${ai ? ` Doar ${gwRotund(ai.mw)} GW au toate actele.` : ""}${rac
+        ? ` <b>${gwRotund(rac.mw)} GW</b> s-au racordat în ${esc(String(rac.la_data).slice(0, 4))}.` : ""}</p></div>
+    <div class="flux-pasi">${pasi.map((s, i) => (i ? legatura(i) : "") + pas(s, i)).join("")}</div>
+    ${cifre}
+    <div class="flux-subsol">
+      <p class="flux-surse">Surse: ${grupuri.map(scurt).join(" · ")}${R && g ? ` · lista Guvernului, ${esc(ziLunaAn(g.la_data))}, și ANAF (cifrele de sub pași)` : ""} · Sentinel-2.${t && !t.confirmat ? ` Termenul din ${esc(lunaAn(t.data))} e estimat.` : ""}</p>
+      <details><summary>Surse</summary><ul>
+        ${grupuri.map(x => `<li>${care(x).replace(/^p/, "P")}: ${linkExt(x.s.url, x.s.sursa)}, situația la ${esc(ziLunaAn(x.s.la_data))}.${x.s.url_primar
+          ? ` ${linkExt(x.s.url_primar, "Comunicatul original")}.` : ""}${x.s.nota ? ` ${esc(x.s.nota)}` : ""}</li>`).join("")}
+        ${g ? `<li>Lista Guvernului: ${linkExt(g.url, g.sursa)}, ${esc(ziLunaAn(g.la_data))}${g.mw != null ? `: ${gw1(g.mw)} GW${g.proiecte != null ? `, ${nrAtr(g.proiecte)}` : ""}` : ""}.
+          E o selecție, nu un pas: pe ea se calculează radarul și cifrele de sub pași.</li>` : ""}
+        ${t ? `<li>Termenul: ${linkExt(t.url, t.sursa)}. ${esc(t.text)}</li>` : ""}
+        <li>ANAF: registrul TVA și ultimul bilanț depus (2025, altfel 2024), date publice.</li>
+        <li>Sentinel-2 (Copernicus): parcurile verificate de echipă, cu imaginea citată pe pagina fiecărui parc.</li>
+      </ul></details>
+      ${t ? `<details><summary>Ce nu știm încă</summary>
+        <p>Până la termen (estimat: ${esc(ziLunaAn(t.data))}), titularii contractelor de racordare existente peste 1 MW trebuie să
+          obțină autorizația de înființare: o verificare pe acte, nu pe teren. Pentru contractele încheiate în 2026, operatorul
+          poate prelungi termenul o singură dată, cu cel mult 12 luni${p ? `, deci cel târziu ${esc(ziLunaAn(p.data))}` : ""}.
+          ATR-urile fără contract au altă regulă. Un PIF depășit nu înseamnă că ordinul a fost încălcat.</p>
+        <ul>
+          <li>Data intrării în vigoare a ordinului: ordinul nu o scrie. Presupunem 25 mai 2026, ziua publicării în
+            Monitorul Oficial nr. 436, deci și termenul e o estimare.</li>
+          <li>Dacă ordinul a fost modificat după publicare: am citit textul publicat de Transelectrica, nu varianta consolidată.</li>
+          <li>Cine poate cere prelungirea. După textul publicat (art. V alin. 4), doar contractele încheiate în 2026,
+            până la intrarea în vigoare; pentru cele mai vechi ordinul nu prevede prelungire. N-am confirmat lectura asta.</li>
+          <li>Cine a cerut sau a primit prelungirea. Titularul o cere cu documente justificative; dacă operatorul nu
+            răspunde în 10 zile lucrătoare, termenul crește automat cu durata întârzierii, cel mult 12 luni.</li>
+          <li>Cine are deja autorizația de înființare: nu există un registru public.</li>
+          <li>Etapa și PIF-ul sunt cele din lista Guvernului (aprilie–mai 2026). Operatorii au completat coloane diferite:
+            Transelectrica, Rețele Electrice și Delgaz dau etapa, fără PIF; Oltenia și CEZ dau PIF-ul, fără etapă.
+            De aceea, la ATR-urile cu PIF depășit nu știm ce regulă se aplică.</li>
+          <li>„Teren neverificat” înseamnă că n-am legat încă nicio imagine de ATR, nu că nu s-a construit nimic.</li>
+        </ul>
+        <p>Definițiile radarului: docs/decizii/2026-12-09_radar-termene.md.</p>
+      </details>` : ""}
+    </div>
+  </section>`;
 }
 
 // link = undefined (#radar), "depasit" (#radar-depasit) sau "cfd" (#radar-cfd)
 function paginaRadar(link) {
   palnieCerut ||= json("json/palnie.json").then(P => { D.palnie = P; }, () => { D.palnie = null; });
-  palnieCerut.then(arataPalnie);
+  palnieCerut.then(arataAntetRadar);
   const h = location.hash;
   if (!D.radar) radarCerut ||= json("json/radar.json").then(R => {
     // rândurile vin ca liste, în ordinea din `campuri`
@@ -569,9 +661,10 @@ function paginaRadar(link) {
     throw err;
   });
   const gata = D.radar ? Promise.resolve() : radarCerut;
-  gata.then(() => { if (location.hash === h) deschideRadar(link); }, () => {});
-  // pe #radar-cfd, rândul deschis vine în ecran abia după ce s-au desenat și pâlnia, și tabelul (altfel pâlnia,
-  // venită mai târziu, l-ar împinge în jos). Îl punem chiar sub bara de sus, măsurată: pe telefon bara are trei
+  // cifrele de sub pași au nevoie de radar.json: antetul se desenează din nou când vine și el
+  gata.then(() => { arataAntetRadar(); if (location.hash === h) deschideRadar(link); }, () => {});
+  // pe #radar-cfd, rândul deschis vine în ecran abia după ce s-au desenat și antetul, și tabelul (altfel antetul,
+  // venit mai târziu, l-ar împinge în jos). Îl punem chiar sub bara de sus, măsurată: pe telefon bara are trei
   // rânduri și e mult mai înaltă decât cei 72 px din scroll-padding-top.
   if (link === "cfd") Promise.all([palnieCerut, gata]).then(() => {
     const tr = $("#radar-tabel tr.deschis");
@@ -598,36 +691,10 @@ function deschideRadar(link) {
 }
 
 function initRadar(R) {
-  const t = R.termen, p = R.termen_prelungit;
   // un radar.json exportat înainte de migrarea 007 nu are firma: atunci nu apar contorul, filtrul și linia firmei
   const cuFirme = R.campuri.includes("firma_stare");
   const jud = D.judete.features.map(f => f.properties).sort((a, b) => a.nume.localeCompare(b.nume, "ro"));
   $("#radar-continut").innerHTML = `
-    <div class="companie" id="radar-termen">${t ? `<h2>Termen estimat, neconfirmat: ${esc(zi(t.data))}</h2>
-      <p><b id="radar-zile"></b> Până atunci, titularii contractelor de racordare existente peste 1 MW trebuie să obțină
-        autorizația de înființare: o verificare pe acte, nu pe teren. Pentru contractele încheiate în 2026, operatorul
-        poate prelungi termenul o singură dată, cu cel mult 12 luni${p ? `, deci cel târziu ${esc(zi(p.data))}` : ""}.
-        ATR-urile fără contract au altă regulă.
-        Un PIF depășit nu înseamnă că ordinul a fost încălcat.</p>
-      <details><summary>Ce nu știm încă</summary>
-        <ul>
-          <li>Data intrării în vigoare a ordinului: ordinul nu o scrie. Presupunem 25 mai 2026, ziua publicării în
-            Monitorul Oficial nr. 436, deci și termenul de mai sus e o estimare.</li>
-          <li>Dacă ordinul a fost modificat după publicare: am citit textul publicat de Transelectrica, nu varianta consolidată.</li>
-          <li>Cine poate cere prelungirea. După textul publicat (art. V alin. 4), doar contractele încheiate în 2026,
-            până la intrarea în vigoare; pentru cele mai vechi ordinul nu prevede prelungire. N-am confirmat lectura asta.</li>
-          <li>Cine a cerut sau a primit prelungirea. Titularul o cere cu documente justificative; dacă operatorul nu
-            răspunde în 10 zile lucrătoare, termenul crește automat cu durata întârzierii, cel mult 12 luni.</li>
-          <li>Cine are deja autorizația de înființare: nu există un registru public.</li>
-          <li>Etapa și PIF-ul sunt cele din lista Guvernului (aprilie–mai 2026). Operatorii au completat coloane diferite:
-            Transelectrica, Rețele Electrice și Delgaz dau etapa, fără PIF; Oltenia și CEZ dau PIF-ul, fără etapă.
-            De aceea, la ATR-urile cu PIF depășit nu știm ce regulă se aplică.</li>
-          <li>„Teren neverificat” înseamnă că n-am legat încă nicio imagine de ATR, nu că nu s-a construit nimic.</li>
-        </ul>
-        ${t.sursa ? `<p class="mic">Sursa: <a href="${esc(t.sursa)}" target="_blank" rel="noopener">textul ordinului, publicat de Transelectrica</a>.
-          Definițiile radarului: docs/decizii/2026-12-09_radar-termene.md.</p>` : ""}
-      </details>` : `<p>Termenul ANRE lipsește din pachetul de date.</p>`}
-    </div>
     <p id="radar-vechi" hidden></p>
     <div class="cifre" id="radar-cifre"></div>
     <p class="mic" id="radar-alte-surse" hidden></p>
@@ -770,12 +837,7 @@ function arataRadar() {
   const R = D.radar;
   if (!R) return;
   const azi = aziLocal();
-  if (R.termen) {
-    const n = zileIntre(azi, R.termen.data);
-    $("#radar-zile").textContent = n === 0 ? "Termenul estimat e azi." : n === 1 ? "Mai e o zi." :
-      n > 0 ? `Mai sunt ${zile(n)}.` : `Termenul estimat a trecut acum ${zile(-n)}.`;
-  }
-  // Pachetul demo e o fotografie: semnalele rămân cele din ziua exportului, numărătoarea de mai sus merge cu ceasul.
+  // Pachetul demo e o fotografie: semnalele rămân cele din ziua exportului; pagina o spune când exportul e mai vechi.
   const vechi = $("#radar-vechi");
   vechi.hidden = !(azi > R.calculat_la);
   if (!vechi.hidden) vechi.innerHTML = `<b>Semnalele sunt calculate pe ${esc(zi(R.calculat_la))}, nu azi.</b>
