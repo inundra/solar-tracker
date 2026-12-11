@@ -16,6 +16,12 @@ Template:
 
 ---
 
+## 2026-12-11 · P23 · Călugăreni outline vs PPC Kinisi: outline is clean
+- **Done:** looked at the P18 inspection images (`data/inspect/fresh_ho_calugareni_outline_2023_2023medi.png`, `..._2026_2026medi.png`, `..._wide_*`), no new EE run.
+- **Result:** 2023: one panel block fills the outline (Lumina, commissioned 2023-07). 2026: a second block of similar size has been built **directly south, touching the outline's south edge**, outside it; this is the "2024-26 southern extension" noted in `sites.yaml`, and very likely Kinisi (130.9 MW, grid Nov 2025, same commune). The Călugăreni mask (83 ha) matches the north block alone (press: ~88 ha), so **Kinisi is not inside our outline and does not explain the +61% MWp**. That miss stays a density issue: 63 MW on ~88 ha is 0.72 MW/ha, the lowest of all parks (old sparse layout, or 63 is AC; press says "MW installed").
+- **Kinisi as a fresh park:** usable in principle (never scored, no labels), but it sits on our Călugăreni outline's edge and was already seen in these images; 130.9 MW on a block about the size of Lumina's suggests it continues further south, out of frame. Its outline must exclude the Călugăreni AOI. Weaker candidate than #1–#5.
+- **Commit:** pipeline/p23-fresh-parks
+
 ## 2026-12-11 · P23 · Fresh-park shortlist (for the human to check; nothing extracted)
 - **Done:** web search for Romanian solar parks with a public capacity and a completion / licence month, built 2025–2026 (so the series shows the works). Commune centres geocoded (OSM Nominatim) and compared with every park already used: `sites.yaml`, OSM detector training parks (`labels/osm_parks.geojson`), OSM MWp test parks. Distances are commune centre to park centroid, so only a first screen.
 - **Candidates:**
