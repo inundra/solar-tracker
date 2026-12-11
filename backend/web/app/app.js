@@ -236,7 +236,7 @@ function panouFiltre() {
     <div class="sect">
       <h2>România</h2>
       <div class="cifre">
-        <div class="cifra"><b>${fmt(r.mw_aprobat / 1000, 0)} GW</b><span>aprobați</span></div>
+        <div class="cifra"><b>${fmt(r.mw_aprobat / 1000, 1)} GW</b><span>aprobați</span></div>
         <div class="cifra"><b>${fmt(r.nr_atr)}</b><span>ATR-uri</span></div>
         <div class="cifra"><b>${fmt(r.nr_parcuri)}</b><span>verificate</span></div>
       </div>
