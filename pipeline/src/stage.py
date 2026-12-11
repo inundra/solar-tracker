@@ -29,24 +29,15 @@ def observations(df: pd.DataFrame) -> pd.DataFrame:
     """One row per date: same-day scenes (separate datatakes, 33 dates at Tismana 1) would otherwise confirm an
     event, or fill the nesigur window, on their own. Fractions = median; system_index = all ids joined by '|'."""
     s2 = df[(df["sensor"] == "S2") & df["obs"].astype(bool) & df["frac_vegetation"].notna()]
-    fr = [c for c in s2.columns if c.startswith("frac_") or c == "ring_ndvi"]
+    fr = [c for c in s2.columns if c.startswith("frac_")]
     return (s2.sort_values(["date", "system_index"]).groupby("date", as_index=False)
             .agg(system_index=("system_index", "|".join), **{c: (c, "median") for c in fr}))
 
 
-def veg_baseline(o: pd.DataFrame, col: str = "frac_vegetation") -> pd.Series:
-    """Median of `col` in the same month of earlier years; NaN in the first year of a series."""
+def veg_baseline(o: pd.DataFrame) -> pd.Series:
+    """Median vegetation of the same month in earlier years; NaN in the first year of a series."""
     m, y = o["date"].dt.month, o["date"].dt.year
-    return pd.Series([o.loc[(m == mi) & (y < yi), col].median() for mi, yi in zip(m, y)], index=o.index)
-
-
-def regional_drought(o: pd.DataFrame, p: dict) -> pd.Series:
-    """True where the ring around the park lost greenness too (ring NDVI below (1 - ring_drop) x its same-month
-    baseline): a regional dry spell, not works (Tismana 1 2024, ON5). False without ring data."""
-    drop = p["stage"].get("ring_drop")
-    if drop is None or "ring_ndvi" not in o or o["ring_ndvi"].isna().all():
-        return pd.Series(False, index=o.index)
-    return (o["ring_ndvi"] < (1 - drop) * veg_baseline(o, "ring_ndvi")).fillna(False)
+    return pd.Series([o.loc[(m == mi) & (y < yi), "frac_vegetation"].median() for mi, yi in zip(m, y)], index=o.index)
 
 
 def runs(o: pd.DataFrame, hits: pd.Series, n: int):
@@ -123,8 +114,7 @@ def decide(df: pd.DataFrame, p: dict) -> dict:
         panel_ok = lambda g: g["frac_panel"].median() >= ps["panel_min"]
         modules = next((ev for ev in runs(leaf, leaf["frac_panel"] >= ps["panel_min"], n)
                         if lasting(o, ev, panel_ok, p) is not False), None)
-        hit_clear = ((o["frac_vegetation"] <= (1 - ps["veg_drop"]) * veg_baseline(o)) & (o["frac_bare"] >= ps["bare_min"])
-                     & ~regional_drought(o, p))
+        hit_clear = (o["frac_vegetation"] <= (1 - ps["veg_drop"]) * veg_baseline(o)) & (o["frac_bare"] >= ps["bare_min"])
         pending = None
         lead = pd.Timedelta(days=ps["max_lead_days"])
         for ev in runs(o, hit_clear, n):

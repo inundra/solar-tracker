@@ -20,6 +20,7 @@ Template:
 - **Why:** Tismana 1 clearing −430 d is the dry 2024 summer (inspection 2026-12-11: the whole landscape browns, inside and outside the outline); Rovinari −228 d likely the same. No lead rule reaches TRACK parks (ON4).
 - **Change:** extract adds `ring_ndvi` = mean NDVI of the clear pixels from 200 m to 1.5 km outside the outline (`s2.ring_m`), one extra NDVI-only reduce per scene. A clearing hit also needs the ring NOT below (1 − `stage.ring_drop` 0.25) × its same-month median of earlier years. Thresholds set from the idea, not tuned. Old caches (no ring) behave as before.
 - **Rule:** re-extract all 15 parks, then adopt if mean |clearing err| falls, mean stage acc does not fall, current stage stays 14/15.
+- **Result: stopped after Tismana 1, code removed.** Ring Jun–Aug NDVI medians 2022 0.61, 2023 0.64, **2024 0.57**, 2025 0.60, 2026 0.64: the ring dropped ~8%, far from 25%; the guard flags 32 of 401 obs but not the July 2024 run, clearing stays 2024-07-19. The ring is largely forest, which stays green through a dry summer; the browning is the dump grassland. Lowering `ring_drop` to fit this one park would be tuning, so the full re-extraction (~35 min) was not spent. A land-cover-matched reference (grassland pixels only) would be the next try. Tismana 1 cache restored from `data/overnight/ts_before_ring/`.
 - **Commit:** pipeline/overnight
 
 ## 2026-12-11 · ON4 · Clearing picks (rule before scoring)

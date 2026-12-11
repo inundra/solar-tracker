@@ -17,7 +17,7 @@ from src.log import setup_logging
 
 TS_DIR = Path(__file__).resolve().parents[1] / "data" / "timeseries"
 COLS = ["sensor", "date", "system_index", "product_id", "tile", "orbit", "platform", "pass", "n_slices",
-        "cover_frac", "csp_frac", "clear_frac", "obs", "ndvi", "ndbi", "bsi", "vv_db", "vh_db", "vv_lr", "vh_lr"] + s2.FRAC + s2.P16 + s2.ZONE + s2.RING
+        "cover_frac", "csp_frac", "clear_frac", "obs", "ndvi", "ndbi", "bsi", "vv_db", "vh_db", "vv_lr", "vh_lr"] + s2.FRAC + s2.P16 + s2.ZONE
 log = logging.getLogger(__name__)
 
 
@@ -52,11 +52,9 @@ def fetch(site: dict, start: str, end: str, p: dict, clf=None, zone=None, p16=No
     """S2 and S1 rows merged server-side, one getInfo per s2.fetch_months window: classifying every scene of
     2022→today in one request exceeds the EE user memory limit (P6)."""
     aoi = sites.aoi(site)
-    r = p["s2"].get("ring_m")
-    ring = aoi.buffer(r[1], 1).difference(aoi.buffer(r[0], 1), 1) if r else None  # drought guard ring (ON5)
     feats = []
     for a, b in year_windows(start, end, p["s2"]["fetch_months"]):
-        s2fc = s2.scene_rows(aoi, a, b, p, clf, zone, p16, ring).map(lambda f: f.set("sensor", "S2"))
+        s2fc = s2.scene_rows(aoi, a, b, p, clf, zone, p16).map(lambda f: f.set("sensor", "S2"))
         s1fc = s1.scene_rows(aoi, a, b, site["s1_orbit"], p).map(lambda f: f.set("sensor", "S1"))
         feats += s2fc.merge(s1fc).getInfo()["features"]
         log.debug("fetched %s [%s, %s): %d rows so far", site["id"], a, b, len(feats))

@@ -16,9 +16,8 @@ CSP = "GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED"
 FRAC = [f"frac_{c}" for c in params.load()["classifier"]["classes"]]  # class share of clear AOI pixels (P6)
 P16 = ["frac_p16"]  # panel share from the P16 binary detector (src/osmpanels.py), if extract got one
 ZONE = [f"zone_{f}" for f in FRAC + P16]  # same shares over the clear pixels inside the change zone (src/changezone.py)
-RING = ["ring_ndvi"]  # mean NDVI of the clear pixels in a ring around the outline: regional drought guard (ON5)
-COLS = ["date", "system_index", "product_id", "tile", "csp_frac", "clear_frac", "ndvi", "ndbi", "bsi"] + FRAC + P16 + ZONE + RING
-NUM = ["csp_frac", "clear_frac", "ndvi", "ndbi", "bsi"] + FRAC + P16 + ZONE + RING
+COLS = ["date", "system_index", "product_id", "tile", "csp_frac", "clear_frac", "ndvi", "ndbi", "bsi"] + FRAC + P16 + ZONE
+NUM = ["csp_frac", "clear_frac", "ndvi", "ndbi", "bsi"] + FRAC + P16 + ZONE
 # Normalized differences (a - b) / (a + b) of bands already read; used only when listed in classifier.ratios
 # (P16 step 3, 2026-12-10: illumination / viewing-angle shifts cancel in a ratio; separates water and panels).
 RATIOS = {"swir_ratio": ("B11", "B12"), "blue_red": ("B2", "B4"), "ndwi": ("B3", "B8"),
@@ -61,11 +60,11 @@ def add_ratios(df: pd.DataFrame, p: dict) -> pd.DataFrame:
     return df
 
 
-def scene_rows(aoi, start: str, end: str, p: dict, clf=None, zone=None, p16=None, ring=None):
+def scene_rows(aoi, start: str, end: str, p: dict, clf=None, zone=None, p16=None):
     """ee.FeatureCollection, one feature per S2 scene touching the AOI. Nothing is fetched here.
     With a trained ee.Classifier, each row also gets frac_<class> over the clear AOI pixels, and with a change
     zone (ee.Geometry) zone_frac_<class> over the clear pixels inside it. p16 = (binary classifier, its params):
-    frac_p16 (+ zone_frac_p16) = share of clear pixels it calls panel (1). ring (ee.Geometry): ring_ndvi."""
+    frac_p16 (+ zone_frac_p16) = share of clear pixels it calls panel (1)."""
     import ee
 
     th, scale = p["s2"]["clear_threshold"], p["s2"]["scale_m"]
@@ -95,9 +94,6 @@ def scene_rows(aoi, start: str, end: str, p: dict, clf=None, zone=None, p16=None
             if in_zone is not None:
                 frac = frac.addBands(frac.rename([f"zone_{f}" for f in names]).updateMask(in_zone))
             means = means.combine(frac.reduceRegion(ee.Reducer.mean(), aoi, scale, crs=crs, maxPixels=1e9))
-        if ring is not None:  # NDVI only: one cheap extra reduce outside the outline
-            means = means.combine(indices(img).select(["ndvi"], ["ring_ndvi"]).updateMask(cs.gte(th)).reduceRegion(
-                ee.Reducer.mean(), ring, scale, crs=crs, maxPixels=1e9))
         return ee.Feature(None, means.combine(fracs).combine({
             "date": img.date().format("YYYY-MM-dd"),
             "system_index": img.get("system:index"),

@@ -230,10 +230,3 @@ def test_panel_source_p16_reads_frac_p16_and_needs_it():
         assert False, "no frac_p16 must raise"
     except ValueError:
         pass
-
-
-def test_regional_drought_flags_ring_greenness_loss():
-    o = pd.DataFrame({"date": pd.to_datetime(["2023-07-01", "2024-07-01", "2025-07-01"]), "ring_ndvi": [0.6, 0.3, 0.55]})
-    p = {"stage": {"ring_drop": 0.25}}
-    assert stage.regional_drought(o, p).tolist() == [False, True, False]  # first year: no baseline
-    assert not stage.regional_drought(o.drop(columns="ring_ndvi"), p).any()
