@@ -408,7 +408,9 @@ async function fisaParc(id) {
 function construiesteVizor(p, im) {
   const loc = $("#vizor-loc");
   if (!im?.cadre.length) {
-    loc.innerHTML = `<div class="gol-stare">Pentru acest parc nu avem încă o imagine de satelit fără nori.</div>`;
+    loc.innerHTML = `<div class="gol-stare">${p.loc_aproximativ
+      ? "Locul exact al parcului nu e public: știm doar comuna. Nu arătăm o imagine din satelit, pentru că ar fi a satului, nu a parcului."
+      : "Pentru acest parc nu avem încă o imagine de satelit fără nori."}</div>`;
     $("#det-dovezi").hidden = !p.stadii_adevar.length;
     return null;
   }
