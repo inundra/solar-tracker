@@ -57,10 +57,12 @@
     <div class="titlu">
       <h1>Companii și ATR</h1>
       <p class="lead">Lista avizelor tehnice de racordare publicată de Guvern în 2026. Căutați o companie după nume sau CUI.</p>
+      <p class="atr-stare" id="atr-stare"></p>
     </div>
     <div class="atr-filtre">
       <label>Companie, CUI sau număr ATR<input type="search" id="atr-q" placeholder="ex. OMV Petrom sau 1590082"></label>
       <label>Județ<select id="atr-judet"><option value="">Toată țara</option></select></label>
+      <label class="bifa"><input type="checkbox" id="atr-legate"> Doar cele văzute din satelit</label>
     </div>
     <p class="rezumat" id="atr-rezumat"></p>
     <div id="atr-companie"></div>

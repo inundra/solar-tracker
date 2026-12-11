@@ -532,31 +532,46 @@ let atrPagina = 50;
 function initAtr() {
   const jud = D.judete.features.map(f => f.properties).sort((a, b) => a.nume.localeCompare(b.nume, "ro"));
   $("#atr-judet").innerHTML += jud.map(j => `<option value="${esc(j.judet)}">${esc(j.nume)}</option>`).join("");
-  for (const id of ["#atr-q", "#atr-judet"]) $(id).addEventListener("input", () => { atrPagina = 50; paginaAtr(); });
+  const n = D.atr.filter(legat).length;
+  $("#atr-stare").innerHTML = `<b>${fmt(n)} ATR-uri</b> sunt legate de parcuri pe care le urmărim din satelit. ` +
+    `Pentru celelalte ${fmt(D.atr.length - n)}, lista oficială dă doar județul, nu și locul, așa că încă nu le putem pune pe hartă.`;
+  for (const id of ["#atr-q", "#atr-judet", "#atr-legate"]) $(id).addEventListener("input", () => { atrPagina = 50; paginaAtr(); });
 }
+const legat = a => !!(D.parcDupaAtr[a.id] || a.detectie_id);
 function peTeren(a) {
   const p = D.parcDupaAtr[a.id];
-  if (p) return `<a href="#parc-${esc(p.parc_id)}">${etapa(p.stadiu_curent)}</a>`;
+  if (p) return `<a href="#parc-${esc(p.parc_id)}">${etapa(p.stadiu_curent)} <span class="mic">vezi parcul</span></a>`;
   if (a.detectie_id) return esc(PRODUS[a.stadiu_produs] || "văzut din satelit");
-  return '<span class="mic">neverificat</span>';
+  return '<span class="mic" title="Lista oficială dă doar județul, nu și locul parcului">loc nepublicat</span>';
 }
 function paginaAtr() {
   const q = norm($("#atr-q").value.trim()), cuiQ = q.replace(/^ro\s*/, "");
   const j = $("#atr-judet").value;
-  const rez = D.atr.filter(a => (!j || a.judet === j) &&
-    (!q || norm(a.titular).includes(q) || (a.cui && a.cui === cuiQ) || norm(a.numar).includes(q)));
+  const doarLegate = $("#atr-legate").checked;
+  const rez = D.atr.filter(a => (!j || a.judet === j) && (!doarLegate || legat(a)) &&
+    (!q || norm(a.titular).includes(q) || (a.cui && a.cui === cuiQ) || norm(a.numar).includes(q)))
+    .sort((a, b) => legat(b) - legat(a));      // cele văzute din satelit primele, restul în ordinea listei
   const mw = rez.reduce((s, a) => s + (+a.mw || 0), 0);
-  const legate = rez.filter(a => D.parcDupaAtr[a.id] || a.detectie_id).length;
-  $("#atr-rezumat").textContent = `${fmt(rez.length)} ATR-uri, ${fmt(mw)} MW${j ? " în " + numeJudet(j) : ""}` +
-    (legate ? `. ${legate} au un parc verificat de noi.` : ".");
+  const legate = rez.filter(legat).length;
+  $("#atr-rezumat").textContent = `${fmt(rez.length)} ${rez.length === 1 ? "ATR" : "ATR-uri"}, ${fmt(mw, mw < 100 ? 1 : 0)} MW${j ? " în " + numeJudet(j) : ""}` +
+    (legate ? `. ${legate === 1 ? "Unul e legat" : legate + " sunt legate"} de un parc urmărit din satelit.` : ".");
   const cuiuri = [...new Set(rez.map(a => a.cui).filter(Boolean))];
-  if (q && cuiuri.length === 1) {
-    const a0 = rez.find(a => a.cui);
-    const jud = [...new Set(rez.map(a => numeJudet(a.judet)))];
+  const cuiFirma = q && cuiuri.length === 1 ? cuiuri[0] : (/^\d{4,}$/.test(cuiQ) ? cuiQ : null);
+  // parcurile firmei: cele cu CUI-ul ei și cele legate de unul dintre ATR-urile ei
+  const parcuriFirma = cuiFirma ? [...new Set([...D.parcuri.filter(p => p.cui === cuiFirma),
+    ...D.atr.filter(a => a.cui === cuiFirma).map(a => D.parcDupaAtr[a.id]).filter(Boolean)])] : [];
+  if (cuiFirma && (rez.length || parcuriFirma.length)) {
+    const a0 = rez.find(a => a.cui) || { titular: parcuriFirma[0].detinator, cui: cuiFirma };
+    const jud = [...new Set([...rez.map(a => a.judet), ...parcuriFirma.map(p => p.judet)].map(numeJudet))];
+    const listaParcuri = parcuriFirma.length
+      ? `<ul class="parcuri-firma">${parcuriFirma.map(p => `<li><a href="#parc-${esc(p.parc_id)}">${esc(numeScurt(p.nume))}</a>
+          <span class="mic">${esc(numeJudet(p.judet))} · ${fmt(p.mwp, 1)} MWp</span> ${etapa(p.stadiu_curent)}</li>`).join("")}</ul>`
+      : '<span class="mic">niciun parc pe care să-l urmărim încă; locul ATR-urilor nu apare în lista oficială</span>';
     $("#atr-companie").innerHTML = `<div class="companie"><h2>${esc(a0.titular)}</h2>
-      <dl class="fapte"><dt>CUI</dt><dd>${esc(a0.cui)}</dd><dt>ATR-uri</dt><dd>${rez.length}, cu ${fmt(mw, 1)} MW în total</dd>
+      <dl class="fapte"><dt>CUI</dt><dd>${esc(a0.cui)}</dd>
+      <dt>ATR-uri</dt><dd>${rez.length ? `${rez.length}, cu ${fmt(mw, 1)} MW în total` : '<span class="mic">niciunul în lista din 2026</span>'}</dd>
       <dt>Județe</dt><dd>${jud.map(esc).join(", ")}</dd>
-      <dt>Verificat</dt><dd>${legate ? `${legate} ${legate === 1 ? "ATR are" : "ATR-uri au"} un parc pe care l-am văzut din satelit` : "niciun parc verificat încă"}</dd></dl></div>`;
+      <dt>Parcuri</dt><dd>${listaParcuri}</dd></dl></div>`;
   } else $("#atr-companie").innerHTML = "";
   $("#atr-tabel tbody").innerHTML = rez.slice(0, atrPagina).map(a => `<tr>
     <td>${a.cui ? `<a href="#companie-${esc(a.cui)}">${esc(a.titular)}</a>` : esc(a.titular)}</td>
