@@ -66,6 +66,41 @@ function stilJudet(f, max) {
   return { color: "#ffffff", opacity: .14, weight: .8, fillColor: "#ffffff",
     fillOpacity: stare.judete ? .02 + .26 * Math.sqrt(v / max) : 0 };
 }
+let stratDetaliu, esriPornit = false;
+// cu internet, imaginea Esri World Imagery dă detaliu la zoom mare; fără internet rămân mozaicul și decupajele noastre
+function fundalSatelit(h) {
+  const url = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+  const t = new Image();
+  t.onload = () => {
+    esriPornit = true;
+    L.tileLayer(url, { pane: "relief", maxZoom: 18, className: "fundal-sat",
+      attribution: "Imagini Esri World Imagery · Copernicus Sentinel-2" }).addTo(h);
+  };
+  t.src = url.replace("{z}", 6).replace("{y}", 22).replace("{x}", 36);
+}
+// la zoom mare: conturul real al parcului (galben) și, fără internet, decupajul Sentinel-2 pus exact pe locul lui
+function detaliiZoom() {
+  if (!D.geometrii) return;
+  const z = harta.getZoom(), vedere = harta.getBounds().pad(.3);
+  stratDetaliu.clearLayers();
+  for (const m of markere) {
+    const p = m.parc, g = D.geometrii[p.parc_id], aproape = z >= 11 && g && vedere.contains(m.getLatLng());
+    const ascunde = aproape && g.poligon;
+    if (ascunde && harta.hasLayer(m)) m.setStyle({ opacity: 0, fillOpacity: 0 });
+    else if (!ascunde) m.setStyle(stilParc(p, p.parc_id === parcSel));
+    if (!aproape || !vizibil(p) && p.parc_id !== parcSel) continue;
+    if (!esriPornit) imagini(p.parc_id).then(im => {
+      if (!im?.cadre.length || harta.getZoom() < 11) return;
+      const c = im.cadre[ultimaSenina(im.cadre)];
+      const [nv, ne, se, sv] = g.colturi;
+      L.imageOverlay(c.src, [[Math.min(se[0], sv[0]), Math.min(nv[1], sv[1])], [Math.max(nv[0], ne[0]), Math.max(ne[1], se[1])]],
+        { pane: "relief", className: "decupaj", interactive: false }).addTo(stratDetaliu);
+    });
+    if (g.poligon) L.polygon(g.poligon, { color: SOLAR, weight: 2, fillColor: SOLAR, fillOpacity: .35 })
+      .bindTooltip(m.getTooltip().getContent(), { className: "tt", sticky: true, opacity: 1 })
+      .on("click", () => { location.hash = "parc-" + p.parc_id; }).addTo(stratDetaliu);
+  }
+}
 function fundalOsm(h) {
   // fundalul OpenStreetMap se pune doar dacă se încarcă; fără internet harta rămâne pe contururi
   const t = new Image();
@@ -81,13 +116,21 @@ const GRUPURI = [
   { id: "neinceput", nume: "neînceput", stadii: ["teren_gol"], c: "#c9ced6" },
 ];
 const grupParc = p => GRUPURI.find(g => g.stadii.includes(p.stadiu_curent)) || GRUPURI[2];
-// ca la trackerele de energie: cercul crește cu puterea, umplutura e translucidă ca să se vadă suprapunerile
-const razaParc = p => 3 + Math.sqrt(+p.mwp || 10) * 0.95;
+// un singur galben solar, ușor de văzut pe imaginea din satelit: plin = construit, inel = încă nu e gata
+const SOLAR = "#ffc21a";
+const razaParc = () => 6;
 const stilParc = (p, sel) => {
-  const g = grupParc(p), gol = g.id === "neinceput";
-  return { color: sel ? "#ffffff" : g.c, weight: sel ? 2.5 : 1.5, dashArray: gol && !sel ? "3 3" : null,
-    fillColor: g.c, fillOpacity: gol ? 0.08 : 0.32 };
+  const plin = grupParc(p).id === "construit";
+  return { color: sel ? "#ffffff" : (plin ? "#1a1300" : SOLAR), weight: sel ? 3 : (plin ? 1 : 2.5),
+    fillColor: plin ? SOLAR : "#1a1300", fillOpacity: plin ? 1 : .55, dashArray: null };
 };
+const ORASE_EXTRA = [["Ploiești", 44.94, 26.02], ["Brăila", 45.27, 27.96], ["Buzău", 45.15, 26.82], ["Satu Mare", 47.79, 22.88],
+  ["Râmnicu Vâlcea", 45.10, 24.37], ["Drobeta-Turnu Severin", 44.63, 22.66], ["Târgoviște", 44.93, 25.46], ["Focșani", 45.70, 27.18],
+  ["Botoșani", 47.75, 26.67], ["Piatra Neamț", 46.93, 26.37], ["Deva", 45.88, 22.91], ["Alba Iulia", 46.07, 23.58],
+  ["Zalău", 47.19, 23.06], ["Slatina", 44.43, 24.37], ["Giurgiu", 43.90, 25.97], ["Târgu Jiu", 45.04, 23.27],
+  ["Tulcea", 45.18, 28.80], ["Vaslui", 46.64, 27.73], ["Călărași", 44.20, 27.33], ["Alexandria", 43.97, 25.33],
+  ["Slobozia", 44.56, 27.37], ["Reșița", 45.30, 21.89], ["Bistrița", 47.13, 24.49], ["Miercurea Ciuc", 46.36, 25.80],
+  ["Sfântu Gheorghe", 45.86, 25.79], ["Titu", 44.66, 25.57], ["Mangalia", 43.82, 28.58], ["Medgidia", 44.25, 28.27]];
 const ORASE = [["București", 44.43, 26.10], ["Cluj-Napoca", 46.77, 23.59], ["Timișoara", 45.75, 21.23], ["Iași", 47.16, 27.59],
   ["Constanța", 44.18, 28.63], ["Craiova", 44.32, 23.80], ["Brașov", 45.65, 25.60], ["Galați", 45.44, 28.05],
   ["Oradea", 47.07, 21.93], ["Sibiu", 45.80, 24.15], ["Bacău", 46.57, 26.91], ["Pitești", 44.86, 24.87],
@@ -108,6 +151,11 @@ function initHarta() {
   // relieful (Copernicus DEM, umbrit în backend/src/relief_romania.py) e fundalul: merge fără internet
   harta.createPane("relief").style.zIndex = 150;
   L.imageOverlay("harta/relief.png", [[43, 19], [49, 31]], { pane: "relief", interactive: false }).addTo(harta);
+  // peste relief, mozaicul Sentinel-2 de vară (backend/src/mozaic_romania.py), întunecat ca restul interfeței
+  L.imageOverlay("harta/satelit.webp", [[43.4, 20.0], [48.5, 30.0]], { pane: "relief", interactive: false, className: "fundal-sat" }).addTo(harta);
+  fundalSatelit(harta);
+  stratDetaliu = L.layerGroup().addTo(harta);
+  harta.on("zoomend moveend", detaliiZoom);
   const max = Math.max(...D.judete.features.map(f => +f.properties.mw_aprobat || 0));
   // tot ce e în afara României se stinge: lumea e un inel, județele sunt găurile din el
   const gauri = [];
@@ -117,7 +165,7 @@ function initHarta() {
     for (const pol of poligoane) gauri.push(pol[0].map(([x, y]) => [y, x]));
   }
   L.polygon([[[89, -179], [89, 179], [-89, 179], [-89, -179]], ...gauri],
-    { stroke: false, fillColor: "#08090a", fillOpacity: .72, interactive: false }).addTo(harta);
+    { stroke: false, fillColor: "#08090a", fillOpacity: .55, interactive: false }).addTo(harta);
   harta.createPane("orase").style.zIndex = 420;
   stratOrase = L.layerGroup(ORASE.map(([n, la, lo]) => L.marker([la, lo], { pane: "orase", interactive: false, keyboard: false,
     icon: L.divIcon({ className: "oras", html: `<i></i><span>${n}</span>`, iconSize: null }) }))).addTo(harta);
@@ -146,8 +194,9 @@ function initHarta() {
     markere.push(m);
   }
   $("#legenda").innerHTML = `<div class="leg-parcuri"><span class="leg-tit">Parcuri verificate</span>
-      ${GRUPURI.map(g => `<span class="leg-el"><i style="background:${g.c}${g.id === "neinceput" ? "14" : "52"};border-color:${g.c};border-style:${g.id === "neinceput" ? "dashed" : "solid"}"></i>${g.nume}</span>`).join("")}
-      <span class="leg-nota">mărimea = MWp</span></div>
+      <span class="leg-el"><i style="background:${SOLAR};border-color:#1a1300"></i>construit</span>
+      <span class="leg-el"><i style="background:#1a1300;border-color:${SOLAR};border-width:2px"></i>șantier sau neînceput</span>
+      <span class="leg-nota">la zoom: conturul real al parcului</span></div>
     <div class="leg-judete" id="leg-judete"><span class="leg-tit">MW aprobați pe județ</span>
       <div class="scara">${[0, .1, .3, .6, 1].map(t => `<i style="background:rgba(255,255,255,${(.02 + .26 * t).toFixed(2)})"></i>`).join("")}</div>
       <div class="capete"><span>puțin</span><span>${fmt(max)} MW</span></div></div>`;
@@ -198,7 +247,7 @@ function panouFiltre() {
     <div class="sect">
       <h2>Stadiu</h2>
       ${GRUPURI.map(g => `<label class="bifa"><input type="checkbox" data-st="${g.id}" ${g.stadii.every(st => stare.stadii.has(st)) ? "checked" : ""}>
-        <i style="--c:${g.id === "neinceput" ? "transparent" : g.c};box-shadow:inset 0 0 0 1.5px ${g.c}"></i><span>${g.nume}</span><span class="n mic">${g.stadii.reduce((n, st) => n + cate(st), 0)}</span></label>`).join("")}
+        <i style="--c:${g.id === "construit" ? SOLAR : "transparent"};box-shadow:inset 0 0 0 2px ${SOLAR}${g.id === "neinceput" ? "88" : ""}"></i><span>${g.nume}</span><span class="n mic">${g.stadii.reduce((n, st) => n + cate(st), 0)}</span></label>`).join("")}
     </div>
     <div class="sect">
       <h2>Putere minimă <span class="n mic" id="mw-val">${stare.mwMin ? fmt(stare.mwMin) + " MWp" : "oricât"}</span></h2>
@@ -554,6 +603,7 @@ function sugestii(text) {
   } else {
     const parcuri = D.parcuri.filter(p => norm(`${p.nume} ${p.detinator} ${p.uat} ${p.parc_id}`).includes(q)).slice(0, 5);
     const judete = D.judete.features.map(f => f.properties).filter(j => norm(j.nume).includes(q)).slice(0, 3);
+    const locuri = [...ORASE, ...ORASE_EXTRA].map((o, k) => [...o, k]).filter(o => norm(o[0]).includes(q)).slice(0, 4);
     const comp = {};
     for (const a of D.atr) if (a.cui && (norm(a.titular).includes(q) || a.cui === q.replace(/^ro\s*/, ""))) {
       (comp[a.cui] ||= { titular: a.titular, cui: a.cui, mw: 0, n: 0 }).mw += +a.mw || 0; comp[a.cui].n++;
@@ -561,7 +611,8 @@ function sugestii(text) {
     const companii = Object.values(comp).sort((a, b) => b.mw - a.mw).slice(0, 5);
     box.innerHTML = grup("Parcuri", parcuri, pParc) +
       grup("Firme", companii, c => rand(`#companie-${esc(c.cui)}`, esc(c.titular), `CUI ${esc(c.cui)} · ${c.n} ATR · ${fmt(c.mw)} MW`, gol)) +
-      grup("Județe", judete, j => rand(`#judet-${esc(j.judet)}`, esc(j.nume), `${fmt(j.mw_aprobat)} MW aprobați`, gol)) ||
+      grup("Județe", judete, j => rand(`#judet-${esc(j.judet)}`, esc(j.nume), `${fmt(j.mw_aprobat)} MW aprobați`, gol)) +
+      grup("Locuri", locuri, o => rand(`#loc-${o[3]}`, esc(o[0]), "zboară acolo pe hartă", gol)) ||
       `<div class="gol-text">Nu găsim nimic pentru „${esc(text)}”. Încercați o parte din nume sau CUI-ul fără RO.</div>`;
   }
   activ = 0; marcheaza();
@@ -578,6 +629,7 @@ function deschidePaleta() {
 }
 function inchidePaleta() { $("#paleta").hidden = true; }
 $("#cauta-btn").onclick = deschidePaleta;
+$("#cauta-harta").onclick = deschidePaleta;
 if (!/Mac|iPhone|iPad/.test(navigator.platform)) $("#kbd").textContent = "Ctrl K";
 document.addEventListener("keydown", e => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("#paleta").hidden ? deschidePaleta() : inchidePaleta(); }
@@ -616,7 +668,7 @@ function ruta() {
   vizor?.opreste?.(); vizor = null;
   const h = decodeURIComponent(location.hash.slice(1));
   let m;
-  if (h !== "harta" && !h.startsWith("judet-") && !h.startsWith("parc-")) window.scrollTo(0, 0);
+  if (h !== "harta" && !h.startsWith("judet-") && !h.startsWith("parc-") && !h.startsWith("loc-")) window.scrollTo(0, 0);
   const parc = h.match(/^parc-(.+)$/);
   $("#sertar").hidden = !parc;
   document.body.classList.toggle("cu-sertar", !!parc);
@@ -637,6 +689,12 @@ function ruta() {
   if (h === "despre") { arataVedere("despre"); paginaDespre(); return; }
   arataVedere("harta");
   setTimeout(() => harta.invalidateSize(), 0);
+  if ((m = h.match(/^loc-(\d+)$/))) {
+    const o = [...ORASE, ...ORASE_EXTRA][+m[1]];
+    deselecteazaJudet();
+    if (o) setTimeout(() => harta.flyTo([o[1], o[2]], 10.5, { duration: .9 }), 50);
+    return;
+  }
   if ((m = h.match(/^judet-([A-Z]{1,2})$/))) selecteazaJudet(m[1]);
   else deselecteazaJudet();
 }
@@ -644,6 +702,7 @@ function ruta() {
 (async () => {
   try {
     [D.rezumat, D.judete, D.parcuri, D.atr] = await Promise.all(["rezumat", "judete", "parcuri", "atr"].map(n => json(`json/${n}.json`)));
+    D.geometrii = await json("json/geometrii.json").catch(() => ({}));
   } catch (err) {
     $("#panou-filtre").innerHTML = `<h1>Datele nu s-au încărcat</h1><p class="lead">${esc(err.message)}</p>
       <p class="mic">Rulați <code>python backend/src/exporta_demo.py</code>, apoi reîncărcați pagina.</p>`;

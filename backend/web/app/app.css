@@ -265,3 +265,16 @@ code{font-family:var(--mono);font-size:12.5px;background:var(--alt);border:1px s
 .leaflet-container{background:#08090a}
 .leaflet-tooltip.tt img{display:block;width:180px;height:180px;object-fit:cover;border-radius:4px;margin:2px 0 6px}
 .tt-data{color:var(--mut)}
+
+/* fundalul din satelit, întunecat ca să rămână în tonul interfeței; decupajele noastre la zoom mare */
+.fundal-sat{filter:brightness(.72) saturate(.85) contrast(1.05)}
+.decupaj{filter:brightness(.9);image-rendering:auto}
+/* bara de căutare de pe hartă */
+.cauta-harta{position:absolute;z-index:600;top:14px;left:50%;transform:translateX(calc(-50% + 170px));width:min(440px,calc(100% - 420px));
+  display:flex;align-items:center;gap:10px;height:42px;padding:0 14px;border-radius:8px;border:1px solid var(--line2);
+  background:#0f1011;color:var(--mut);font-size:14px;cursor:text;text-align:left}
+.cauta-harta:hover{border-color:#3a3c41;color:var(--ink2)}
+.cauta-harta svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;flex:none}
+.cauta-harta span{flex:1}
+body.cu-sertar .cauta-harta{transform:translateX(calc(-50% - 80px))}
+@media (max-width:900px){.cauta-harta{left:12px;right:12px;width:auto;transform:none}}
