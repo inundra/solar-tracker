@@ -16,6 +16,21 @@ Template:
 
 ---
 
+## 2026-12-11 · P23 · Outlines drawn for candidates 1–5: 3 usable, 2 dropped
+- **Done:** located each park on a Jul–Sep 2026 S2 median (Cloud Score+ clear) with a 0.005–0.02° grid and the OSM solar polygons overlaid (scratch script, images `data/inspect/p23_*.png`); fence drawn from S2 (or taken from OSM), buffered 200 m like the `sites.yaml` outlines. Proposed entries in `data/p23/proposed_sites.yaml` (not in `sites.yaml` until approved).
+- **Result:**
+
+| # | Park | Fence / AOI ha | Identity confidence | Nearest used park | Image |
+|---|---|---|---|---|---|
+| 1 | MET Răscăeți, 80 MWp | 74.9 / 169.4 | high: only new park near the commune, two blocks, size fits | 3.9 km, 2 OSM train parks (< the 5 km detector bar) | `p23_rascaeti_aoi.png` |
+| 3 | CEF Mihăilești, 63 MWdc | 77.8 / 162.5 | medium: unmapped field SW of a 24 ha OSM park; dark strips NW of the fence may also be panels | 5.1 km Ghimpați | `p23_mihailesti_aoi.png` |
+| 5 | Engie Ariceștii Rahtivani, 37.2 MWp | 49.1 / 122.5 (OSM polygon) | medium: fits 57 ha press area, but NEPI's 48.8 MW Prahova park is also unplaced | 3.7 km OSM train "Stație panouri solare" | `p23_aricestii_aoi.png` |
+
+- **Dropped:** #2 Galicnord Goiești: the panel field wraps around the OSM **training** park "Izvor de Lumina" (16 ha), so the detector sampled its ring (100–600 m) from summer-2026 scenes, likely with Galicnord panels as not-panel negatives: not untouched. #4 Tenersolar Țăndărei: no panel field in a 13 × 13 km box around the town on the 2026 summer median; location unknown.
+- **Not checked / risks:** 3 parks, below the P23 minimum of 5; identities of #3 and #5 medium. Two of three are within 5 km of a detector training park (rule used for training selection, not for test parks; no ring overlap at 3.7+ km). Capacities from press only.
+- **Next:** human approves / corrects; more candidates needed (Kinisi as a 4th, plus a new search).
+- **Commit:** pipeline/p23-fresh-parks
+
 ## 2026-12-11 · P23 · Călugăreni outline vs PPC Kinisi: outline is clean
 - **Done:** looked at the P18 inspection images (`data/inspect/fresh_ho_calugareni_outline_2023_2023medi.png`, `..._2026_2026medi.png`, `..._wide_*`), no new EE run.
 - **Result:** 2023: one panel block fills the outline (Lumina, commissioned 2023-07). 2026: a second block of similar size has been built **directly south, touching the outline's south edge**, outside it; this is the "2024-26 southern extension" noted in `sites.yaml`, and very likely Kinisi (130.9 MW, grid Nov 2025, same commune). The Călugăreni mask (83 ha) matches the north block alone (press: ~88 ha), so **Kinisi is not inside our outline and does not explain the +61% MWp**. That miss stays a density issue: 63 MW on ~88 ha is 0.72 MW/ha, the lowest of all parks (old sparse layout, or 63 is AC; press says "MW installed").
