@@ -36,6 +36,7 @@ mwp:
   dc_ac_ratio: [1.10, 1.40]
   area_months: [4, 5, 6, 7, 8, 9, 10]  # panel area only from leaf-on scenes: Nov-Mar scenes misread panels (P12, decided 2026-12-08)
   target_rel_error: 0.08    # ±8% goal from README; also widens each end of the density interval
+  density_model: log_area   # quantile = density_quantiles of the other parks' MWp/ha; log_area = fit a + b ln(mask ha) (P21a)
   density_quantiles: [0.25, 0.75]  # density interval = these quantiles of the other parks' MWp/ha, not min-max (decided 2026-12-08)
   area_mask: p16            # p16 = OSM + hand detector masks (data/p16/panelmask, decided 2026-12-10, P16 step 7); rf4 = 4-class masks (data/panelmask)
 
