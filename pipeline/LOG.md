@@ -16,6 +16,11 @@ Template:
 
 ---
 
+## 2026-12-11 · P18b · Held-out group fixed; fix 1 (zone_min_ha) committed before scoring
+- **Held-out group (not opened, not extracted before the fixes are frozen):** Lumina Călugăreni GR-004 (63 MWp, built), Lazuri SM-002 (55 MWp, built), Cornățelu DB-003 (170 MWp, `santier`), Mărunței Vest OT-002 (61 MWp, `santier`), Satu Mare 3 SM-003 (62.5 MWp, `santier`). None has monthly stages: scored on MWp (built ones) and on current stage (all five). Skipped: Dobrești 1/2 (one shared approximate point), Ponor / Vișina (nothing built yet, no outline possible).
+- **Fix 1:** `stage.zone_min_ha: 10`: a change zone under 10 ha (pixel count / 100) is not used, the whole outline is. Why: a zone that small cannot stand for a park of the size tracked; Stâlpu 2's 0.18 ha zone hid the whole park. Picked after seeing the P18 zones (0.2–6.5 ha on the 4 recent parks), so the 4 OSM-outlined fresh parks are now in-sample for it; the 7 tuned parks all have ≥ 16 ha zones, so they are unchanged by construction. Judged on the held-out group.
+- **Commit:** pipeline/p18-fresh-parks
+
 ## 2026-12-11 · P18 · Fresh out-of-sample parks: set and protocol (fixed before any run)
 - **Done:** 5 CHECK parks added to `config/sites.yaml` (`calibration: false`) and `checks/parc_ids.yaml`: **Teiuș** (AB-001, 69 MWp DC press, outline drawn on S2), **Stâlpu 2** (BZ-002, 63 MWp), **Stâlpu 1** (BZ-001, 48 MWp), **Iepurești** (GR-001, 169.4 MWp), **Ghimpați** (GR-002, 146 MWp); the last four from OSM outlines + 200 m (Stâlpu 1/2 minus each other's outline: adjacent blocks). Chosen from the validation team's park list (human decision 2026-12-11: unused validare parks, as P17 Giurgiu); location, outline and MWp from OSM / S2 / press only, sources in `sites.yaml`. Only Teiuș and Stâlpu 2 have monthly stages (36 months each) in the ground truth; the other three are MWp-only. Excluded: Oradea BH-001 (is a P16 OSM **training** park), Părău 1 / Glodeni I, II / Șimleu / Satu Mare (in the 21-park OSM MWp test set already), Rătești / Studina / Ciorani (our CALIB parks are validare parks too), 7 under-construction parks (approximate locations only).
 - **Why:** P18; every stage idea left was tuned or rejected on the 7 known parks.

@@ -88,6 +88,11 @@ def polygons(fc: dict | None) -> list:
     return out
 
 
+def area_ha(fc: dict | None) -> float:
+    """Zone area from its pixel counts (10 m pixels)."""
+    return sum(f["properties"].get("count", 0) for f in (fc or {}).get("features", [])) / 100
+
+
 def geometry(fc: dict | None):
     """ee.Geometry of the zone, or None when there is none."""
     polys = polygons(fc)

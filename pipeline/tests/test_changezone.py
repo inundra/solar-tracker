@@ -53,3 +53,8 @@ def test_painted_zone_area_matches_its_pixel_count():
     ha = painted.multiply(ee.Image.pixelArea()).divide(1e4).reduceRegion(
         ee.Reducer.sum(), sites.aoi(site), 10, maxPixels=1e9).values().get(0).getInfo()
     assert ha == pytest.approx(sum(f["properties"]["count"] for f in fc["features"]) * 0.01, rel=0.02)
+
+
+def test_area_ha_from_pixel_counts():
+    fc = {"features": [{"properties": {"count": 250}}, {"properties": {"count": 50}}]}
+    assert changezone.area_ha(fc) == 3.0 and changezone.area_ha(None) == 0

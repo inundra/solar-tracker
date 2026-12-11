@@ -20,6 +20,7 @@ s1:
 stage:
   veg_drop: 0.40            # RELATIVE drop: veg <= (1 - veg_drop) x same-month median of earlier years (decided 2026-12-01)
   bare_min: 0.25            # was 0.50: unreachable while fractions cover fence + ~200 m buffer (decided 2026-12-01; tune in P11)
+  zone_min_ha: 10           # change zone smaller than this -> whole outline (P18: recent parks got 0.2-6.5 ha zones; 7 tuned parks all >= 16 ha; decided 2026-12-11)
   panel_min: 0.10           # was 0.20: Titu's built 2026 leaf-on median is 0.12; max no-panel peak-season median 0.091 (P12d, in-sample, decided 2026-12-09)
   built_frac: 0.90          # of final panel plateau
   plateau_growth: 0.15      # plateau is final only if its last window_days median grew <= this share over the window before (0.10 until 2026-12-09: Văcărești autumn swing +12%, in-sample)

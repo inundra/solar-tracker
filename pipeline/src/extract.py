@@ -111,7 +111,7 @@ def extract(site: dict, start: str, end: str, p: dict, refresh: bool = False, ts
     clf, trained_on = classify.for_site(site["id"], p)
     log.info("classifier for %s: %s", site["id"], f"trained on {trained_on}" if clf else "none (no labels on other parks): frac_* empty")
     zone_fc = changezone.load(site["id"])
-    zone = changezone.geometry(zone_fc)
+    zone = changezone.geometry(zone_fc) if changezone.area_ha(zone_fc) >= p.get("stage", {}).get("zone_min_ha", 0) else None  # too small to stand for the park
     log.info("change zone for %s: %s", site["id"], f"{len(zone_fc['features'])} polygons" if zone else "none: zone_frac_* empty")
     p16 = panel_detector(site["id"], p) if p.get("stage", {}).get("panel_source") == "p16" else None  # unused otherwise: ~50 min a park
     df = to_frame(fetch(site, start, end, p, clf, zone, p16 and p16[:2]), p)
