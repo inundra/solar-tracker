@@ -16,6 +16,14 @@ Template:
 
 ---
 
+## 2026-12-11 · ON-final · Overnight branch re-run at a clean commit
+- **Done:** all 15 parks re-run at `7401eb8` (no dirty tree), check-run; APPROACH results + panel-mask row updated.
+- **Why:** outputs carry a clean commit in provenance; confirms the ON6 scoring.
+- **Result:** `data/check_runs/2026-12-11_7401eb8.md`: stage 80%, |clearing| 189 d, |modules| 105 d, |MWp| 24.3%, inside 5/11, current stage 14/15, 0 nesigur; identical to ON6_pertile. Density vs estimated modules year looked at (no trend: Văcărești 2025 0.85 MWp/ha, Lazuri 2026 1.28), not pursued.
+- **Not checked / risks:** all overnight gains are in-sample; no unseen park is left to score them. Hand-in zip still from `35c8071`.
+- **Next:** human decides whether to fast-forward `pipeline/overnight` into main and rebuild the zip.
+- **Commit:** pipeline/overnight
+
 ## 2026-12-11 · ON6 · Per-tile mask adopted (MWp 30.3 → 24.3%, inside 4 → 5 of 11, in-sample)
 - **Done:** `panelmask.make` runs once per MGRS tile (`by_tile`) and keeps the larger area; `per_tile_ha` recorded in the mask JSON. Own + leak-free (`without_isalnita/titu/vacaresti`) masks regenerated for the 6 two-tile parks; test `test_by_tile_groups_scene_ids_by_mgrs_tile`.
 - **Why:** see the ON6 rule entry below (tiles of one datatake classify differently).
