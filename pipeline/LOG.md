@@ -16,6 +16,12 @@ Template:
 
 ---
 
+## 2026-12-11 · ON5 · Regional drought guard for clearings (rule before scoring)
+- **Why:** Tismana 1 clearing −430 d is the dry 2024 summer (inspection 2026-12-11: the whole landscape browns, inside and outside the outline); Rovinari −228 d likely the same. No lead rule reaches TRACK parks (ON4).
+- **Change:** extract adds `ring_ndvi` = mean NDVI of the clear pixels from 200 m to 1.5 km outside the outline (`s2.ring_m`), one extra NDVI-only reduce per scene. A clearing hit also needs the ring NOT below (1 − `stage.ring_drop` 0.25) × its same-month median of earlier years. Thresholds set from the idea, not tuned. Old caches (no ring) behave as before.
+- **Rule:** re-extract all 15 parks, then adopt if mean |clearing err| falls, mean stage acc does not fall, current stage stays 14/15.
+- **Commit:** pipeline/overnight
+
 ## 2026-12-11 · ON4 · Clearing picks (rule before scoring)
 - **Why:** clearings are early on 7 of 9 monthly-GT parks by 190–430 d (Tismana 1 −430, Stâlpu 2 −285, Rovinari / Văcărești −228, Giurgiu −200, Teiuș −198). `decide` takes the **first** lasting vegetation-loss run within `max_lead_days` (548) before modules.
 - **Candidates (in-sample, offline on the caches):** CL1 `stage.clearing_pick: last` (the qualifying run closest before modules: the works clearing precedes the panels; earlier runs are farming / drought); CL2 `max_lead_days` 365. Adopt one if mean |clearing err| falls, mean stage acc does not fall and current stage stays 14/15.

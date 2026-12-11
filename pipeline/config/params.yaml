@@ -8,6 +8,7 @@ s2:
   clear_threshold: 0.60     # Cloud Score+ cs_cdf, from project README
   min_clear_frac: 0.80      # share of AOI pixels clear for a scene to count
   scale_m: 10
+  ring_m: [200, 1500]       # drought guard ring: from 200 m to 1.5 km outside the outline (ON5)
   fetch_months: 12          # extract: one getInfo per this many months; use 1 with stage.panel_source p16 (4-class + P16 RF exceeded EE memory on a year at Isalnita, 3 months at Titu)
 
 s1:
@@ -20,6 +21,7 @@ s1:
 stage:
   veg_drop: 0.40            # RELATIVE drop: veg <= (1 - veg_drop) x same-month median of earlier years (decided 2026-12-01)
   bare_min: 0.25            # was 0.50: unreachable while fractions cover fence + ~200 m buffer (decided 2026-12-01; tune in P11)
+  ring_drop: 0.25           # no clearing hit while the ring NDVI is this far below its same-month baseline (drought, ON5)
   zone_min_ha: 10           # change zone smaller than this -> whole outline (P18: recent parks got 0.2-6.5 ha zones; 7 tuned parks all >= 16 ha; decided 2026-12-11)
   panel_min: 0.10           # was 0.20: Titu's built 2026 leaf-on median is 0.12; max no-panel peak-season median 0.091 (P12d, in-sample, decided 2026-12-09)
   built_frac: 0.90          # of final panel plateau
