@@ -133,6 +133,42 @@ sites:
     # OSM osm-w1424251380 ('Parc Fotovoltaic Bulbucata', operator Nofar) outline + 200 m. © OpenStreetMap contributors, ODbL. AOI 207 ha.
     geometry: [[[25.81501, 44.25854], [25.82749, 44.25402], [25.82818, 44.25393], [25.83399, 44.25438], [25.83469, 44.2546], [25.83528, 44.25496], [25.83568, 44.25544], [25.83622, 44.25637], [25.83711, 44.25646], [25.83775, 44.25667], [25.83833, 44.25705], [25.83926, 44.2579], [25.83951, 44.25837], [25.83957, 44.25888], [25.83943, 44.25938], [25.83911, 44.25983], [25.83891, 44.26], [25.82753, 44.26799], [25.8269, 44.26823], [25.82614, 44.26834], [25.82361, 44.26839], [25.82292, 44.26826], [25.82232, 44.268], [25.82201, 44.26778], [25.81403, 44.26112], [25.81374, 44.26066], [25.81364, 44.26015], [25.81373, 44.25965], [25.81402, 44.25919], [25.81448, 44.2588], [25.81501, 44.25854]]]
 
+  # P18 held-out CHECK parks (fixed in LOG before the fixes were scored; drawn 2026-12-11 from press + S2 only).
+  # Scored once with the final candidate pipeline. Never tune on them.
+  - id: calugareni
+    name: Lumina Călugăreni (Enel)
+    county: Giurgiu
+    role: CHECK           # P18 held-out
+    s1_orbit: 7  # most distinct dates 2022-01-01..2026-12-11: 109:205, 7:205, 131:204, 36:1; ties lowest
+    atr_id: null
+    reported_mwp: 63  # 63 MW installed, ~88 ha, ~120,000 panels, commissioned 2023-07-31
+    calibration: false
+    reported_source: https://www.enelgreenpower.com/media/press/2023/08/enel-green-power-romania-commissioned-its-largest-photovoltaic-park
+    # Drawn 2026-12-11 by agent on S2 (press: Călugăreni, ~2 km long, 88 ha): the 2023 half of a panel block ~12 km S of the village; a 2024-26 southern extension left outside. Medium confidence on identity. AOI 140 ha.
+    geometry: [[[25.96094, 44.09801], [25.98594, 44.09801], [25.98575, 44.09168], [25.96094, 44.09168], [25.96094, 44.09801]]]
+  - id: lazuri
+    name: Lazuri (R.Power)
+    county: Satu Mare
+    role: CHECK           # P18 held-out
+    s1_orbit: 29  # most distinct dates 2022-01-01..2026-12-11: 102:204, 29:204, 80:204, 153:203; ties lowest
+    atr_id: null
+    reported_mwp: 55  # 55 MWp, works Oct 2025 - Oct 2026, not yet energised Nov 2026
+    calibration: false
+    reported_source: https://www.romania-insider.com/business/r-power-completes-construction-55-mwp-solar-farm
+    # Drawn 2026-12-11 by agent on S2 autumn 2026 vs 2023: a new block on the N edge of Satu Mare city. Medium confidence on identity. AOI 55 ha.
+    geometry: [[[22.85585, 47.84551], [22.86147, 47.84618], [22.86803, 47.83675], [22.86214, 47.83489], [22.85585, 47.84551]]]
+  - id: cornatelu
+    name: CEF Cornățelu (ENGIE)
+    county: Dâmbovița
+    role: CHECK           # P18 held-out
+    s1_orbit: 131  # most distinct dates 2022-01-01..2026-12-11: 131:206, 109:205, 7:205, 29:203, 36:1; ties lowest
+    atr_id: null
+    reported_mwp: null  # ~170 MWp planned, >250 ha, under construction, grid autumn 2027
+    calibration: false
+    reported_source: https://www.agendaconstructiilor.ro/stiri/energie-si-tranzitie-energetica/parapet-construieste-cef-cornatelu-cel-mai-mare-parc-fotovoltaic-al-engie-in-romania
+    # Drawn 2026-12-11 by agent on S2 autumn 2026: fenced 3-block site with roads, no panels. High confidence. AOI 412 ha.
+    geometry: [[[25.69387, 44.75923], [25.69934, 44.7599], [25.70398, 44.76108], [25.72211, 44.76409], [25.72506, 44.76384], [25.727, 44.75588], [25.73096, 44.74541], [25.71663, 44.74373], [25.71368, 44.75085], [25.7023, 44.7496], [25.69597, 44.74935], [25.69387, 44.75923]]]
+
   # CALIB: calibration-only parks (step 2, 2026-12-08). Built parks with a public developer-reported MWp; used only for the
   # MWp density (src.mwp, run.calibration_table), never a product output (sites.load() leaves them out, src.run refuses them).
   # Outlines drawn by the agent from S2 summer composites 2024 vs 2026 (TZ-SAM used only to find them); no labels needed.
