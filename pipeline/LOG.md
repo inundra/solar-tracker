@@ -16,6 +16,42 @@ Template:
 
 ---
 
+## 2026-12-11 · P27 · P16 retrain, step 2: matched multi-year / multi-season samples + red-edge / texture (rule before running)
+- **Why:** step 1 showed the offline summer-2026 set cannot see the cross-year / autumn shift. Design reviewed by the human (external review brief 2026-12-11): panels and not-panels sampled in the **same** windows, so season / year / haze cannot stand in for the class (the 2026-12-10 Apr–Oct trial took spring 2026 positives on parks not yet built).
+- **Build years (pre-check, `data/p16/built.json`, TZ-SAM 2025Q3 `constructed_before`, not our detector):** all 34 training parks matched; 27 built before 2018; the other 7 by 2022-12, 2023-12, 2024-03, 2024-09 (2), 2025-03 (2).
+- **Change:** `osmpanels sample --park` adds, besides today's 3 least-cloudy Jun–Aug 2026 scenes × 150 points/class, one **randomly picked** clear scene (so hazier ones too) × `extra_points` 40 points/class in every window (year 2022–2026 × season Apr–May, Jun–Aug, Sep–Oct) where the park was built before 1 April of that year (TZ-SAM). Rows carry `win` and `cs` (cs_cdf) for balance checks. Features for P16 only (`with_ratios`): + `B5 B6 B7 B8A` and `B8_sd` = 3×3 std dev of the 10 m B8. Hand parks re-sampled with the same features. Old samples kept in `data/p16/samples_v1/`, `hand_v1/`.
+- **Feature pick (offline, before any mask):** 8 subsets (± red-edge, ± texture, ± `blue_red`); pick the lowest mean hand-park false-panel share among subsets with Ișalnița recall ≥ 0.85; tie → fewer features.
+- **Rule (thresholds approved by the human):** monthly P16 series (archived P25 code) on 7 parks with the picked subset; pass if **all** hold: Tismana 1, Rovinari, Cornățelu no pre-works month ≥ the floor max(2 ha, 5% AOI) (pre-works = before 2025 for the Gorj parks and Cornățelu, whose works are 2025–26); Lazuri 0 ha before 2026 and > 30 ha in 2026; Ișalnița below the floor before 2026 and ≥ 50 ha in Sep–Oct 2026; Titu and Văcărești every Sep–Oct 2026 month ≥ 70% of their Jun–Aug 2026 median. In-sample (problem parks chosen after seeing them); a pass only allows a stage re-score, then fresh parks.
+- **Result: rule failed on the first park, stopped** (Lazuri first because it is the regression guard).
+  - Samples: 63,464 OSM rows (34 parks; 15 windows on the 27 pre-2018 parks, balanced 40 + 40 per extra window), 30 s/park; only 2.5% of points have cs_cdf < 0.85 (scenes still need 95% clear, so little haze). Hand parks re-sampled.
+  - Feature pick (`data/p16/p27_ablation.py`, `.txt`): OSM CV recall 0.86–0.87 on all 8 subsets, Sep–Oct windows 0.83–0.85, 2022–25 0.83–0.85; picked red-edge + texture without `blue_red` (hand false panel 5.2%, Ișalnița recall 1.0). **Hand false panels rose vs the v1 samples** (2.9% → 5.2–7.8%; Tismana 1 3.6 → 7.7%, Văcărești 10.5 → 19.3%), as in the 2026-12-10 Apr–Oct trial.
+  - Upload: 63k rows exceeded EE's 10 MB request; the detector now sends bands + texture + cls only and rebuilds indices / ratios server-side (same formulas). Monthly series 11.5 min/park (5 min in P25).
+  - **Lazuri monthly (P27):** 2022-09 1.3 ha, **2023-07 5.2 ha** (floor 2.7 ha), 2025-05 0.3 ha, else 0 before 2026; 2026 36.8 → 46.2 ha, flat Aug–Oct (P25: 0 before 2026). Rule needs 0 before 2026: **fails**. Other 6 parks not run (the rule needs all 7).
+- **Reading:** the matched samples taught the detector more seasons and years (CV holds in autumn and 2022–25) but it now calls more bare / dry ground panel, both on hand points and on a pre-works field at Lazuri. Nothing in production changed; code and params archived on local branch `pipeline/p27-p16-retrain` (`0c9135c`), not merged. P25 series kept in `data/p16/monthly_p25/`, v1 samples in `samples_v1/`, `hand_v1/`.
+- **Commit:** pipeline/p27-p16-retrain
+
+---
+
+## 2026-12-11 · P27 · P16 retrain, step 1: OOF purity filter + hand weight, offline (rule before scoring)
+- **Why:** P25 showed P16 false panels across years (Tismana 1 166 ha Aug 2022, Rovinari 83–86 ha, Cornățelu 74.5 ha) and autumn drops on built parks. The samples: 29,935 OSM rows from 34 parks, **all summer 2026** (Jun 4789, Jul 5700, Aug 19,446 = 65%); hand rows 2398 from 6 parks (checked 2026-12-11). External review brief 2026-12-11.
+- **Variants (offline, sklearn RF with the EE settings):** V0 = production (OSM + other hand parks); V1 = OOF purity filter: OOF panel probability of each OSM row from grouped park CV (`osm_panels.folds`); drop OSM parks whose positives average OOF < 0.65, and positive rows with OOF < 0.50 (review's numbers, not tuned); V2 = hand weight: hand rows weighted so their total weight equals the OSM total (no free number); V3 = V1 + V2.
+- **Scoring:** OSM grouped CV with filtering only inside the training folds (OOF recomputed there; test folds unfiltered); per hand park leave-one-park-out precision / recall / false-panel share.
+- **Rule:** carry a variant to step 2 if mean hand-park false-panel share falls and recall on the 3 parks with panels (Ișalnița, Titu, Văcărești) does not fall on average. **Limit:** every row is summer 2026 and the hand rows carry no date, so this can only show label-noise effects, **not** the cross-year / autumn shift P25 exposed (only an EE mask run can). EE note: `smileRandomForest` takes no weights, so V2 in EE would mean duplicating hand rows.
+- **Result: none passes, step 1 rejected** (script `data/p16/p27_step1.py`, offline, ~3 min). Positives with OOF < 0.50: 2593 of 14,997 (17.3%); parks with positives' mean OOF < 0.65: 5 (lowest 0.37); V1 keeps 23,944 of 29,935 rows.
+
+| | OSM CV precision / recall / false panel | Hand mean false panel (6) | Hand mean recall (Ișalnița, Titu, Văcărești) |
+|---|---|---|---|
+| V0 production | 0.953 / 0.826 / 0.043 | 0.0287 | 0.890 (0.939, 0.969, 0.762) |
+| V1 purity filter | 0.969 / 0.669 / 0.023 | 0.0206 | **0.534 (0.016**, 0.833, 0.752) |
+| V2 hand weight | as V0 | 0.0295 | 0.906 |
+| V3 both | as V1 | 0.0229 | 0.557 (0.033, 0.891, 0.748) |
+
+  The filter removes real panel variety, not noise: Ișalnița's panels look like the "hard" OSM positives, and its recall collapses 0.94 → 0.02. Hand weighting raises false panels slightly. On these summer points the production detector's false-panel share is already low (Tismana 1 3.6%, Rovinari 0.5%), while the P25 monthly series show 166 ha false panels there in Aug 2022: the failure is the cross-year / season shift, which this offline set cannot see.
+- **Next:** step 2 needs EE: samples from other years and seasons; its design goes to the human before any run.
+- **Commit:** pipeline/p27-p16-retrain
+
+---
+
 ## 2026-12-11 · P26 · Grassland drought reference, one-park sanity test (Tismana 1): fails its rule
 - **Why:** ON5's ring was mostly forest (2024 drop 8%). External review brief 2026-12-11: try WorldCover grassland only, sanity-test on Tismana 1 first, freeze if it fails.
 - **Rule (stated before the run):** pass if the 1–5 km ring holds ≥ 50 ha of ESA WorldCover v200 class 30, its Jun–Aug 2024 median NDVI < 0.75 × the 2022–23 median (the 25% of ON5's `ring_drop`), and 2026 does not.
