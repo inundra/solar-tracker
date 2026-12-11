@@ -16,6 +16,25 @@ Template:
 
 ---
 
+## 2026-12-11 · P23 · Fresh-park shortlist (for the human to check; nothing extracted)
+- **Done:** web search for Romanian solar parks with a public capacity and a completion / licence month, built 2025–2026 (so the series shows the works). Commune centres geocoded (OSM Nominatim) and compared with every park already used: `sites.yaml`, OSM detector training parks (`labels/osm_parks.geojson`), OSM MWp test parks. Distances are commune centre to park centroid, so only a first screen.
+- **Candidates:**
+
+| # | Park | Commune, county | Capacity (as published) | Done | Nearest used park | Source |
+|---|---|---|---|---|---|---|
+| 1 | MET Dâmbovița Solar | Răscăeți, DB | 80 MWp | built 2025–26, ANRE licence Nov 2026 | 6 km, 2 OSM train parks | economica.net 2026-11-02 |
+| 2 | Galicnord (METLEN → HELLENiQ) | Goiești, DJ | 90 MWp / 71.1 MW AC | licence 2026-11-24 | 5 km, OSM train "Izvor de Lumina"; 12 km Ișalnița | economica.net, now.solar 2026-12-04 |
+| 3 | CEF Mihăilești (Metka) | Mihăilești, GR | 63 MWdc / 49.6 MW AC | finished, licence Aug 2026 | 9.5 km Ghimpați | economica.net 2026-08-18 |
+| 4 | Tenersolar Park (OMV Petrom 50%) | Țăndărei, IL | 45 MW (DC/AC not stated) | licence Oct 2026, build from autumn 2025 | 21 km | economica.net 2026-10-25 |
+| 5 | Engie | Ariceștii Rahtivani, PH | 37.2 MWp, 57 ha | finished June 2025 | 7 km, OSM train "Stație panouri solare" | IENE / SeeNews 2025-06-19 |
+| 6 | PPC Kinisi | Călugăreni, GR | 130.9 MW (DC/AC not stated) | grid Nov 2025 | same commune as Lumina Călugăreni (sites.yaml) | Romania Insider 2025-11-17, ppcenergy.ro |
+
+- **Finding to check before anything else:** Kinisi (130.9 MW, Nov 2025) is in the same commune as our "Lumina Călugăreni" (63 MW, 2023), whose MWp is our worst over-estimate (+61%) and whose block identity was already "medium confidence" (P18). If our Călugăreni outline takes in part of Kinisi, the +61% is an outline error, not density. Needs an S2 / OSM look at the outline; Kinisi then cannot be a fresh park.
+- **Also seen, not shortlisted:** Econergy Oradea 87 MW (= OSM train park "Econergy Oradea Solar"); NEPI / Muntenia Beton Max, Prahova 48.8 MW (commune not found); Eximprod Prahova 50 MW (date unclear). Under construction, not usable yet: Vișina 262 MWp, Ogrezeni 761 MWp, Butimanu 300 MWp, Drenchea 60 MWp.
+- **Not checked / risks:** exact park locations (outlines must be drawn from S2 or OSM, by the human or me, then distance-checked properly: `osm_panels.min_km_from_sites` 5 km is the bar the detector used); DC vs AC for #4 and #6; GT month resolution only from press. Only 5 clean candidates if Kinisi drops: exactly the P23 minimum.
+- **Next:** human confirms the list (and Kinisi / Călugăreni); then outlines → `sites.yaml` role CHECK with `reported_mwp`, extracts one park per command, scored once.
+- **Commit:** pipeline/p23-fresh-parks
+
 ## 2026-12-11 · P21b · In-mask indices do not track density (P21 done)
 - **Done:** scratch script (not in `src/`) rebuilt each P16 mask exactly as `osmpanels mask` (same window, detector, vote, per-tile keep-larger; areas match the stored masks, e.g. Văcărești 148.6 vs 148.5 ha) and took the mean of the window's median NDVI / NDBI / BSI and the P16 vote share inside it, per park → `data/p21/inmask/<id>.json`. ~9 min per park, one park per command; 12 of 13 parks done, **Ciorani (CALIB only) killed by low system memory, not re-run**.
 - **Result:** Spearman ρ with MWp/ha: NDVI +0.16, NDBI −0.01, 1 − NDVI −0.16, BSI −0.01, vote share −0.35; ln(mask ha) −0.73. LOO over the 10 scored parks (own masks, linear density on the other calibration parks): ln ha **21.2%**, NDBI 23.7%, share 27.0%, ln ha + NDBI 22.3%, ln ha + share 25.2%. No index beats mask size and adding one hurts, so **not adopted**; P21a (size) stands.
