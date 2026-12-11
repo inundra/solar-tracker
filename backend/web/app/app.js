@@ -24,7 +24,7 @@ const etapa = st => ETAPE[st] ? `<span class="etapa" style="--c:${ETAPE[st].c}">
 const titular = t => { t = String(t || ""); return (t.split("(").length > t.split(")").length) ? t + "…)" : t; };
 const numeScurt = n => String(n || "").replace(/^parc(ul)? (fotovoltaic|solar)\s*/i, "") || n;
 
-const D = { rezumat: null, judete: null, parcuri: [], atr: [], imagini: {}, parcDupaAtr: {}, radar: null };
+const D = { rezumat: null, judete: null, parcuri: [], atr: [], imagini: {}, parcDupaAtr: {}, radar: null, palnie: null };
 let harta, stratJudete, judetSel = null, vizor = null;
 
 async function json(cale) {
@@ -393,7 +393,30 @@ const zileIntre = (de, la) => Math.round((Date.parse(la) - Date.parse(de)) / 864
 function aziLocal() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
 const chipSemnal = s => `<span class="etapa" style="--c:${culoareSemnal[s]};white-space:normal">${esc(D.radar.etichete.semnal[s] || s)}</span>`;
 
+/* Pâlnia de deasupra radarului: json/palnie.json (/api/palnie). Se încarcă separat de radar.json: dacă lipsește
+   (un pachet vechi), pâlnia nu apare și radarul merge la fel. Fiecare bară are sursa și data ei. */
+let palnieCerut = null;
+function arataPalnie() {
+  const P = D.palnie, el = $("#radar-palnie");
+  if (!P?.trepte?.length) { el.innerHTML = ""; return; }
+  const max = Math.max(...P.trepte.map(t => +t.mw || 0)) || 1;
+  const a = P.alte_cifre_anre, t = P.termen_ai;
+  el.innerHTML = `<div class="palnie"><h2>De la aviz la racordare: proiectele regenerabile de la 1 MW</h2>
+    ${P.trepte.map(s => `<div class="palnie-rand">
+      <div class="palnie-cap"><b>${fmt(s.mw)} MW</b>${s.proiecte != null ? `<b>${fmt(s.proiecte)} ${s.proiecte === 1 ? "proiect" : "proiecte"}</b>` : ""}<span>${esc(s.eticheta)}</span></div>
+      <div class="palnie-bara"><i style="width:${Math.max(0.6, 100 * (+s.mw || 0) / max).toFixed(1)}%"></i></div>
+      <div class="mic">Sursa: <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.sursa)}</a> · situația la ${esc(zi(s.la_data))}${s.nota ? `. ${esc(s.nota)}` : ""}</div>
+    </div>`).join("")}
+    ${t ? `<p class="palnie-termen">${esc(t.text)} <a href="${esc(t.url)}" target="_blank" rel="noopener">Textul ordinului</a>.</p>` : ""}
+    ${a ? `<p class="mic">Treptele vin din surse și zile diferite, deci nu sunt un singur set de date. La ${esc(zi(a.la_data))}, ANRE
+      numără ${fmt(a.atr_valabile.proiecte)} de proiecte cu ATR valabil (${fmt(a.atr_valabile.mw)} MW), mai multe decât lista Guvernului din aprilie;
+      dintre cele cu contract, ${fmt(a.contract_ac.proiecte)} (${fmt(a.contract_ac.mw)} MW) au și autorizație de construire.</p>` : ""}
+  </div>`;
+}
+
 function paginaRadar() {
+  palnieCerut ||= json("json/palnie.json").then(P => { D.palnie = P; }, () => { D.palnie = null; });
+  palnieCerut.then(arataPalnie);
   if (D.radar) return arataRadar();
   radarCerut ||= json("json/radar.json").then(R => {
     // rândurile vin ca liste, în ordinea din `campuri`

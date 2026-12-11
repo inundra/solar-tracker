@@ -139,6 +139,16 @@ details>*:not(summary){margin-top:10px}
 .tabel tr.conflict>td{background:light-dark(#fdf1ec,#2b1a13)}
 .tabel tr.conflict>td:first-child{box-shadow:inset 3px 0 0 var(--r-alta-depasita)}
 .sursa-alta{font-size:13px;color:var(--mut);margin-top:4px}
+/* radar: pâlnia de la aviz la racordare (bare HTML cu lățimi în %, fără bibliotecă de grafice) */
+.palnie{margin:0 0 22px}
+.palnie h2{margin:0 0 6px}
+.palnie-rand{margin:14px 0}
+.palnie-cap{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline}
+.palnie-cap b{font-size:18px;font-variant-numeric:tabular-nums}
+.palnie-cap span{color:var(--mut)}
+.palnie-bara{margin:5px 0 3px}
+.palnie-bara i{display:block;height:14px;border-radius:3px;background:var(--amber)}
+.palnie-termen{font-weight:600;max-width:75ch}
 .conflict-nota{font-size:13px;font-weight:600;margin-top:4px;cursor:help;text-decoration:underline dotted}
 .tabel tbody tr[data-i]{cursor:pointer}
 .tabel tbody tr[data-i]:hover td{background:var(--alt)}

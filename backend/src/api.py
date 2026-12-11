@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import os
 import re
 from datetime import date
@@ -31,6 +32,8 @@ from db import BACKEND, REPO, citeste_env
 
 HARTA = BACKEND / "web" / "harta.html"
 ID_SIGUR = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
+# Pâlnia de la aviz la racordare (cifrele ANRE din 1 nov. 2026 și Transelectrica), cu sursele; prima treaptă din bază.
+PALNIE = BACKEND / "date_brute" / "palnie_anre_2026-11-01.json"
 
 # --- radarul de termene ANRE (migrările 004 și 006, docs/decizii/2026-12-09_radar-termene.md) ---
 # Semnalele, în ordinea priorității din v_radar_termene.
@@ -366,6 +369,16 @@ def creeaza_app(dsn: str | None = None) -> FastAPI:
                 " ORDER BY mw DESC, id LIMIT %(limit)s OFFSET %(offset)s", params).fetchall()
         return {"termen": termene.get(TERMEN), "termen_prelungit": termene.get(TERMEN_PRELUNGIT), "calculat_la": azi,
                 "total": total["n"], "mw_total": total["mw"], "pe_semnal": pe_semnal, "rezultate": randuri}
+
+    @app.get("/api/palnie", summary="Pâlnia de la aviz la racordare: lista ATR (din bază), cifrele ANRE și racordările")
+    def palnie():
+        # treapta „din_baza” numără ATR-urile de la 1 MW, ca ANRE („mai mari sau egale cu 1 MW”)
+        p = json.loads(PALNIE.read_text(encoding="utf-8"))
+        n = unul("SELECT count(*) AS proiecte, coalesce(sum(mw), 0) AS mw FROM atr WHERE mw >= 1", None, "")
+        for t in p["trepte"]:
+            if t.get("din_baza"):
+                t["mw"], t["proiecte"] = n["mw"], n["proiecte"]
+        return p
 
     @app.get("/api/radar", summary="Radarul de termene ANRE: ATR-urile peste 1 MW, cu termenul, PIF-ul și ce e pe teren")
     def radar(judet: str | None = None, cui: str | None = None,

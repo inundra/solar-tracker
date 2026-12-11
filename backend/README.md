@@ -168,11 +168,14 @@ Scorul se bazează pe județ, MW (MWp detectați comparați cu MW din ATR), loca
 | `GET /api/timelapse/{id}.gif` | GIF-ul time-lapse Sentinel-2 (`<detectie_id>.gif` sau `<parc_id>.gif`) din folderul `MWITNESS_TIMELAPSE_DIR` |
 | `GET /api/radar?judet=&cui=&semnal=&mw_min=&limit=&offset=` | radarul de termene ANRE: termenul estimat, totalurile pe semnal și ATR-urile peste 1 MW |
 | `GET /api/radar.csv?judet=&cui=&semnal=&mw_min=` | același radar ca CSV pentru Excel în română („;”, virgulă zecimală, BOM) |
+| `GET /api/palnie` | pâlnia de deasupra radarului: ATR-urile de la 1 MW din bază, apoi cifrele ANRE (1 nov. 2026) și racordările din 2026, fiecare cu sursa și data |
 | `GET /api/sanatate` | câte înregistrări are fiecare tabel |
 
 ## Radarul de termene ANRE
 
 Pagina `#radar` și `/api/radar` arată fiecare ATR peste 1 MW cu termenul din Ordinul ANRE 15/2026 care i se aplică (după etapa din listă: contract existent, doar ATR sau necunoscut), PIF-ul estimat de operator, cu textul original și zilele de depășire, și ce am văzut pe teren. Toate se rezumă într-un semnal, de la „PIF depășit, neverificat pe teren” la „construit”. Termenul general (25 mai 2027; cel târziu 25 mai 2028 cu prelungirea, care după textul ordinului e doar pentru contractele încheiate în 2026) e **estimat și neconfirmat**, pentru că data intrării în vigoare a ordinului nu e sigură. Stă în tabelul `termene_legale` și se schimbă cu un `UPDATE`. Semnalele se calculează în vederea `v_radar_termene` (migrarea 004), iar `exporta_demo.py` le scrie în `web/app/json/radar.json`. Pagina îl încarcă doar când e deschisă, deci fără el restul demo-ului merge la fel. Definițiile și ce **nu** spune radarul (de exemplu, „neverificat pe teren” nu înseamnă „nimic construit”) sunt în [decizie](../docs/decizii/2026-12-09_radar-termene.md).
+
+Deasupra radarului, o pâlnie arată cât rămâne din MW la fiecare pas: ATR-urile de la 1 MW din lista Guvernului (25.04.2026, din bază), proiectele cu contract de racordare și cele cu contract, autorizație de construire și autorizație de înființare (raportul ANRE de la 1 noiembrie 2026), apoi MW racordați în 2026 până la 20 august (Transelectrica, prin cursdeguvernare.ro). Cifrele publicate stau, cu link și dată, în `date_brute/palnie_anre_2026-11-01.json`; `/api/palnie` completează prima treaptă din tabelul `atr`, iar `exporta_demo.py` scrie `web/app/json/palnie.json`. Treptele vin din surse și zile diferite, iar pagina o spune. Fără `palnie.json` (un pachet vechi), pâlnia nu apare și radarul merge la fel.
 
 ## Pagina proiectului pe hartă
 

@@ -8,7 +8,7 @@ Interfața (backend/web/app/index.html) citește doar aceste fișiere JSON, deci
 Răspunsurile sunt luate chiar din API (FastAPI TestClient), ca pachetul să fie identic cu ce dă serverul.
 Imaginile Sentinel-2 vin din backend/date_brute/cache/imagini/ (făcute de imagini_sentinel.py) și se pun
 în pachet ca data: URI, câte un fișier pe parc. radar.json (radarul de termene ANRE) are rândurile ca liste,
-în ordinea din `campuri`, ca fișierul să rămână mic.
+în ordinea din `campuri`, ca fișierul să rămână mic. palnie.json e pâlnia de deasupra radarului (/api/palnie).
 
     python backend/src/exporta_demo.py
 """
@@ -130,6 +130,7 @@ def main(dsn: str | None = None, iesire: Path = IESIRE) -> int:
     scrie("detectii.json", detectii, iesire)
     scrie("atr.json", [{k: a[k] for k in CAMPURI_ATR} for a in toate_atr], iesire)
     scrie("radar.json", radar(get), iesire)
+    scrie("palnie.json", get("/api/palnie"), iesire)
     print(f"OK: pachetul demo e în {iesire}")
     return 0
 

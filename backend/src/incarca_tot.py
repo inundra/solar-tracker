@@ -44,7 +44,7 @@ JUDETE_FISIER = CACHE / "geoBoundaries-ROU-ADM1_simplified.geojson"
 ATR_CSV = BACKEND / "date_brute" / "atr_guvern_2026.csv"
 PIF_ALTE_SURSE_CSV = BACKEND / "date_brute" / "pif_alte_surse.csv"
 PIPELINE_OUTPUTS = REPO / "pipeline" / "outputs"
-OFICIAL_RACORDAT_2026 = 2514  # MW racordați în 2026, cifra din issue #39 (de confirmat cu sursa)
+OFICIAL_RACORDAT_2026 = 2514  # MW racordați în 2026 până la 20.08 (Transelectrica; sursa în date_brute/palnie_anre_*.json)
 SURSE_CONSTRUITE = [("tz-sam", CACHE / "tz_sam_romania.geojson"), ("osm", CACHE / "osm_solar_romania.geojson")]
 
 
