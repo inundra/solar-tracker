@@ -643,9 +643,9 @@ process.stdout.write(JSON.stringify({
         z = lambda zile: self.azi + timedelta(days=zile)  # noqa: E731
         texte = t["texte"]
         self.assertEqual(texte["CFD-DAR-DEPASIT"], f"Termen trecut de 50 de zile, dar cu termen nou în {z(600).year}")
-        self.assertEqual(texte["NEVERIFICAT"], "Termen trecut de 40 de zile · teren neverificat")
+        self.assertEqual(texte["NEVERIFICAT"], "Termen trecut de 40 de zile")   # neverificat: doar termenul
         self.assertEqual(texte["SANTIER"], "Termen trecut de 20 de zile · șantier pe teren")
-        self.assertEqual(texte["NESIGUR"], "Termen trecut de 10 zile · teren neverificat")   # nori = neverificat
+        self.assertEqual(texte["NESIGUR"], "Termen trecut de 10 zile")   # nori = neverificat
         self.assertEqual(texte["TEREN-GOL"], "Termen trecut de 3 zile · teren gol")
         self.assertEqual(texte["CFD-VIITOR"], f"Termen anunțat: {luna_an(z(300))}")
         self.assertEqual(texte["FIRMA-VIITOR"], f"Termen anunțat: {luna_an(sfarsit_de_trimestru(z(200)))}")

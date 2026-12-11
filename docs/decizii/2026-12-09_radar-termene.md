@@ -61,7 +61,7 @@ Prefixele „IA”, „I”, „TI” sunt litere rămase de la extragerea din P
 
 - Detecția din satelit confirmată pentru ATR (`v_atr.stare_teren`). Dacă un ATR are mai multe, o luăm pe cea mai avansată, ca ATR-ul să se numere o singură dată.
 - Altfel, etapa parcului din setul de adevăr care trimite la ATR prin `atr_numar`. Parcul e ales la fel ca în `/api/parcuri/{id}`: același număr, apoi același CUI, apoi același județ.
-- Altfel, `fara_santier_legat`: **n-am legat încă nimic de ATR**. Pagina scrie „teren neverificat” pe rând și „neverificat pe teren” în detalii și în CSV, niciodată „nimic construit”.
+- Altfel, `fara_santier_legat`: **n-am legat încă nimic de ATR**. Pagina scrie „teren neverificat” pe cartonaș și în filtru, „neverificat pe teren” în detalii și în CSV, iar pe rând doar termenul trecut, niciodată „nimic construit”.
 
 ### Date PIF din alte surse (adăugat pe 10 decembrie 2026)
 
@@ -109,7 +109,7 @@ Pe fiecare rând din tabel, pagina (`app.js`, `textSemnal`) face textul semnalul
 | Semnal | Pe rând | Exemplu (11.12.2026) |
 |---|---|---|
 | `pif_depasit_dar_cfd` | Termen trecut de {zile_depasire}, dar cu termen nou în {anul din data_cfd} | Termen trecut de 162 de zile, dar cu termen nou în 2028 |
-| `pif_depasit_neverificat` | Termen trecut de {zile_depasire} · teren neverificat | Termen trecut de 456 de zile · teren neverificat |
+| `pif_depasit_neverificat` | Termen trecut de {zile_depasire} (pe rând nu scriem „teren neverificat”; e în detalii, la „Pe teren”) | Termen trecut de 456 de zile |
 | `pif_depasit_santier` | Termen trecut de {zile_depasire} · șantier pe teren | |
 | `pif_depasit_teren_gol` | Termen trecut de {zile_depasire} · teren gol | |
 | `termen_alta_sursa` | Termen anunțat: {luna și anul celui mai apropiat termen CfD sau anunțat de firmă care n-a trecut} | Termen anunțat: septembrie 2028 |

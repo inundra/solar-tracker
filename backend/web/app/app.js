@@ -498,19 +498,20 @@ const radarDeschise = new Set();   // id-urile ATR-urilor cu detaliile deschise
 const zile = n => n === 1 ? "o zi" : `${fmt(n)} ${n >= 20 && (n % 100 === 0 || n % 100 >= 20) ? "de " : ""}zile`;
 const zileIntre = (de, la) => Math.round((Date.parse(la) - Date.parse(de)) / 864e5);
 function aziLocal() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
-/* Textul semnalului pe rând, din datele rândului („Termen trecut de 162 de zile · teren neverificat”). Cu un câmp
+/* Textul semnalului pe rând, din datele rândului („Termen trecut de 162 de zile · șantier pe teren”). Cu un câmp
    lipsă rămâne eticheta fixă din radar.json (aceeași ca pe cartonașe și în CSV). Sursele stau în detalii. */
 const LUNI_LUNG = ["ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august", "septembrie", "octombrie", "noiembrie", "decembrie"];
 const lunaAn = d => `${LUNI_LUNG[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}`;
 // „1 zi”, „19 zile”, „20 de zile”, „1.234 de zile”
 const nrZile = n => n === 1 ? "1 zi" : `${fmt(n)} ${deN(n)}zile`;
-const TEREN_DEPASIT = { pif_depasit_neverificat: "teren neverificat", pif_depasit_santier: "șantier pe teren", pif_depasit_teren_gol: "teren gol" };
+// ce s-a văzut pe teren, după termenul trecut; la „neverificat” rândul arată doar termenul (vedeți „Pe teren” în detalii)
+const TEREN_DEPASIT = { pif_depasit_neverificat: "", pif_depasit_santier: " · șantier pe teren", pif_depasit_teren_gol: " · teren gol" };
 function textSemnal(r) {
   const s = r.semnal, z = r.zile_depasire;
   // termenele anunțate în afara listei: data CfD și data anunțată de firmă (punerea sub tensiune nu e un termen)
   const termene = (r.alte_surse || []).filter(x => x.tip === "cfd_data_tinta" || x.tip === "declaratie_companie").map(x => x.data).sort();
   if (s === "pif_depasit_dar_cfd" && z && r.data_cfd) return `Termen trecut de ${nrZile(z)}, dar cu termen nou în ${String(r.data_cfd).slice(0, 4)}`;
-  if (TEREN_DEPASIT[s] && z) return `Termen trecut de ${nrZile(z)} · ${TEREN_DEPASIT[s]}`;
+  if (s in TEREN_DEPASIT && z) return `Termen trecut de ${nrZile(z)}${TEREN_DEPASIT[s]}`;
   if (s === "termen_alta_sursa") {
     const viitor = termene.find(d => d >= D.radar.calculat_la);   // azi nu e trecut, ca în v_radar_termene
     if (viitor) return `Termen anunțat: ${lunaAn(viitor)}`;
