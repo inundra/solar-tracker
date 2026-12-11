@@ -16,6 +16,22 @@ Template:
 
 ---
 
+## 2026-12-11 · P23 · 3 fresh parks scored once (out-of-sample, below the 5-park minimum)
+- **Done:** per the rule below, at `ac3e9e9` (params `38598578ce2a`), one park per command: extract → changezone → re-extract → `osmpanels mask` → `src.run`; check-run `data/check_runs/2026-12-11_ac3e9e9.md`; run logs `data/p23/<id>.log`.
+- **Result:**
+
+| Park | Mask ha (fence) | MWp interval | Reported | Mid err | Inside | Clearing / modules (pipeline) | Current | Press |
+|---|---|---|---|---|---|---|---|---|
+| Răscăeți | 70.1 (74.9) | [67.4, 105.4] | 80 MWp | +8.0% | yes | – / 2026-04-09..04-19 | construit | built 2025–26, licence ~Nov 2026 |
+| Mihăilești | 53.0 (77.8) | [54.0, 84.5] | 63 MWdc | +9.9% | yes | 2024-09-26..10-06 / 2025-09-11..21 | în construcție | finished, licence ~Aug 2026 |
+| Ariceștii | 47.2 (49.1) | [49.2, 76.9] | 37.2 MWp | +69.5% | no | 2025-07-23..26 / 2026-07-06..11 | construit | Engie: finished June 2025 |
+
+  Mean |mid err| 29.1% (8.0, 9.9, 69.5); 2 of 3 inside. Without Ariceștii: 9.0%, 2 of 2.
+- **Ariceștii identity is probably wrong** (it was medium confidence): the pipeline clears it in July 2025 and dates modules July 2026, a year after Engie finished; NEPI's 48.8 MW Prahova park (finished and connected, in testing Sep 2026) fits those dates. **Not swapped**: the dates came from the scored output, so changing `reported_mwp` now would be fitting the truth to the result. Recorded as is; for the record only, 48.8 would give +29%.
+- **Mihăilești** ends `în construcție` though press says finished by Aug 2026 (the stage plateau rule, as at Lazuri); mask 53 ha of a 78 ha fence (the fence may include the NW strips' edge, or the mask undercounts).
+- **Not checked / risks:** 3 parks (P23 asks ≥ 5), no monthly GT for stages; press months only. Not tuned on: nothing changes after this entry.
+- **Commit:** pipeline/p23-fresh-parks
+
 ## 2026-12-11 · P23 · TZ-SAM search; scoring rule for the 3 fresh parks (before extraction)
 - **TZ-SAM 2025Q3** (`projects/sat-io/open-datasets/TZERO/TZ-SOLAR-2025Q3_ANALYSIS_POLYGONS`, newest in EE; Romania bbox, ≥ 25 ha, `constructed_after` ≥ 2024-09): 12 clusters, all already used, outside Romania, or not usable: Butimanu 219 ha (Ingka 300 MWp, due April 2027), Borăscu GJ 35 ha and Mândra BV 28 ha (no public MWp found). The dataset ends Sep 2025, so it cannot show 2026 parks. `data/p23/tzsam_new.json`.
 - **Scoring rule (human: score the 3 now):** pipeline frozen at this commit (params unchanged); each of `rascaeti`, `mihailesti`, `aricestii`: extract → `changezone` → re-extract with zone → `osmpanels mask` → `src.run`, one park per command; then `/check-run` and report the 3 rows **once**, as out-of-sample. Nothing is tuned on them afterwards. MWp error vs press (`reported_mwp`, DC where given); stage / dates have no monthly GT for them (press month only, noted). 3 < the P23 minimum of 5: read as an early signal, not the honest score.
