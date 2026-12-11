@@ -470,10 +470,15 @@ class TestRadar(unittest.TestCase):
         self.assertEqual(r["total"], TOTAL)
         self.assertEqual({k: v["n"] for k, v in r["pe_semnal"].items()}, PE_SEMNAL)
         self.assertAlmostEqual(r["mw_total"], sum(x["mw"] for x in r["rezultate"]))
-        # rândurile: întâi după semnal (ORDINE_RADAR), apoi MW descrescător, apoi id
-        cheie = [(api.ORDINE_RADAR.index(x["semnal"]), -x["mw"], x["id"]) for x in r["rezultate"]]
+        # rândurile: întâi după semnal (ORDINE_RADAR), apoi câte date are firma (aici doar CUI-ul: fixturile n-au
+        # date ANAF; test_anaf.py verifică restul), apoi MW descrescător, apoi id
+        complet = lambda x: sum(x[k] not in (None, "") for k in api.CAMPURI_COMPLET)  # noqa: E731
+        cheie = [(api.ORDINE_RADAR.index(x["semnal"]), -complet(x), -x["mw"], x["id"]) for x in r["rezultate"]]
         self.assertEqual(cheie, sorted(cheie))
         self.assertEqual(r["rezultate"][0]["numar"], "CFD-DAR-DEPASIT")
+        # la PIF depășit și neverificat: cele cu CUI întâi, oricâți MW ar avea (AN-TRECUT și NESIGUR, fără CUI, la final)
+        self.assertEqual([x["numar"] for x in r["rezultate"] if x["semnal"] == "pif_depasit_neverificat"],
+                         ["FIRMA-DAR-DEPASIT", "CFD-TRECUT", "NEVERIFICAT", "P-SANTIER", "AN-TRECUT", "NESIGUR"])
         self.assertEqual(r["calculat_la"], self.azi.isoformat())
         t, p = r["termen"], r["termen_prelungit"]
         self.assertEqual((t["data"], t["confirmat"], p["data"], p["confirmat"]), ("2027-05-25", False, "2028-05-25", False))
@@ -618,10 +623,10 @@ const cod = [bucata("const fmt =", "\n"), bucata("const deN =", "\n"), bucata("c
              bucata("const LUNI_LUNG =", "const chipSemnal")].join("\n");
 const R = JSON.parse(fs.readFileSync(radar, "utf8"));
 R.randuri = R.randuri.map(v => Object.fromEntries(R.campuri.map((k, i) => [k, v[i]])));
-const { ORDINE_RADAR, ordineRadar, textSemnal, nrZile } =
-  new Function("D", cod + "; return { ORDINE_RADAR, ordineRadar, textSemnal, nrZile };")({ radar: R });
+const { ORDINE_RADAR, CAMPURI_COMPLET, ordineRadar, textSemnal, nrZile } =
+  new Function("D", cod + "; return { ORDINE_RADAR, CAMPURI_COMPLET, ordineRadar, textSemnal, nrZile };")({ radar: R });
 process.stdout.write(JSON.stringify({
-  ordine: ORDINE_RADAR,
+  ordine: ORDINE_RADAR, complet: CAMPURI_COMPLET,
   ids: R.randuri.slice().reverse().sort(ordineRadar).map(r => r.id),
   texte: Object.fromEntries(R.randuri.map(r => [r.numar, textSemnal(r)])),
   zile: [1, 2, 19, 20, 101, 120, 1234].map(nrZile),
@@ -636,6 +641,7 @@ process.stdout.write(JSON.stringify({
                              capture_output=True, check=True, text=True, encoding="utf-8")
         t = json.loads(rez.stdout)
         self.assertEqual(tuple(t["ordine"]), api.ORDINE_RADAR)
+        self.assertEqual(tuple(t["complet"]), api.CAMPURI_COMPLET)
         self.assertEqual(t["ids"], [x["id"] for x in self.get("/api/radar?limit=500").json()["rezultate"]])
         luni = ["ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august", "septembrie",
                 "octombrie", "noiembrie", "decembrie"]

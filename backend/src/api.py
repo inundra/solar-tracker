@@ -39,10 +39,15 @@ PALNIE = BACKEND / "date_brute" / "palnie_anre_2026-11-01.json"
 # Semnalele, în ordinea în care le decide v_radar_termene (anulat bate construit, care bate restul).
 SEMNALE = ("anulat", "construit", "pif_depasit_dar_cfd", "pif_depasit_neverificat", "pif_depasit_santier",
            "pif_depasit_teren_gol", "in_termen", "termen_alta_sursa", "alta_sursa_depasita", "fara_pif")
-# Ordinea rândurilor, alta decât cea de mai sus: întâi ce cere atenție, apoi MW descrescător (și id-ul, ca ordinea să
-# fie stabilă). Aceeași în /api/radar, în /api/radar.csv și pe pagină (app.js, ORDINE_RADAR; testul o compară).
+# Ordinea rândurilor, alta decât cea de mai sus: întâi ce cere atenție (ORDINE_RADAR), apoi firmele cu cele mai multe
+# date (CAMPURI_COMPLET: CUI-ul și cele 6 date ANAF, oricâți MW ar avea), apoi MW descrescător și id-ul, ca ordinea să
+# fie stabilă. Aceeași în /api/radar, în /api/radar.csv și pe pagină (app.js, ordineRadar; testul o compară).
 ORDINE_RADAR = ("pif_depasit_dar_cfd", "pif_depasit_neverificat", "pif_depasit_santier", "pif_depasit_teren_gol",
                 "alta_sursa_depasita", "termen_alta_sursa", "in_termen", "fara_pif", "construit", "anulat")
+CAMPURI_COMPLET = ("cui", "firma_stare", "firma_infiintata", "an_bilant", "firma_salariati", "firma_cifra_afaceri",
+                   "firma_active")
+# câte dintre CAMPURI_COMPLET are rândul; un text gol nu contează (ca în app.js)
+SQL_COMPLET = " + ".join(f"(nullif({k}::text, '') IS NOT NULL)::int" for k in CAMPURI_COMPLET)
 # "" = toate semnalele, ca opțiunea „Toate semnalele” din formularul paginii
 Semnal = Literal["", "anulat", "construit", "pif_depasit_dar_cfd", "pif_depasit_neverificat", "pif_depasit_santier",
                  "pif_depasit_teren_gol", "in_termen", "termen_alta_sursa", "alta_sursa_depasita", "fara_pif"]
@@ -425,7 +430,7 @@ def creeaza_app(dsn: str | None = None) -> FastAPI:
                                  f" WHERE {cu_semnal}", params).fetchone()
             randuri = conn.execute(
                 f"SELECT {', '.join(k for k in CAMPURI_RADAR if k != 'garantie_nota')} FROM v_radar_termene"
-                f" WHERE {cu_semnal} ORDER BY array_position(%(ordine)s::text[], semnal), mw DESC, id"
+                f" WHERE {cu_semnal} ORDER BY array_position(%(ordine)s::text[], semnal), ({SQL_COMPLET}) DESC, mw DESC, id"
                 " LIMIT %(limit)s OFFSET %(offset)s", params).fetchall()
         for r in randuri:
             r["garantie_nota"] = nota_garantie(r)

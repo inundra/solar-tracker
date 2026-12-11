@@ -481,10 +481,13 @@ const SEMNALE = [ // ordinea cartonașelor și culoarea punctului
   ["construit", "var(--s-gata)"], ["anulat", "var(--ink)"],
 ];
 const culoareSemnal = Object.fromEntries(SEMNALE);
-// Ordinea rândurilor, după filtrare: întâi ce cere atenție, apoi MW descrescător, apoi id-ul.
-// Aceeași ca ORDINE_RADAR din api.py (/api/radar și CSV-ul); test_radar.py o compară.
+// Ordinea rândurilor, după filtrare: întâi ce cere atenție, apoi firmele cu cele mai multe date (CUI-ul și cele 6 date
+// ANAF, oricâți MW ar avea), apoi MW descrescător, apoi id-ul. Aceeași ca în api.py (ORDINE_RADAR, CAMPURI_COMPLET),
+// deci ca /api/radar și CSV-ul; test_radar.py le compară.
 const ORDINE_RADAR = ["pif_depasit_dar_cfd", "pif_depasit_neverificat", "pif_depasit_santier", "pif_depasit_teren_gol", "alta_sursa_depasita", "termen_alta_sursa", "in_termen", "fara_pif", "construit", "anulat"];
-const ordineRadar = (a, b) => ORDINE_RADAR.indexOf(a.semnal) - ORDINE_RADAR.indexOf(b.semnal) || b.mw - a.mw || a.id - b.id;
+const CAMPURI_COMPLET = ["cui", "firma_stare", "firma_infiintata", "an_bilant", "firma_salariati", "firma_cifra_afaceri", "firma_active"];
+const completRadar = r => CAMPURI_COMPLET.filter(k => r[k] != null && r[k] !== "").length;
+const ordineRadar = (a, b) => ORDINE_RADAR.indexOf(a.semnal) - ORDINE_RADAR.indexOf(b.semnal) || completRadar(b) - completRadar(a) || b.mw - a.mw || a.id - b.id;
 // Grupuri de semnale din lista „Semnal” (valori „grup:<cheie>”); #radar-depasit și #radar-cfd le aleg direct.
 const GRUPURI_RADAR = {
   depasit: { eticheta: "Termen trecut (toate)", f: r => r.semnal.startsWith("pif_depasit_") },

@@ -310,6 +310,39 @@ process.stdout.write(JSON.stringify([grup.length, grup.reduce((s, r) => s + r.mw
         self.assertIsNone(self.client.get("/api/companii/11111111").json()["anaf"])
         self.assertEqual(self.client.get("/api/firme").json()["total"], 6)
 
+    def test_ordinea_dupa_firma(self):
+        # în același semnal, firmele cu mai multe date (CUI-ul și cele 6 date ANAF) vin primele, oricâți MW ar avea:
+        # Beta Hydro (2 MW, complet) înaintea lui AOT (7 MW, fără bilanț) și a firmei fără CUI (4 MW)
+        rez = self.client.get("/api/radar?limit=500").json()["rezultate"]
+        complet = lambda r: sum(r[k] not in (None, "") for k in api.CAMPURI_COMPLET)  # noqa: E731
+        cheie = [(api.ORDINE_RADAR.index(r["semnal"]), -complet(r), -r["mw"], r["id"]) for r in rez]
+        self.assertEqual(cheie, sorted(cheie))
+        self.assertEqual([r["cui"] for r in rez],
+                         [WEST_POWER, WORLDWIDE, RADIATA, BETA_HYDRO, FARA_BILANT, "11111111", NEGASITA, None])
+
+    @unittest.skipUnless(shutil.which("node"), "node lipsește: nu putem rula codul paginii")
+    def test_ordinea_din_pagina_e_aceeasi(self):
+        # ordineRadar din app.js, pe radar.json exportat acum (cu datele ANAF), sortează ca /api/radar
+        import exporta_demo
+
+        iesire = self.tmp / "json_ordine"
+        self.assertEqual(exporta_demo.main(dsn=DSN, iesire=iesire), 0)
+        js = r"""
+const fs = require("fs");
+const [app, radar] = process.argv.slice(1);
+const src = fs.readFileSync(app, "utf8");
+const start = src.indexOf("const ORDINE_RADAR =");
+const ordineRadar = new Function(src.slice(start, src.indexOf("// Grupuri", start)) + "; return ordineRadar;")();
+const R = JSON.parse(fs.readFileSync(radar, "utf8"));
+const randuri = R.randuri.map(v => Object.fromEntries(R.campuri.map((k, i) => [k, v[i]])));
+process.stdout.write(JSON.stringify(randuri.reverse().sort(ordineRadar).map(r => r.id)));
+"""
+        app_js = SRC.parent / "web" / "app" / "app.js"
+        rez = subprocess.run(["node", "-e", js, str(app_js), str(iesire / "radar.json")],
+                             capture_output=True, check=True, text=True)
+        self.assertEqual(json.loads(rez.stdout),
+                         [r["id"] for r in self.client.get("/api/radar?limit=500").json()["rezultate"]])
+
     def test_garantia_cfd(self):
         # ATR-ul cu CfD păstrează suma în date, dar are nota; fără CfD, nota e None
         rez = {r["cui"]: r for r in self.client.get("/api/radar?limit=500").json()["rezultate"]}
