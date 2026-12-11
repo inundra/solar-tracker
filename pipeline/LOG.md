@@ -16,6 +16,12 @@ Template:
 
 ---
 
+## 2026-12-11 · P23 · Slobozia and Țăndărei not located
+- **Slobozia:** the panel strips at ~25.88 E, 43.87 N are already there in summer 2023 (`data/inspect/p23_slobozia_z_2023.png` vs `p23_slobozia_z.png`): Samsung's 2013 park, not Nofar's. The 2023 vs 2026 overview (±0.07°, `p23_slobozia_2023.png` / `p23_slobozia.png`) shows no other new panel block; Nofar's 73.6 MWp park is elsewhere or not built by Jul–Sep 2026.
+- **Țăndărei:** a ±0.18° 2026 view (`p23_tandarei_w.png`, ~32 m / px) is too coarse to spot a ~50 ha park; not found.
+- **State:** 3 fresh parks (Răscăeți, Mihăilești, Ariceștii), below the P23 minimum of 5. TZ-SAM (used to find the CALIB parks) could locate dated new parks faster than press + S2.
+- **Commit:** pipeline/p23-fresh-parks
+
 ## 2026-12-11 · P23 · 3 fresh parks added; second candidate search
 - **Done:** `rascaeti`, `mihailesti`, `aricestii` added to `sites.yaml` as CHECK, `calibration: false` (scored once, never calibrate), S1 orbit picked as for the other parks (most distinct dates 2022-01-01..2026-12-12, ties lowest: 131 / 7 / 131); site-count test 15 → 18. Not extracted yet.
 - **Second search (press, 2026):**
