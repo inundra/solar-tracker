@@ -16,6 +16,13 @@ Template:
 
 ---
 
+## 2026-12-11 · P24 · Density back to quantile: log_area (P21a) loses out-of-sample
+- **Done:** `mwp.density_model: log_area` → `quantile` (code kept as an option); all 18 outputs re-run from cache; check-run `data/check_runs/2026-12-11_77d4d97-dirty.md` (dirty = this param).
+- **Why (external review brief 2026-12-11, every number re-computed offline here):** 21 OSM MWp test parks (never used to choose P21a, same production calibration): quantile median |err| **31.0%**, inside **11/21**; log_area 67.5%, **2/21**; parks ≥ 20 MW: quantile mean 31.2%, inside 7/11; log_area 45.2%, 2/11. P23: quantile Răscăeți +2.6%, Mihăilești −1.4%, Ariceștii +48.6% (+13.3% and inside vs NEPI's 48.8); log_area +8.0 / +9.9 / +69.5%. The log fit (2.306 − 0.257 ln ha) extrapolates to 0.77 MWp/ha at 400 ha and 0.62 at 700 ha, and its residual band is in-fit, so too narrow. P21a's 24.3 → 19.7% gain was in-sample overfit.
+- **Result:** 15 original parks back to the `7401eb8` MWp numbers (mean |err| 24.3%, inside 5/11); with the 3 P23 parks: mean |MWp err| 22.8% over 14 parks. Stages unchanged (80%, 14/15).
+- **Not checked / risks:** the P23 parks now also informed a model choice, so they are no longer fully untouched for MWp (the OSM test set carries the decision: 2/21 vs 11/21 holds without them). Decision note for `docs/decizii/` (the P21a draft is withdrawn): needs the human.
+- **Commit:** pipeline/p24-density-revert
+
 ## 2026-12-11 · P23 · 3 fresh parks scored once (out-of-sample, below the 5-park minimum)
 - **Done:** per the rule below, at `ac3e9e9` (params `38598578ce2a`), one park per command: extract → changezone → re-extract → `osmpanels mask` → `src.run`; check-run `data/check_runs/2026-12-11_ac3e9e9.md`; run logs `data/p23/<id>.log`.
 - **Result:**
