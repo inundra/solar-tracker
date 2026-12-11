@@ -41,9 +41,9 @@ Regula pentru cifre (din #51): doar cifre care se pot verifica în repo sau în 
 Urmați scenariul din [`docs/demo.md`](../../docs/demo.md): harta națională → căutare după CUI → județ → pagina parcului de test (Titu) → raportul de dovezi. Dacă demo-ul live nu pornește în 20 de secunde, rulați video-ul (#50).
 
 ### 6. Cât de bine merge (0:45)
-„Am verificat modelul cinstit: fiecare parc e evaluat cu un model care nu l-a văzut la antrenare. Pe 6 parcuri din Dolj, Gorj și Dâmbovița, etapa lunară iese corectă în 89% din luni. Pe Titu, parcul din demo, data panourilor iese la 5 zile de adevăr. Unde nu suntem buni încă e puterea: la 10 metri pe pixel subestimăm panourile, așa că dăm un interval, și doar la unul din trei parcuri construite valoarea raportată cade în el. Și o spunem deschis: regulile au fost alese pe aceleași parcuri, deci cifrele sunt optimiste; testul curat e un parc nou.”
+„Am verificat modelul cinstit: fiecare parc e evaluat cu un model care nu l-a văzut la antrenare. Pe 6 parcuri din Dolj, Gorj și Dâmbovița, etapa lunară iese corectă în 81% din luni. Regulile au fost alese pe aceleași parcuri, așa că am făcut și testul curat: un parc nou, Giurgiu, scorat o singură dată după ce am înghețat codul. Acolo etapa iese corectă în 65% din luni, iar puterea reală, 52 MWp, cade în intervalul nostru. Unde nu suntem buni încă: datarea panourilor are erori de luni, iar la 10 metri pe pixel subestimăm panourile, de aceea dăm puterea ca interval.”
 
-Cifrele vin din [`validare/rezultate/metrici_finale.md`](../../validare/rezultate/metrici_finale.md) (#42). Dacă rularea finală (#41) le schimbă, se actualizează aici și pe slide-ul 6.
+Cifrele vin din [`validare/rezultate/metrici_finale.md`](../../validare/rezultate/metrici_finale.md) (#42), rularea din 9 decembrie cu codul înghețat la `8d89bfc`. Dacă rularea finală (#41) le schimbă, se actualizează aici și pe slide-ul 6.
 
 ### 7. Piața și primul client (0:30)
 „Primul client: investitorii și echipele de M&A care cumpără proiecte cu ATR. După mai 2027, un ATR fără autorizație valorează zero, deci au nevoie să știe ce e real. Apoi băncile care finanțează parcuri în construcție. Piața adresabilă, la prețurile noastre, e în jur de 1–2 milioane de euro pe an în România, iar ținta pentru primul an e în jur de 60.000 de euro. Sunt ipoteze: interviurile cu clienți urmează.”

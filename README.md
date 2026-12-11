@@ -26,7 +26,7 @@ Investitorii, echipele de M&A, traderii și consultanții tehnici ai băncilor n
 |---|---|---|
 | 1. Hartă națională cu totaluri pe județ: aprobat față de construit | **gata**: 1.432 de ATR-uri, 81,6 GW aprobați, 847 de companii, 42 de județe; construit din pipeline + OSM + TZ-SAM | `backend/`, [demo](docs/demo.md) |
 | 2. 30 de proiecte legate manual, cu pagină proprie și time-lapse | **parțial**: 30 de parcuri în `validare/parcuri.csv`, 9 legate de ATR-ul din lista Guvernului, restul cu motivul în `note`; 9 cu stadii lunare (ian. 2024 – dec. 2026) și 8 cu poligon; time-lapse pe cele 6 parcuri ale pipeline-ului | `validare/`, pagina `#parc/<id>` din hartă |
-| 3. Defrișarea și modulele detectate și datate, cu `nesigur` | **gata pe 6 parcuri** (4 în construcție, 2 terminate), cu intervale de date și dovada pe imagine; precizia e în [Rezultate](#rezultate-pe-scurt) | `pipeline/` |
+| 3. Defrișarea și modulele detectate și datate, cu `nesigur` | **gata pe 6 parcuri** (4 în construcție, 2 terminate) + un parc de test nevăzut (Giurgiu), cu intervale de date și dovada pe imagine; precizia e în [Rezultate](#rezultate-pe-scurt) | `pipeline/` |
 | 4. Jurnalul dovezilor (data imaginii, produs, tile) | **gata**: în fiecare `outputs/<site>.json` și în raportul de dovezi din hartă | `pipeline/CONTRACT.md`, `backend/src/raport.py` |
 | MWp din suprafața panourilor | **ca interval**, nu ca o singură cifră: ținta de ±8% nu se atinge la 10 m ([decizia](docs/decizii/2026-12-08_mwp-interval.md)) | `pipeline/src/mwp.py` |
 
@@ -56,12 +56,13 @@ apoi <http://localhost:8000/>. Pașii, scenariul de 3 minute și ce faceți dac�
 
 Validarea e **leave-one-park-out**: fiecare parc e evaluat cu un model care nu l-a văzut la antrenare. Tabelul complet, cu comanda și commit-ul: [`validare/rezultate/metrici_finale.md`](validare/rezultate/metrici_finale.md) (#42).
 
-| Ce măsurăm | Rezultat (6 parcuri) | De știut |
+| Ce măsurăm | Rezultat | De știut |
 |---|---|---|
-| Etapa corectă pe lună | **89%** în medie (36% la prima rulare); Titu, parcul de test: 91% | regulile au fost alese pe aceleași parcuri, deci cifra e optimistă |
-| Data defrișării | eroare medie **101 zile** | rotația culturilor arată ca o defrișare |
-| Data modulelor | eroare medie **73 de zile**; Titu: 5 zile | doar 3 parcuri au module |
-| MWp | **1 din 3** parcuri construite în interval (Văcărești); Titu −55%, Ișalnița −95% | la 10 m panourile sunt subestimate; de aceea raportăm interval |
+| Etapa corectă pe lună, 6 parcuri | **81%** în medie (36% la prima rulare) | regulile au fost alese pe aceleași parcuri, deci cifra e optimistă |
+| Etapa corectă pe lună, parc nevăzut (Giurgiu, GR-003) | **65%** | scorat o singură dată, după înghețarea codului (`8d89bfc`): cifra cinstită |
+| Data defrișării | eroare medie **107 zile** (5 parcuri) | rotația culturilor arată ca o defrișare |
+| Data modulelor | eroare medie **220 de zile** (3 parcuri) | pragul de panouri e la limită la 10 m |
+| MWp | Giurgiu: 52 MWp **în** intervalul [47,4; 96,5]; 0 din 3 parcuri de ajustare în interval | la 10 m panourile sunt subestimate; de aceea raportăm interval |
 
 Etichetele pentru Titu și Văcărești nu au fost puse „orb” (setul de adevăr fusese citit înainte); spunem asta deschis în metrici.
 
