@@ -1,0 +1,99 @@
+{
+ "versiune": "v1",
+ "commit": "458e29e",
+ "parametri": "8072bacb406b",
+ "data": "2026-12-11",
+ "sursa": "pipeline/data/check_runs/2026-12-11_458e29e.md (rularea de verificare); cifrele sunt citate în pipeline/explain.md §6 și pipeline/LOG.md",
+ "medii": {
+  "acuratete_lunara": 80,
+  "parcuri_lunare": 9,
+  "etapa_azi_corecta": "14 din 15",
+  "eroare_defrisare_zile": 189,
+  "eroare_panouri_zile": 105,
+  "mwp_in_interval": "5 din 11",
+  "mwp_osm": "11 din 21",
+  "giurgiu_prima_scorare": 65
+ },
+ "parcuri": {
+  "GJ-001": {
+   "etapa_azi": "in_constructie",
+   "acuratete_lunara": 59,
+   "eroare_defrisare_zile": -430
+  },
+  "GJ-002": {
+   "etapa_azi": "in_constructie",
+   "acuratete_lunara": 97,
+   "eroare_defrisare_zile": -73
+  },
+  "GJ-003": {
+   "etapa_azi": "in_constructie",
+   "acuratete_lunara": 84,
+   "eroare_defrisare_zile": -228
+  },
+  "SM-002": {
+   "etapa_azi": "in_constructie",
+   "eroare_mwp_proc": -9.4
+  },
+  "DB-003": {
+   "etapa_azi": "in_constructie"
+  },
+  "DJ-001": {
+   "etapa_azi": "construit",
+   "acuratete_lunara": 85,
+   "eroare_mwp_proc": 7.7,
+   "eroare_panouri_zile": 150,
+   "eroare_defrisare_zile": 58
+  },
+  "DB-002": {
+   "etapa_azi": "construit",
+   "acuratete_lunara": 77,
+   "eroare_mwp_proc": 53,
+   "eroare_panouri_zile": 108,
+   "eroare_defrisare_zile": -228
+  },
+  "DB-001": {
+   "etapa_azi": "construit",
+   "acuratete_lunara": 88,
+   "eroare_mwp_proc": -43,
+   "eroare_panouri_zile": 250,
+   "eroare_defrisare_zile": 2
+  },
+  "GR-003": {
+   "etapa_azi": "construit",
+   "acuratete_lunara": 71,
+   "eroare_mwp_proc": -1.3,
+   "eroare_panouri_zile": 95,
+   "eroare_defrisare_zile": -200,
+   "acuratete_prima_scorare": 65
+  },
+  "AB-001": {
+   "etapa_azi": "construit",
+   "acuratete_lunara": 91,
+   "eroare_mwp_proc": 2.3,
+   "eroare_panouri_zile": -7,
+   "eroare_defrisare_zile": -198
+  },
+  "BZ-001": {
+   "etapa_azi": "construit",
+   "eroare_mwp_proc": -22.6
+  },
+  "BZ-002": {
+   "etapa_azi": "construit",
+   "acuratete_lunara": 71,
+   "eroare_mwp_proc": -32.0,
+   "eroare_defrisare_zile": -285
+  },
+  "GR-001": {
+   "etapa_azi": "construit",
+   "eroare_mwp_proc": 1.3
+  },
+  "GR-002": {
+   "etapa_azi": "construit",
+   "eroare_mwp_proc": -30
+  },
+  "GR-004": {
+   "etapa_azi": "construit",
+   "eroare_mwp_proc": 63.5
+  }
+ }
+}

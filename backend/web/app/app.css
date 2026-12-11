@@ -284,3 +284,4 @@ body.cu-sertar .cauta-harta{transform:translateX(calc(-50% - 80px))}
 .atr-filtre .bifa{flex:0 0 auto;align-self:end;height:34px;font-size:13px;color:var(--ink2);display:flex}
 .parcuri-firma{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .parcuri-firma li{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.avert{color:var(--s-santier)}

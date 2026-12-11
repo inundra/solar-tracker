@@ -6,7 +6,7 @@ const ETAPE = {
   teren_gol: { nume: "neînceput", c: "var(--s-gol)", hex: "#8a8f98" },
   santier: { nume: "șantier", c: "var(--s-santier)", hex: "#f2c94c" },
   panouri: { nume: "panouri montate", c: "var(--s-panouri)", hex: "#4ea7fc" },
-  gata: { nume: "gata", c: "var(--s-gata)", hex: "#4cb782" },
+  gata: { nume: "construit", c: "var(--s-gata)", hex: "#4cb782" },
   nesigur: { nume: "nori, fără verdict", c: "var(--s-nesigur)", hex: "#a48bd6" },
 };
 const PRODUS = { neinceput: "neînceput", in_constructie: "în construcție", construit: "construit", nesigur: "fără verdict" };
@@ -24,7 +24,7 @@ const etapa = st => ETAPE[st] ? `<span class="etapa" style="--c:${ETAPE[st].c}">
 const titular = t => { t = String(t || ""); return (t.split("(").length > t.split(")").length) ? t + "…)" : t; };
 const numeScurt = n => String(n || "").replace(/^parc(ul)? (fotovoltaic|solar)\s*/i, "") || n;
 
-const D = { rezumat: null, judete: null, parcuri: [], atr: [], imagini: {}, parcDupaAtr: {} };
+const D = { model: null, rezumat: null, judete: null, parcuri: [], atr: [], imagini: {}, parcDupaAtr: {} };
 let harta, stratJudete, judetSel = null, vizor = null, parcSel = null;
 const markere = [];
 // filtrele din panoul hărții; rămân la fel când treci de la o pagină la alta
@@ -36,6 +36,7 @@ async function json(cale) {
   return r.json();
 }
 function imagini(id) {
+  if (D.parcuri.find(p => p.parc_id === id)?.loc_aproximativ) return Promise.resolve(null);
   if (!(id in D.imagini)) D.imagini[id] = json(`json/imagini/${id}.json`).catch(() => null);
   return D.imagini[id];
 }
@@ -111,8 +112,8 @@ function fundalOsm(h) {
 const CONTUR = "#08090a";
 // pe hartă etapele se strâng în trei grupuri, ca bulinele să se citească dintr-o privire
 const GRUPURI = [
-  { id: "construit", nume: "construit", stadii: ["gata", "panouri"], c: "#4cb782" },
-  { id: "santier", nume: "șantier", stadii: ["santier"], c: "#f2c94c" },
+  { id: "construit", nume: "construit", stadii: ["gata"], c: "#4cb782" },
+  { id: "santier", nume: "în construcție", stadii: ["santier", "panouri"], c: "#f2c94c" },
   { id: "neinceput", nume: "neînceput", stadii: ["teren_gol"], c: "#c9ced6" },
 ];
 const grupParc = p => GRUPURI.find(g => g.stadii.includes(p.stadiu_curent)) || GRUPURI[2];
@@ -196,7 +197,7 @@ function initHarta() {
   }
   $("#legenda").innerHTML = `<div class="leg-parcuri"><span class="leg-tit">Parcuri verificate</span>
       <span class="leg-el"><i style="background:${SOLAR};border-color:#1a1300"></i>construit</span>
-      <span class="leg-el"><i style="background:#1a1300;border-color:${SOLAR};border-width:2px"></i>șantier sau neînceput</span>
+      <span class="leg-el"><i style="background:#1a1300;border-color:${SOLAR};border-width:2px"></i>în construcție sau neînceput</span>
       <span class="leg-nota">la zoom: conturul real al parcului</span></div>
     <div class="leg-judete" id="leg-judete"><span class="leg-tit">MW aprobați pe județ</span>
       <div class="scara">${[0, .1, .3, .6, 1].map(t => `<i style="background:rgba(255,255,255,${(.02 + .26 * t).toFixed(2)})"></i>`).join("")}</div>
@@ -330,7 +331,7 @@ const FILTRE = {
   lunar: ["Urmărite lunar", p => p.stadii_adevar.length > 0],
   neinceput: ["Neîncepute", p => p.stadiu_curent === "teren_gol"],
   constructie: ["În construcție", p => ["santier", "panouri"].includes(p.stadiu_curent)],
-  gata: ["Gata", p => p.stadiu_curent === "gata"],
+  gata: ["Construite", p => p.stadiu_curent === "gata"],
 };
 let filtru = "toate";
 function paginaParcuri() {
@@ -379,13 +380,14 @@ async function fisaParc(id) {
         <h2>Pe scurt</h2>
         <dl class="fapte">
           <dt>Deținător</dt><dd>${esc(p.detinator || "nu știm încă")}${p.cui ? `<br><a href="#companie-${esc(p.cui)}" class="mic">CUI ${esc(p.cui)}, toate ATR-urile firmei</a>` : ""}</dd>
-          <dt>Putere</dt><dd>${p.mwp ? fmt(p.mwp, 1) + " MWp" : "nu știm încă"}${p.mwac ? ` (${fmt(p.mwac, 1)} MW în rețea)` : ""}</dd>
+          <dt>Putere</dt><dd>${p.mwp ? fmt(p.mwp, 1) + " MWp" + (p.mwac ? ` (${fmt(p.mwac, 1)} MWac)` : "") : p.mwac ? `MWp nepublicat; ${fmt(p.mwac, 1)} MW aprobați în aviz` : "nepublicată"}</dd>
           ${prima("santier") ? `<dt>Șantier din</dt><dd>${luna(prima("santier"))}</dd>` : ""}
-          ${prima("gata") ? `<dt>Gata din</dt><dd>${luna(prima("gata"))}</dd>` : ""}
+          ${prima("gata") ? `<dt>Construit din</dt><dd>${luna(prima("gata"))}</dd>` : ""}
           <dt>Stadiu acum</dt><dd>${esc(PRODUS[p.stadiu_produs] || p.stadiu_produs || "–")}, verificat pe ${zi(p.data_verificare)}</dd>
           <dt>ATR</dt><dd>${a ? `nr. ${esc(a.numar)}, ${fmt(a.mw, 1)} MW, pe numele ${esc(titular(a.titular))}`
             : `nelegat încă. <a href="#atr-${esc(p.judet)}">ATR-urile din județ</a>`}</dd>
         </dl>
+        ${sectiuneModel(p)}
         <p><button class="btn" id="btn-raport">Raportul de dovezi</button></p>
         <details id="det-dovezi"><summary>Dovezile, lună de lună</summary>
           <p class="mic">Etapa fiecărei luni a fost citită de un om pe imaginea Sentinel-2 indicată. Apăsați pe un rând ca să vedeți imaginea.</p>
@@ -403,6 +405,27 @@ async function fisaParc(id) {
   const im = await imagini(id);
   if (location.hash !== "#parc-" + encodeURIComponent(id) && location.hash !== "#parc-" + id) return;
   vizor = construiesteVizor(p, im);
+}
+
+/* ce spune modelul (pipeline v1): cifrele rulării de verificare, nu etichetele echipei */
+const zile = z => `${z > 0 ? "+" : z < 0 ? "−" : ""}${fmt(Math.abs(z))} ${Math.abs(z) === 1 ? "zi" : "zile"}`;
+const proc = x => `${x > 0 ? "+" : x < 0 ? "−" : ""}${fmt(Math.abs(x), 1)}%`;
+function modelParc(p) { return D.model?.parcuri?.[p.parc_id] || null; }
+function sectiuneModel(p) {
+  const m = modelParc(p), M = D.model;
+  if (!M) return "";
+  if (!m) return `<h2>Ce spune modelul</h2><p class="mic">Parcul nu e printre cele 15 rulate de pipeline-ul v1. Fișa arată doar ce a verificat echipa pe imagini.</p>`;
+  const adevar = { teren_gol: "neinceput", santier: "in_constructie", panouri: "in_constructie", gata: "construit" }[p.stadiu_curent];
+  const bine = m.etapa_azi === adevar;
+  return `<h2>Ce spune modelul</h2>
+    <dl class="fapte">
+      <dt>Etapa azi</dt><dd>${esc(PRODUS[m.etapa_azi])} ${bine ? '<span class="mic">la fel ca echipa</span>' : '<span class="mic avert">echipa vede altceva: ' + esc(ETAPE[p.stadiu_curent]?.nume || "") + "</span>"}</dd>
+      ${m.acuratete_lunara != null ? `<dt>Pe lună</dt><dd>etapa corectă în ${m.acuratete_lunara}% din luni${m.acuratete_prima_scorare ? ` (${m.acuratete_prima_scorare}% la prima scorare, ca parc nou)` : ""}</dd>` : ""}
+      ${m.eroare_defrisare_zile != null ? `<dt>Defrișarea</dt><dd>${zile(m.eroare_defrisare_zile)} față de echipă</dd>` : ""}
+      ${m.eroare_panouri_zile != null ? `<dt>Panourile</dt><dd>${zile(m.eroare_panouri_zile)} față de echipă</dd>` : ""}
+      ${m.eroare_mwp_proc != null ? `<dt>MWp</dt><dd>mijlocul intervalului la ${proc(m.eroare_mwp_proc)} față de puterea publicată</dd>` : ""}
+    </dl>
+    <p class="mic">Pipeline-ul ${esc(M.versiune)} (commit ${esc(M.commit)}): un clasificator Random Forest pe pixelii Sentinel-2, antrenat fără acest parc, plus reguli de etapă. Cifrele vin din rularea de verificare față de setul echipei. Minus înseamnă mai devreme sau mai puțin.</p>`;
 }
 
 function construiesteVizor(p, im) {
@@ -513,7 +536,15 @@ function construiesteVizor(p, im) {
 function deschideRaport(p) {
   $("#dialog-titlu").textContent = `Raportul de dovezi: ${numeScurt(p.nume)}`;
   $("#dialog-sub").textContent = `Făcut pe ${zi(D.rezumat.exportat_la)} din etapele lunare și lista ATR. Îl puteți copia într-un dosar sau un e-mail.`;
-  $("#dialog-text").textContent = p.raport || "Raportul lipsește din pachet.";
+  const m = modelParc(p);
+  const txtModel = m ? [`- **Etapa de azi după model:** ${PRODUS[m.etapa_azi]}`,
+    m.acuratete_lunara != null ? `- **Etapa lunară corectă:** ${m.acuratete_lunara}% din luni` : "",
+    m.eroare_defrisare_zile != null ? `- **Data defrișării:** ${zile(m.eroare_defrisare_zile)} față de verificarea manuală` : "",
+    m.eroare_panouri_zile != null ? `- **Data panourilor:** ${zile(m.eroare_panouri_zile)} față de verificarea manuală` : "",
+    m.eroare_mwp_proc != null ? `- **MWp:** mijlocul intervalului la ${proc(m.eroare_mwp_proc)} față de puterea publicată` : "",
+    `- **Sursa:** pipeline ${D.model.versiune}, commit ${D.model.commit}, rularea de verificare din ${D.model.data}`].filter(Boolean).join("\n")
+    : "_Parcul nu e printre cele 15 rulate de pipeline-ul v1._";
+  $("#dialog-text").textContent = (p.raport || "Raportul lipsește din pachet.").replace(/(## Stadiul prezis de pipeline\s*\n\s*)_Nicio înregistrare\._/, `$1${txtModel}`);
   $("#dialog").hidden = false;
   $("#dialog-inchide").focus();
 }
@@ -597,14 +628,20 @@ function paginaDespre() {
     <h2>Ce folosim</h2>
     <ul><li><b>Lista ATR-urilor</b> publicată de Guvern în 2026: ${fmt(r.nr_atr)} avize, ${fmt(r.mw_aprobat)} MW, ${fmt(r.nr_companii)} companii.
         Lista dă titularul, CUI-ul, puterea și județul, dar nu și locul exact.</li>
-      <li><b>${r.nr_parcuri} parcuri solare</b> găsite și verificate de echipă. La ${r.nr_parcuri_lunare} dintre ele am notat etapa în fiecare lună,
+      <li><b>${r.nr_parcuri} parcuri solare</b> găsite și verificate de echipă; acestea sunt setul de adevăr cu care verificăm modelul. La ${r.nr_parcuri_lunare} dintre ele am notat etapa în fiecare lună,
         cu ID-ul imaginii pe care ne-am uitat.</li>
       <li><b>Imaginile</b> sunt chiar scenele Sentinel-2 din notițele noastre, decupate din arhiva publică Copernicus (10 m pe pixel).
         Pentru parcurile fără etape lunare am luat cea mai senină imagine din fiecare vară, 2022–2026.</li>
       <li><b>Contururile județelor</b>: geoBoundaries (CC BY 4.0).</li></ul>
     <h2>Limite</h2>
     <ul><li>Lista Guvernului nu dă locul exact al unui ATR. Legătura dintre un parc și ATR-ul lui o confirmăm de mână, cu sursa.</li>
-      <li>Deocamdată parcurile sunt verificate de echipă. Detecția automată pe toată țara e în lucru.</li></ul>
+      <li>Modelul (pipeline-ul v1) a rulat pe 15 dintre parcuri. Detecția pe toată țara, pornind de la imagini, nu e încă făcută.</li></ul>
+    ${D.model ? `<h2>Cât de bine merge modelul</h2>
+    <ul><li>Etapa lunară iese corectă în <b>${D.model.medii.acuratete_lunara}%</b> din luni, pe ${D.model.medii.parcuri_lunare} parcuri. Pe un parc nou, scorat o singură dată, a ieșit <b>${D.model.medii.giurgiu_prima_scorare}%</b>.</li>
+      <li>Etapa de azi e corectă la <b>${esc(D.model.medii.etapa_azi_corecta)}</b> parcuri.</li>
+      <li>Datele sunt încă grosiere: defrișarea iese în medie la ${D.model.medii.eroare_defrisare_zile} de zile, panourile la ${D.model.medii.eroare_panouri_zile} de zile de verificarea manuală.</li>
+      <li>MWp e un interval. Cuprinde puterea publicată la ${esc(D.model.medii.mwp_in_interval)} parcuri și la ${esc(D.model.medii.mwp_osm)} parcuri OSM de test.</li></ul>
+    <p class="mic">Sursa: ${esc(D.model.sursa)}.</p>` : ""}
     <p class="mic">Date actualizate pe ${esc(zi(r.exportat_la))}.</p>`;
 }
 
@@ -725,6 +762,7 @@ function ruta() {
   try {
     [D.rezumat, D.judete, D.parcuri, D.atr] = await Promise.all(["rezumat", "judete", "parcuri", "atr"].map(n => json(`json/${n}.json`)));
     D.geometrii = await json("json/geometrii.json").catch(() => ({}));
+    D.model = await json("json/model_v1.json").catch(() => null);
   } catch (err) {
     $("#panou-filtre").innerHTML = `<h1>Datele nu s-au încărcat</h1><p class="lead">${esc(err.message)}</p>
       <p class="mic">Rulați <code>python backend/src/exporta_demo.py</code>, apoi reîncărcați pagina.</p>`;

@@ -54,14 +54,15 @@ apoi <http://localhost:8000/>. Pașii, scenariul de 3 minute și ce faceți dac�
 
 ## Rezultate pe scurt
 
-Validarea e **leave-one-park-out**: fiecare parc e evaluat cu un model care nu l-a văzut la antrenare. Tabelul complet, cu comanda și commit-ul: [`validare/rezultate/metrici_finale.md`](validare/rezultate/metrici_finale.md) (#42).
+Versiunea predată a pipeline-ului e **v1**, înghețată pe 11 decembrie la commit-ul `458e29e`. Clasificatorul de pixeli și densitatea MWp/ha pentru fiecare parc sunt antrenate fără acel parc (leave-one-park-out). Tabelul complet, cu sursa fiecărei cifre: [`validare/rezultate/metrici_finale.md`](validare/rezultate/metrici_finale.md). Explicația lungă: [`pipeline/explain.md`](pipeline/explain.md).
 
-| Ce măsurăm | Rezultat (6 parcuri) | De știut |
+| Ce măsurăm | Rezultat | De știut |
 |---|---|---|
-| Etapa corectă pe lună | **89%** în medie (36% la prima rulare); Titu, parcul de test: 91% | regulile au fost alese pe aceleași parcuri, deci cifra e optimistă |
-| Data defrișării | eroare medie **101 zile** | rotația culturilor arată ca o defrișare |
-| Data modulelor | eroare medie **73 de zile**; Titu: 5 zile | doar 3 parcuri au module |
-| MWp | **1 din 3** parcuri construite în interval (Văcărești); Titu −55%, Ișalnița −95% | la 10 m panourile sunt subestimate; de aceea raportăm interval |
+| Etapa corectă pe lună | **80%** pe 9 parcuri; **65%** pe Giurgiu, scorat o singură dată după înghețare | 80% e în eșantion (regulile au fost alese văzând aceste parcuri), deci optimist |
+| Etapa de azi | corectă la **14 din 15** parcuri | Lazuri apare „în construcție”, dar e construit |
+| Data defrișării | eroare medie **189 de zile**, de obicei prea devreme | rotația culturilor arată ca o defrișare |
+| Data panourilor | eroare medie **105 zile**, de obicei prea târziu | clasificatorul vede panourile abia când parcul e aproape plin |
+| MWp | interval care cuprinde valoarea reală la **5 din 11** parcuri, la ambele parcuri noi și la **11 din 21** parcuri OSM de test | de aceea dăm interval, nu o cifră |
 
 Etichetele pentru Titu și Văcărești nu au fost puse „orb” (setul de adevăr fusese citit înainte); spunem asta deschis în metrici.
 
