@@ -537,9 +537,13 @@ function paginaRadar(link) {
   const gata = D.radar ? Promise.resolve() : radarCerut;
   gata.then(() => { if (location.hash === h) deschideRadar(link); }, () => {});
   // pe #radar-cfd, rândul deschis vine în ecran abia după ce s-au desenat și pâlnia, și tabelul (altfel pâlnia,
-  // venită mai târziu, l-ar împinge în jos)
+  // venită mai târziu, l-ar împinge în jos). Îl punem chiar sub bara de sus, măsurată: pe telefon bara are trei
+  // rânduri și e mult mai înaltă decât cei 72 px din scroll-padding-top.
   if (link === "cfd") Promise.all([palnieCerut, gata]).then(() => {
-    if (location.hash === h) $("#radar-tabel tr.deschis")?.scrollIntoView({ block: "start" });
+    const tr = $("#radar-tabel tr.deschis");
+    if (location.hash !== h || !tr) return;
+    const bara = $(".cap")?.getBoundingClientRect().bottom ?? 0;
+    window.scrollTo(0, scrollY + tr.getBoundingClientRect().top - bara - 8);
   }, () => {});
 }
 
