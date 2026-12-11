@@ -16,6 +16,13 @@ Template:
 
 ---
 
+## 2026-12-11 · P21 · Density proxy screen (offline, own P16 masks)
+- **Done:** scratch screen over the 13 parks with a reported MWp and a P16 mask (10 scored + Ciorani, Rătești, Studina): density = reported MWp / own mask ha vs leaf-on AOI medians of the mask window's last 12 months, Spearman ρ.
+- **Result:** AOI-level indices do not track density: NDVI +0.06, NDBI −0.04, 1 − NDVI −0.06, BSI −0.03 (AOI includes the buffer and non-panel ground, so this is a weak test of the in-mask idea). **Mask area does:** ρ = −0.71 (bigger masks, lower MWp/ha: Văcărești 148 ha 0.85, Rătești 150 ha 1.03 vs Stâlpu 2 39 ha 1.62). LOO over the 10 scored parks, same own masks, mid of interval: today's quantile density mean |err| 26.3%; density = a + b·ln(mask ha) fitted on the other calibration parks **20.7%** (better: Văcărești +46 → +25%, Titu −46 → −31%, Stâlpu 1 −23 → −2%, Stâlpu 2 −32 → −21%; worse: Giurgiu −1 → +15%, Iepurești +1 → −14%; Călugăreni +64 → +60%, Ghimpați −30 → −31%).
+- **Not checked / risks:** size was picked after seeing ρ: **in-sample**. 2 parameters on 8–9 calibration parks. Screen uses own masks, not the leak-free `without_*` masks check-run uses, and Teiuș at 69 MWp (sites.yaml) vs 60.2 in GT, so 26.3% ≠ check-run 24.3%. In-mask index means not extracted (needs EE).
+- **Next:** human picks: in-mask indices via EE (~1 h), and / or a size-based density in `mwp.py` scored by check-run (rule before scoring; needs an interval rule too).
+- **Commit:** pipeline/p21-density-proxy
+
 ## 2026-12-11 · P20 · Modules / construit from per-window P16 masks (rule before scoring)
 - **Why:** the 4-class RF sees no panels at Lazuri in leaf-on 2026 (monthly medians 0.00–0.08) while the P16 mask finds 42.9 ha: the 14/15 miss is the classifier. Per-scene P16 was rejected before (step 10, haze spikes); the P16 per-pixel vote (`panelmask.make`) already filters single-scene haze.
 - **Change:** `osmpanels series --site X`: one P16 mask (same leak-free detector as `mask`, `min_obs` / `min_share` vote) per leaf-on window `panel_mask.series_windows` (Apr–Jun, Jul–Oct) per year → `data/p16/series/<site>.json` (+ AOI ha). With `stage.panel_source: p16mask`: modules = first `confirm_n` consecutive windows with area ≥ `panel_min` × AOI ha, dated [last scene of the window before, last scene of the first hit window]; construit = first window from modules on with area ≥ `built_frac` × plateau (last window's area, if it grew ≤ `plateau_growth` over the one before). No new thresholds; windows with too few scenes are skipped. Clearing unchanged (it uses modules only for the lead check).
