@@ -16,6 +16,29 @@ Template:
 
 ---
 
+## 2026-12-11 · P23 · Ariceștii polygon is an older park: its row is void
+- **Done:** read the P25 monthly P16 series for `aricestii` and a Jul–Sep 2022 S2 median (`data/inspect/p23_aricestii_zoom_2022.png`).
+- **Result:** P16 finds 46–52 ha of panels in 31 of 35 leaf-on months from Apr 2022; the 2022 image shows the full array already built. The OSM polygon is a pre-2022 park, **neither Engie's 37.2 MWp (June 2025) nor NEPI's 48.8 MW**. Its P23 MWp row (+48.6%) is void, not an estimate error; P23 has 2 valid fresh parks (Răscăeți +2.6%, Mihăilești −1.4%, both inside). The `rf4` stages there (clearing Jul 2025, modules Jul 2026, on a park built since ≤ 2022) are a real pipeline failure: an existing park is read as a new build.
+- **Not checked / risks:** which park this is and its MWp (could be scored as an old-park check if known); Engie's real location still unknown (question for the validation team, P22).
+- **Commit:** pipeline/p25-records
+
+---
+
+## 2026-12-11 · P25 · Modules / construit from monthly P16 composites (rule before scoring)
+- **Why:** the 4-class RF misses new dense parks (Lazuri reads 0.000 panel Sep–Oct 2026 on `rf4`), and both finished parks Lazuri and Mihăilești stay `în construcție`. P20 (per-scene votes per 3–4-month window) was too slow (~22 min/park) and mixed the spring build ramp into one window. External review brief 2026-12-11 (§3 items 1 and 5).
+- **Change:** `osmpanels monthly --site X`: for each leaf-on month (`mwp.area_months`, Apr–Oct) with clear S2 obs in the extract cache, per MGRS tile one **median composite** of the clear scenes, classified once with the leak-free P16 detector (as `osmpanels mask`); panel pixels in patches < `panel_mask.min_patch_px` (20 px = 0.2 ha) dropped; area in the AOI, larger tile kept (ON6) → `data/p16/monthly/<site>.json`. With `stage.panel_source: p16monthly`:
+  - hit month: `panel_ha ≥ max(stage.monthly_min_ha 2.0, stage.monthly_min_frac 0.05 × AOI ha)`;
+  - modules = first `confirm_n` (2) consecutive hit months whose next peak season (`stage.peak_months`, as `lasting`) has median `panel_ha` ≥ that floor, or is not observed yet; dated [last scene of the month before the first hit, last scene of the n-th hit month];
+  - construit = first month from modules on with `panel_ha ≥ built_frac × plateau`, plateau = last month's area if it grew ≤ `plateau_growth` (15%) over the **immediately preceding** observed leaf-on month;
+  - clearing unchanged (uses modules only for its lead check).
+  New thresholds: `monthly_min_ha` 2.0, `monthly_min_frac` 0.05, `min_patch_px` 20, from the brief, not tuned.
+- **Rule:** monthly series for all 18 parks, outputs re-run, `/check-run` vs `e6395c2` (stage 80%, |modules| 105 d, current stage 14/15). Adopt if current stage ≥ 15/15 (Lazuri right) and no correct one lost, mean |modules err| falls, mean stage acc does not fall, and Tismana 1, Tismana 2, Rovinari get no modules date. In-sample for the 15; P23 parks reported, not used to decide.
+- **Result: rejected** (`data/check_runs/2026-12-11_0f55a0a-dirty.md`; series `data/p16/monthly/`, ~5 min/park, 18 parks; one batch killed by low memory after 12, resumed): current stage **14 → 11/15** (Lazuri now right; Ișalnița, Titu, Stâlpu 1, Stâlpu 2 lost), mean stage acc 80 → 75%, mean |modules err| 105 → 154 d (Văcărești +108 → +332, Titu +250 → +274, Giurgiu +95 → −115; Ișalnița +150 → +90, Teiuș −7 → +43). No false modules on Tismana 1/2, Rovinari (0 ha throughout). Reverted to `rf4`, outputs re-run, check-run back to 80% / 105 d / 14/15. Code and its 3 params not merged: archived on branch `pipeline/p25-monthly-p16-stage` (`a9dda6a`, local), so `main`'s params hash is unchanged.
+- **Why it fails:** one median composite per month is too noisy for a month-to-month plateau test: Titu Aug 27.4 → Sep 4.8 → Oct 26.1 ha (and 0 ha Sep–Oct 2025 on a 2023 park), Stâlpu 1/2 swing 7–40 ha month to month, Văcărești 166 → 88 → 75 ha Aug–Oct; Ișalnița 74.5 → 78.4 (+5%) passes as a plateau while still building. Lazuri alone is clean (0 ha to 2025, 33.6 → 43.8 → 41.9 ha in 2026).
+- **Also seen in the series (external review 2026-12-11, checked):** P16 false positives on parks without panels: Tismana 1 166 ha Aug 2022, 35–51 ha 2024–25; Rovinari 83–86 ha (Aug 2022, Sep 2024); Cornățelu 74.5 ha Apr 2026. The detector is trained on summer-2026 samples only; that, not smoothing, is the bottleneck.
+- **Not checked / risks:** autumn drop on several parks (low sun / few scenes per composite?) not investigated; not rescued (any smoothing or season restriction would be picked after seeing these numbers).
+- **Commit:** pipeline/p25-monthly-p16-stage
+
 ## 2026-12-11 · P24 · Density back to quantile: log_area (P21a) loses out-of-sample
 - **Done:** `mwp.density_model: log_area` → `quantile` (code kept as an option); all 18 outputs re-run from cache; check-run `data/check_runs/2026-12-11_77d4d97-dirty.md` (dirty = this param).
 - **Why (external review brief 2026-12-11, every number re-computed offline here):** 21 OSM MWp test parks (never used to choose P21a, same production calibration): quantile median |err| **31.0%**, inside **11/21**; log_area 67.5%, **2/21**; parks ≥ 20 MW: quantile mean 31.2%, inside 7/11; log_area 45.2%, 2/11. P23: quantile Răscăeți +2.6%, Mihăilești −1.4%, Ariceștii +48.6% (+13.3% and inside vs NEPI's 48.8); log_area +8.0 / +9.9 / +69.5%. The log fit (2.306 − 0.257 ln ha) extrapolates to 0.77 MWp/ha at 400 ha and 0.62 at 700 ha, and its residual band is in-fit, so too narrow. P21a's 24.3 → 19.7% gain was in-sample overfit.
