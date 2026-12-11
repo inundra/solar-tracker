@@ -16,6 +16,11 @@ Template:
 
 ---
 
+## 2026-12-11 · ON6 · Two-tile parks: mask per tile, keep the larger (rule before scoring)
+- **Why:** per-tile masks of the same datatakes disagree: Teiuș T34TFS 15.3 ha vs T34TGS 52.5 ha (82 / 81 clear dates each); Stâlpu 2 T35TML 25.1 vs T35TMK 38.8 ha. The larger matches what S2 shows (Teiuș ~55 ha of panel blocks, Stâlpu 2 OSM outline 44 ha). The tile mean (ON2) sits in between (32.9 / 36.4). Each tile has its own L2A atmospheric correction; the P16 detector is sensitive to it.
+- **Rule:** on a park whose window has more than one tile, `make` runs once per tile (separate requests: classifying both tiles in one request exceeds the EE memory limit at Teiuș) and keeps the larger area. Single-tile parks unchanged. Favours recall: the detector undercounts on every new park (P18). In-sample (6 two-tile parks); no OSM test park can check it (only 2 have a second tile, 5 and 2 scenes). Kept if check-run mean |MWp err| falls and no two-tile park's mask exceeds its S2-visible panel area (visual check on the largest change).
+- **Commit:** pipeline/overnight
+
 ## 2026-12-11 · ON5 · Regional drought guard for clearings (rule before scoring)
 - **Why:** Tismana 1 clearing −430 d is the dry 2024 summer (inspection 2026-12-11: the whole landscape browns, inside and outside the outline); Rovinari −228 d likely the same. No lead rule reaches TRACK parks (ON4).
 - **Change:** extract adds `ring_ndvi` = mean NDVI of the clear pixels from 200 m to 1.5 km outside the outline (`s2.ring_m`), one extra NDVI-only reduce per scene. A clearing hit also needs the ring NOT below (1 − `stage.ring_drop` 0.25) × its same-month median of earlier years. Thresholds set from the idea, not tuned. Old caches (no ring) behave as before.
