@@ -68,7 +68,7 @@ sites:
     s1_orbit: 7           # fixed 2026-12-09: most distinct dates 2022-01-01..2026-12-09 (7:205 109:205 131:204 36:1); ties -> lowest
     atr_id: null
     reported_mwp: 52      # Simtel, commissioned Nov 2025, former CET Giurgiu ash platform (83 ha site incl. a ~16 ha lake)
-    calibration: false    # out-of-sample check park: never used to fit the density
+    calibration: true     # ON3 2026-12-11: every MWp park calibrates except known mask misses (Titu, Teius); still scored LOO
     reported_source: https://economedia.ro/compania-romaneasca-simtel-pune-in-functiune-un-parc-fotovoltaic-dezvoltat-la-giurgiu-pe-fosta-platforma-de-zgura-si-cenusa-productia-anuala-estimata-ar-acoperi-consumul-pentru-27-000-de-gospodarii.html
     # Drawn 2026-12-09 by the agent from S2 summer 2023 vs 2026 (location from OSM "CET" stop, Sos. Sloboziei, + press): one new
     # panel block west of the ash lake, absent 2023. Fence + ~150 m, lake inside. Not from ground truth. Medium-high confidence.
@@ -95,7 +95,7 @@ sites:
     s1_orbit: 131  # most distinct dates 2022-01-01..2026-12-11: 131:206, 109:205, 58:200, 36:1; ties lowest
     atr_id: null
     reported_mwp: 48  # 48 MWp DC / 38 MW AC, grid-connected ~June 2026
-    calibration: false    # P18 fix 2 (calibrate on it) tried and rejected 2026-12-11: held-out mean |MWp err| 48.5% -> 50.8%
+    calibration: true     # ON3 2026-12-11: every MWp park calibrates except known mask misses (Titu, Teius); still scored LOO
     reported_source: https://economedia.ro/grecii-de-la-motor-oil-pun-in-functiune-proiectul-fotovoltaic-din-buzau-preluat-de-la-nepotul-lui-marcel-ciolacu-au-inceput-testele-la-centrala-de-63-mw-cu-stocare.html
     # OSM osm-w1530761806 outline + 200 m, minus the Stâlpu 2 outline (adjacent block). © OpenStreetMap contributors, ODbL. AOI 97 ha.
     geometry: [[[26.73061, 45.09261], [26.73095, 45.09354], [26.7311, 45.09379], [26.73153, 45.09429], [26.73083, 45.0944], [26.73012, 45.09438], [26.72944, 45.09421], [26.72886, 45.09392], [26.72841, 45.09352], [26.72819, 45.09319], [26.72764, 45.09198], [26.72758, 45.09172], [26.72733, 45.0913], [26.72721, 45.091], [26.72641, 45.09028], [26.72516, 45.08923], [26.72377, 45.08793], [26.7224, 45.08677], [26.72212, 45.0863], [26.72203, 45.08567], [26.72217, 45.08512], [26.72251, 45.08467], [26.72667, 45.0815], [26.72724, 45.08124], [26.72793, 45.08109], [26.72864, 45.08109], [26.72934, 45.08122], [26.72995, 45.08149], [26.73769, 45.0861], [26.73813, 45.08657], [26.73823, 45.08675], [26.73835, 45.08731], [26.73824, 45.08781], [26.7379, 45.08832], [26.73776, 45.08845], [26.7358, 45.0873], [26.73061, 45.09261]]]
@@ -106,7 +106,7 @@ sites:
     s1_orbit: 131  # most distinct dates 2022-01-01..2026-12-11: 131:206, 109:205, 58:200, 36:1; ties lowest
     atr_id: null
     reported_mwp: 63  # 63 MWp DC / 48 MW AC, trial operation ~July 2026
-    calibration: false    # P18 fix 2 (calibrate on it) tried and rejected 2026-12-11: held-out mean |MWp err| 48.5% -> 50.8%
+    calibration: true     # ON3 2026-12-11: every MWp park calibrates except known mask misses (Titu, Teius); still scored LOO
     reported_source: https://www.energynomics.ro/en/the-greek-company-more-is-beginning-testing-of-its-stalpu-2-pv-bess-hybrid-project-in-buzau
     # OSM osm-w1530761807 outline + 200 m, minus the Stâlpu 1 outline (adjacent block). Not trained on (osm_panels.drop). © OpenStreetMap contributors, ODbL. AOI 96 ha.
     geometry: [[[26.72978, 45.0908], [26.73002, 45.09115], [26.73016, 45.09168], [26.73061, 45.09261], [26.7358, 45.0873], [26.73385, 45.08614], [26.73441, 45.08579], [26.73506, 45.08558], [26.73577, 45.0855], [26.73648, 45.08557], [26.73714, 45.08577], [26.74271, 45.08905], [26.74312, 45.08947], [26.74334, 45.08995], [26.74336, 45.09046], [26.74317, 45.09095], [26.73834, 45.09746], [26.73781, 45.09783], [26.73718, 45.09808], [26.73648, 45.09819], [26.73577, 45.09816], [26.73502, 45.09796], [26.73067, 45.09619], [26.72974, 45.09562], [26.72893, 45.09473], [26.72848, 45.09399], [26.72808, 45.09285], [26.72809, 45.09235], [26.72829, 45.09186], [26.72963, 45.09044], [26.72978, 45.0908]]]
@@ -117,7 +117,7 @@ sites:
     s1_orbit: 7  # most distinct dates 2022-01-01..2026-12-11: 109:205, 7:205, 131:204, 36:1; ties lowest
     atr_id: null
     reported_mwp: 169.4  # 169.4 MWp, energised ~June 2026, inaugurated 2026-09-16
-    calibration: false    # P18 fix 2 (calibrate on it) tried and rejected 2026-12-11: held-out mean |MWp err| 48.5% -> 50.8%
+    calibration: true     # ON3 2026-12-11: every MWp park calibrates except known mask misses (Titu, Teius); still scored LOO
     reported_source: https://www.energynomics.ro/en/nofar-energy-inaugurates-the-315-mwp-iepuresti-and-ghimpati-solar-parks-and-announces-280-mw-860-mwh-storage-projects/
     # OSM osm-w1424251381 outline + 200 m. © OpenStreetMap contributors, ODbL. AOI 300 ha.
     geometry: [[[25.88585, 44.2204], [25.89594, 44.21861], [25.89667, 44.21862], [25.89737, 44.21879], [25.8998, 44.21969], [25.90248, 44.21985], [25.90315, 44.22003], [25.90372, 44.22033], [25.904, 44.22057], [25.90766, 44.22428], [25.91077, 44.22607], [25.91118, 44.22649], [25.91141, 44.22697], [25.91145, 44.22747], [25.91128, 44.22797], [25.91093, 44.22841], [25.91043, 44.22876], [25.90173, 44.23228], [25.90096, 44.2324], [25.90026, 44.23236], [25.89959, 44.23218], [25.89903, 44.23187], [25.89876, 44.23164], [25.8972, 44.23005], [25.89667, 44.23], [25.89609, 44.23027], [25.89462, 44.23064], [25.8941, 44.23104], [25.89344, 44.23132], [25.88979, 44.23223], [25.8869, 44.23231], [25.8862, 44.23222], [25.88557, 44.232], [25.88505, 44.23165], [25.88469, 44.23122], [25.88442, 44.23063], [25.88429, 44.23059], [25.88381, 44.23082], [25.88287, 44.23111], [25.88035, 44.23144], [25.87964, 44.23139], [25.87899, 44.2312], [25.87843, 44.23089], [25.87801, 44.23048], [25.87781, 44.2301], [25.8762, 44.22565], [25.87622, 44.22515], [25.87643, 44.22468], [25.87684, 44.22425], [25.87739, 44.22392], [25.87811, 44.22371], [25.88407, 44.22269], [25.88395, 44.22213], [25.88407, 44.22161], [25.88438, 44.22115], [25.88485, 44.22077], [25.88543, 44.22051], [25.88585, 44.2204]]]
@@ -128,7 +128,7 @@ sites:
     s1_orbit: 7  # most distinct dates 2022-01-01..2026-12-11: 109:205, 131:205, 7:205, 36:1; ties lowest
     atr_id: null
     reported_mwp: 146  # 146 MWp, staged grid feed-in ~Aug 2026, inaugurated 2026-09-16
-    calibration: false    # P18 fix 2 (calibrate on it) tried and rejected 2026-12-11: held-out mean |MWp err| 48.5% -> 50.8%
+    calibration: true     # ON3 2026-12-11: every MWp park calibrates except known mask misses (Titu, Teius); still scored LOO
     reported_source: https://www.energynomics.ro/en/nofar-energy-inaugurates-the-315-mwp-iepuresti-and-ghimpati-solar-parks-and-announces-280-mw-860-mwh-storage-projects/
     # OSM osm-w1424251380 ('Parc Fotovoltaic Bulbucata', operator Nofar) outline + 200 m. © OpenStreetMap contributors, ODbL. AOI 207 ha.
     geometry: [[[25.81501, 44.25854], [25.82749, 44.25402], [25.82818, 44.25393], [25.83399, 44.25438], [25.83469, 44.2546], [25.83528, 44.25496], [25.83568, 44.25544], [25.83622, 44.25637], [25.83711, 44.25646], [25.83775, 44.25667], [25.83833, 44.25705], [25.83926, 44.2579], [25.83951, 44.25837], [25.83957, 44.25888], [25.83943, 44.25938], [25.83911, 44.25983], [25.83891, 44.26], [25.82753, 44.26799], [25.8269, 44.26823], [25.82614, 44.26834], [25.82361, 44.26839], [25.82292, 44.26826], [25.82232, 44.268], [25.82201, 44.26778], [25.81403, 44.26112], [25.81374, 44.26066], [25.81364, 44.26015], [25.81373, 44.25965], [25.81402, 44.25919], [25.81448, 44.2588], [25.81501, 44.25854]]]
@@ -142,7 +142,7 @@ sites:
     s1_orbit: 7  # most distinct dates 2022-01-01..2026-12-11: 109:205, 7:205, 131:204, 36:1; ties lowest
     atr_id: null
     reported_mwp: 63  # 63 MW installed, ~88 ha, ~120,000 panels, commissioned 2023-07-31
-    calibration: false
+    calibration: true     # ON3 2026-12-11: every MWp park calibrates except known mask misses (Titu, Teius); still scored LOO
     reported_source: https://www.enelgreenpower.com/media/press/2023/08/enel-green-power-romania-commissioned-its-largest-photovoltaic-park
     # Drawn 2026-12-11 by agent on S2 (press: Călugăreni, ~2 km long, 88 ha): the 2023 half of a panel block ~12 km S of the village; a 2024-26 southern extension left outside. Medium confidence on identity. AOI 140 ha.
     geometry: [[[25.96094, 44.09801], [25.98594, 44.09801], [25.98575, 44.09168], [25.96094, 44.09168], [25.96094, 44.09801]]]
@@ -153,7 +153,7 @@ sites:
     s1_orbit: 29  # most distinct dates 2022-01-01..2026-12-11: 102:204, 29:204, 80:204, 153:203; ties lowest
     atr_id: null
     reported_mwp: 55  # 55 MWp, works Oct 2025 - Oct 2026, not yet energised Nov 2026
-    calibration: false
+    calibration: true     # ON3 2026-12-11: every MWp park calibrates except known mask misses (Titu, Teius); still scored LOO
     reported_source: https://www.romania-insider.com/business/r-power-completes-construction-55-mwp-solar-farm
     # Drawn 2026-12-11 by agent on S2 autumn 2026 vs 2023: a new block on the N edge of Satu Mare city. Medium confidence on identity. AOI 55 ha.
     geometry: [[[22.85585, 47.84551], [22.86147, 47.84618], [22.86803, 47.83675], [22.86214, 47.83489], [22.85585, 47.84551]]]
