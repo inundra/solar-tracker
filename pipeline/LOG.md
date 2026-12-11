@@ -16,6 +16,12 @@ Template:
 
 ---
 
+## 2026-12-11 · ON4 · Clearing picks (rule before scoring)
+- **Why:** clearings are early on 7 of 9 monthly-GT parks by 190–430 d (Tismana 1 −430, Stâlpu 2 −285, Rovinari / Văcărești −228, Giurgiu −200, Teiuș −198). `decide` takes the **first** lasting vegetation-loss run within `max_lead_days` (548) before modules.
+- **Candidates (in-sample, offline on the caches):** CL1 `stage.clearing_pick: last` (the qualifying run closest before modules: the works clearing precedes the panels; earlier runs are farming / drought); CL2 `max_lead_days` 365. Adopt one if mean |clearing err| falls, mean stage acc does not fall and current stage stays 14/15.
+- **Result (check-runs in `data/overnight/variants/`):** baseline stage 80%, |clearing| 189 d. **CL1** 76%, 226 d (Ișalnița 85 → 44%, clearing +543 d; Giurgiu 71 → 82%): rejected. **CL2** 80%, 201 d (Giurgiu 71 → 85%, Văcărești 77 → 86%, but Ișalnița 85 → 62%, clearing +393 d): rejected. Code and param removed. The two worst clearings (Tismana 1 −430, Rovinari −228) are TRACK parks without modules, so no lead rule reaches them; they need a drought / regional guard (vegetation outside the AOI, not extracted).
+- **Commit:** pipeline/overnight
+
 ## 2026-12-11 · ON3 · Density calibrated on every park with a reported MWp (rule before the leak-free run)
 - **Why:** P18 fix 2 was rejected on masks that cut the tile-edge parks (ON2). With fixed masks, LOO over the 10 parks with an estimate (scratch `mwp_eval.py`, already seen, so in-sample): current calibration mean |err| 33.5%, median 33.9%, inside 0/10, bias −23%; all MWp parks except Titu / Teiuș 32.9%, 34.9%, 3/10, −3%; all MWp parks 32.9%, 23.7%, 5/10, +8%.
 - **Rule:** calibration = every park with a reported MWp except those whose mask is known to miss panels (Titu ~60% caught, S2 check 2026-12-08; Teiuș tracker rows); i.e. add Giurgiu, Stâlpu 1, Stâlpu 2, Iepurești, Ghimpați, Călugăreni, Lazuri. Leak-free masks of the 7 in `without_isalnita/`, `without_titu/`, `without_vacaresti/`. Kept if check-run mean |MWp err| does not rise and coverage rises.
