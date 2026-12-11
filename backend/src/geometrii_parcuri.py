@@ -17,7 +17,10 @@ MARGINE_M, LATURA_MIN_M = 350, 1600   # la fel ca în imagini_sentinel.py
 
 
 def poligon(pid):
-    f = RAD / "validare" / "proiecte_cartate" / f"{pid}.geojson"
+    # conturul din fișa parcului (model sau trasat pe imagine), altfel cel din setul de validare
+    f = RAD / "backend" / "date_brute" / "contururi" / f"{pid}.geojson"
+    if not f.exists():
+        f = RAD / "validare" / "proiecte_cartate" / f"{pid}.geojson"
     if not f.exists():
         return None
     g = json.loads(f.read_text())
@@ -50,6 +53,8 @@ def main():
         lat = im["latura_m"]
         b = (cx - lat / 2, cy - lat / 2, cx + lat / 2, cy + lat / 2)
         colt = lambda x, y: [round(v, 6) for v in reversed(inv.transform(x, y))]
+        if im.get("bbox"):   # decupajul dat explicit (fișele refăcute pe tot parcul)
+            b = im["bbox"]
         rez[pid] = {
             "colturi": [colt(b[0], b[3]), colt(b[2], b[3]), colt(b[2], b[1]), colt(b[0], b[1])],
             "poligon": [[[round(y, 6), round(x, 6)] for x, y in inel] for inel in inele] if inele else None,
