@@ -70,3 +70,7 @@ def test_window_since_modules_drops_earlier_scenes():
 def test_window_since_modules_keeps_at_least_min_obs_scenes():
     df = frame([("S2", "2026-05-01", "may", True), ("S2", "2026-07-01", "jul", True), ("S2", "2026-10-20", "oct", True)])
     assert panelmask.window(df, P, "2026-09-01") == ["jul", "oct"]  # only oct since modules: latest min_obs (2) instead
+
+
+def test_by_tile_groups_scene_ids_by_mgrs_tile():
+    assert panelmask.by_tile(["a_T34TFS", "a_T34TGS", "b_T34TFS"]) == [["a_T34TFS", "b_T34TFS"], ["a_T34TGS"]]

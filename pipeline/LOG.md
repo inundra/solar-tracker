@@ -16,6 +16,14 @@ Template:
 
 ---
 
+## 2026-12-11 · ON6 · Per-tile mask adopted (MWp 30.3 → 24.3%, inside 4 → 5 of 11, in-sample)
+- **Done:** `panelmask.make` runs once per MGRS tile (`by_tile`) and keeps the larger area; `per_tile_ha` recorded in the mask JSON. Own + leak-free (`without_isalnita/titu/vacaresti`) masks regenerated for the 6 two-tile parks; test `test_by_tile_groups_scene_ids_by_mgrs_tile`.
+- **Why:** see the ON6 rule entry below (tiles of one datatake classify differently).
+- **Result:** check-run (`data/overnight/variants/ON6_pertile.md`): mean |MWp err| 30.3 → **24.3%**; inside interval 4 → **5/11**. Teiuș −33.6 → +2.3%, Stâlpu 1 −38.0 → −22.6%, Stâlpu 2 −36.2 → −32.0%, Giurgiu +4.3 → −1.3%, Iepurești +6.8 → +1.3%, Lazuri −4.2 → −9.4%, Călugăreni +72.5 → +63.5% (narrower density interval). Stage 80%, |clearing| 189 d, |modules| 105 d, current stage 14/15: unchanged. Visual check (Teiuș, largest change, `data/inspect/teius_p16mask.png`): kept-tile mask covers both array blocks, nothing on the fields → rule met, adopted.
+- **Not checked / risks:** in-sample (rule chosen with these parks in view); "keep the larger" could over-count where one tile has false positives (none seen at Teiuș). Lazuri moved away from truth (−4 → −9%).
+- **Next:** remaining big MWp errors are Văcărești +53%, Călugăreni +64% (over) and Titu −43%, Ghimpați −30% (under).
+- **Commit:** pipeline/overnight
+
 ## 2026-12-11 · ON6 · Two-tile parks: mask per tile, keep the larger (rule before scoring)
 - **Why:** per-tile masks of the same datatakes disagree: Teiuș T34TFS 15.3 ha vs T34TGS 52.5 ha (82 / 81 clear dates each); Stâlpu 2 T35TML 25.1 vs T35TMK 38.8 ha. The larger matches what S2 shows (Teiuș ~55 ha of panel blocks, Stâlpu 2 OSM outline 44 ha). The tile mean (ON2) sits in between (32.9 / 36.4). Each tile has its own L2A atmospheric correction; the P16 detector is sensitive to it.
 - **Rule:** on a park whose window has more than one tile, `make` runs once per tile (separate requests: classifying both tiles in one request exceeds the EE memory limit at Teiuș) and keeps the larger area. Single-tile parks unchanged. Favours recall: the detector undercounts on every new park (P18). In-sample (6 two-tile parks); no OSM test park can check it (only 2 have a second tile, 5 and 2 scenes). Kept if check-run mean |MWp err| falls and no two-tile park's mask exceeds its S2-visible panel area (visual check on the largest change).

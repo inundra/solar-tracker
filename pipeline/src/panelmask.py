@@ -40,6 +40,14 @@ def window(df: pd.DataFrame, p: dict, since: str | None = None) -> list[str]:
     return o.sort_values(["date", "system_index"]).drop_duplicates("system_index")["system_index"].tolist()
 
 
+def by_tile(scenes: list[str]) -> list[list[str]]:
+    """Scene ids grouped by MGRS tile (system:index ends with it), in first-seen order."""
+    out: dict[str, list[str]] = {}
+    for sid in scenes:
+        out.setdefault(sid.rsplit("_", 1)[-1], []).append(sid)
+    return list(out.values())
+
+
 def by_date(scenes: list[str]) -> list[list[str]]:
     """Scene ids grouped by datatake (system:index starts with the sensing time), in order."""
     out: dict[str, list[str]] = {}
@@ -61,6 +69,12 @@ def make(site: dict, scenes: list[str], p: dict, clf=None, panel: int | None = N
     Area summed on the first scene's 10 m UTM grid, as extract does per scene."""
     import ee
 
+    tiles = by_tile(scenes)
+    if len(tiles) > 1:  # ON6: one request per tile (both in one exceed EE memory at Teius), keep the larger:
+        # a tile's own atmospheric correction can hide panels from the detector (Teius 15 vs 52 ha)
+        res = [make(site, g, p, clf, panel, aoi) for g in tiles]
+        best = max(res, key=lambda r: r["panel_ha"] or 0)
+        return {**best, "scenes": scenes, "per_tile_ha": [r["panel_ha"] for r in res]}
     if clf is None:
         clf, _ = classify.for_site(site["id"], p)
     if clf is None:
