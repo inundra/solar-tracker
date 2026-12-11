@@ -16,6 +16,31 @@ Template:
 
 ---
 
+## 2026-12-12 · P28 · v2 monthly stage model: scored once, **rejected** (78.3% < 80%)
+- **Done:** `python -m checks.check_v2` once, at `7db870a` (rule committed and pushed before the run). Tables `data/check_runs/v2_score.md`, `v2_months.csv`.
+- **Result:**
+
+| Park | Months | v1 | v2 (RF only) | v2 (decoded) |
+|---|---|---|---|---|
+| Văcărești | 35 | 77% | 86% | **94.3%** |
+| Stâlpu 2 | 35 | 71% | 94% | **94.3%** |
+| Ișalnița | 34 | 85% | 91% | **94.1%** |
+| Rovinari | 32 | 84% | 100% | **93.8%** |
+| Tismana 1 | 32 | 59% | 88% | **90.6%** |
+| Tismana 2 | 32 | 97% | 88% | 90.6% |
+| Titu | 34 | 88% | 65% | 73.5% |
+| Giurgiu | 34 | 71% | 71% | 67.6% |
+| Teiuș | 34 | 91% | 35% | **5.9%** |
+| **Mean over parks** | | **80.3%** | 79.8% | **78.3%** |
+
+  Pooled over 302 months: 78.1%. v2 ≥ v1 on 5 of 9 parks (Văcărești, Stâlpu 2, Ișalnița, Rovinari, Tismana 1) and ≥ 90% on 6 of 9, but the mean is below 80%, so **the rule fails: v1 stays the reported figure; the 90% target is not reached.**
+- **Why it fails (read after the score, nothing changed):** Teiuș: the RF calls it built only in scattered months (Alba, hilly; no training park looks like it), and the forward-only decoder never leaves `neînceput`: one park lost almost entirely. Giurgiu: called built from 2024-06, ~9 months early. Titu: `construit` ~4 months early (trackers, faint panels).
+- **Not checked / risks:** any fix to the decoder (e.g. a floor on the advance probability, or deciding `construit` from the RF alone) would be chosen after seeing these parks: it must be scored on new parks with ground truth, not these 9.
+- **Next:** v2 is worth keeping as a second opinion (it is better than v1 on the Gorj dumps and on Văcărești / Stâlpu 2); score a fixed decoder on 3–5 new parks once the validation team labels them.
+- **Commit:** claude/project-thread-1420b7
+
+---
+
 ## 2026-12-12 · P28 · v2 monthly stage model from AWS Sentinel-2 (rule before scoring)
 - **Why:** the human asked for a real monthly stage accuracy of at least 90%. v1 is at 80% (in-sample, 9 parks) and its pixel classifier has hit its ceiling (P27). v2 changes the unit of decision: a supervised model on **monthly park-level features**, plus a decoder that never moves a park back to an earlier stage.
 - **Data (no Earth Engine):** `experiments/v2_monthly/extract_aws.py` reads S2 L2A COGs from the public AWS bucket `sentinel-cogs` (Element 84, `boa_offset_applied` = true), one MGRS tile per park, 2023-01 to 2026-12, SCL mask (clear = 4, 5, 6), scene kept if ≥ 80% of the AOI is clear. Per scene: 10/25/50/75/90th percentiles + std of NDVI, NDBI, BSI, brightness, blue/red, B2, B8, B11, B12 inside the AOI; the same medians in a 200–1000 m ring (weather / drought reference); shares of low-NDVI, panel-like and bare-like pixels. Cache `data/v2_aws/<site>.csv` (21 parks, 136–282 clear scenes each).
