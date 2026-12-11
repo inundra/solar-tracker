@@ -16,6 +16,14 @@ Template:
 
 ---
 
+## 2026-12-11 · docs · explain.md; stale coverage and Ariceștii lines fixed
+- **Done:** `explain.md`: long explanation of v1 (`458e29e`): outputs, rules, each step (data, extraction, classifier, change zone, stage logic, P16 detector and mask, MWp, evidence, time-lapse), scoring, current results, the steps that shaped v1, rejected ideas with their lesson, limits, v2; linked from the README layout. README / CONTRACT MWp coverage sentence 9/21 (43%), 0 of 4, ~27% → 11/21 (52%; 7/11 = 64% at ≥ 20 MW), 5 of 11 scored, both fresh parks inside, ~31% / 24%. APPROACH: Ariceștii marked void (pre-2022 park), not "identity doubtful".
+- **Why:** the human asked for one detailed explanation document and the doc-lag fixes.
+- **Not checked / risks:** the hand-in zip carries its own copy of CONTRACT.md, still with the old 9/21 sentence (the outputs and CITESTE.txt are current).
+- **Commit:** pipeline/explain-doc
+
+---
+
 ## 2026-12-11 · Hand-in zip rebuilt at 458e29e (v1 frozen)
 - **Done:** all 18 outputs re-run from cache at clean `458e29e` (params `8072bacb406b`); check-run `data/check_runs/2026-12-11_458e29e.md` (stage 80%, modules 105 d, current stage 14/15, unchanged vs `7401eb8`). GIFs made for rascaeti and mihailesti; `data/handin/mwitness_pipeline_outputs_458e29e.zip` (92.6 MB): 17 outputs (all valid against CONTRACT.schema.json, same commit and params hash), 17 GIFs, check-run, CONTRACT + schema, CITESTE.txt. Older zips kept beside it.
 - **Why:** density back to quantile (P24) and the 2 fresh parks since the `7401eb8` zip.
