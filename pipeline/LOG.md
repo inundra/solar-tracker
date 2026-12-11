@@ -16,6 +16,11 @@ Template:
 
 ---
 
+## 2026-12-11 · P23 · TZ-SAM search; scoring rule for the 3 fresh parks (before extraction)
+- **TZ-SAM 2025Q3** (`projects/sat-io/open-datasets/TZERO/TZ-SOLAR-2025Q3_ANALYSIS_POLYGONS`, newest in EE; Romania bbox, ≥ 25 ha, `constructed_after` ≥ 2024-09): 12 clusters, all already used, outside Romania, or not usable: Butimanu 219 ha (Ingka 300 MWp, due April 2027), Borăscu GJ 35 ha and Mândra BV 28 ha (no public MWp found). The dataset ends Sep 2025, so it cannot show 2026 parks. `data/p23/tzsam_new.json`.
+- **Scoring rule (human: score the 3 now):** pipeline frozen at this commit (params unchanged); each of `rascaeti`, `mihailesti`, `aricestii`: extract → `changezone` → re-extract with zone → `osmpanels mask` → `src.run`, one park per command; then `/check-run` and report the 3 rows **once**, as out-of-sample. Nothing is tuned on them afterwards. MWp error vs press (`reported_mwp`, DC where given); stage / dates have no monthly GT for them (press month only, noted). 3 < the P23 minimum of 5: read as an early signal, not the honest score.
+- **Commit:** pipeline/p23-fresh-parks
+
 ## 2026-12-11 · P23 · Slobozia and Țăndărei not located
 - **Slobozia:** the panel strips at ~25.88 E, 43.87 N are already there in summer 2023 (`data/inspect/p23_slobozia_z_2023.png` vs `p23_slobozia_z.png`): Samsung's 2013 park, not Nofar's. The 2023 vs 2026 overview (±0.07°, `p23_slobozia_2023.png` / `p23_slobozia.png`) shows no other new panel block; Nofar's 73.6 MWp park is elsewhere or not built by Jul–Sep 2026.
 - **Țăndărei:** a ±0.18° 2026 view (`p23_tandarei_w.png`, ~32 m / px) is too coarse to spot a ~50 ha park; not found.
