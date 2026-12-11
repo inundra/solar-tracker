@@ -140,7 +140,8 @@ function initHarta() {
   const RO = L.latLngBounds([43.6, 20.2], [48.3, 29.8]);
   // la vest, marginea e mai mare: acolo stă panoul de filtre, care acoperă o parte din hartă
   const LIMITE = L.latLngBounds([43.0, 15.5], [48.9, 30.9]);
-  harta = L.map("harta", { zoomSnap: 0.25, scrollWheelZoom: true, zoomControl: false,
+  harta = L.map("harta", { zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 70, wheelDebounceTime: 25, scrollWheelZoom: true, zoomControl: false,
+    preferCanvas: true,                // contururile, masca și punctele se desenează pe canvas, nu ca mii de noduri SVG
     maxBounds: LIMITE, maxBoundsViscosity: 1.0 }).setView([45.85, 25.6], 7);
   const zoomMinim = () => harta.setMinZoom(Math.max(5, harta.getBoundsZoom(LIMITE, false) - 0.25));
   zoomMinim();
@@ -150,9 +151,9 @@ function initHarta() {
   L.control.zoom({ position: "bottomright" }).addTo(harta);
   // relieful (Copernicus DEM, umbrit în backend/src/relief_romania.py) e fundalul: merge fără internet
   harta.createPane("relief").style.zIndex = 150;
-  L.imageOverlay("harta/relief.png", [[43, 19], [49, 31]], { pane: "relief", interactive: false }).addTo(harta);
-  // peste relief, mozaicul Sentinel-2 de vară (backend/src/mozaic_romania.py), întunecat ca restul interfeței
-  L.imageOverlay("harta/satelit.webp", [[43.4, 20.0], [48.5, 30.0]], { pane: "relief", interactive: false, className: "fundal-sat" }).addTo(harta);
+  // relieful și mozaicul Sentinel-2, lipite și tăiate în dale (backend/src/dale_harta.py): fluid la zoom, merge fără internet
+  L.tileLayer("harta/dale/{z}/{x}/{y}.webp", { pane: "relief", minNativeZoom: 5, maxNativeZoom: 9, maxZoom: 18,
+    bounds: [[43, 19], [49, 31]], keepBuffer: 4, updateWhenZooming: false }).addTo(harta);
   fundalSatelit(harta);
   stratDetaliu = L.layerGroup().addTo(harta);
   harta.on("zoomend moveend", detaliiZoom);
