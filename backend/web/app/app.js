@@ -414,14 +414,16 @@ function construiesteVizor(p, im) {
     $("#det-dovezi").hidden = !p.stadii_adevar.length;
     return null;
   }
-  const C = im.cadre, n = C.length, lunar = im.tip === "adevar";
+  const C = im.cadre, n = C.length, lunar = im.tip === "adevar" || im.tip === "model";
   const contur = (im.contur || []).map(inel => `<polygon points="${inel.map(([x, y]) => `${x},${y}`).join(" ")}" fill="none" stroke="#ffffff" stroke-width="${im.px / 220}" stroke-dasharray="${im.px / 80} ${im.px / 160}"/>`).join("");
+  const vecini = (im.vecini || []).map(v => v.contur.map(inel => `<polygon points="${inel.map(([x, y]) => `${x},${y}`).join(" ")}" fill="none" stroke="#ffffff" stroke-opacity=".45" stroke-width="${im.px / 300}" stroke-dasharray="${im.px / 160} ${im.px / 160}"/>`).join("")
+    + `<text x="${v.eticheta[0]}" y="${v.eticheta[1]}" fill="#ffffff" fill-opacity=".8" font-size="${im.px / 28}" text-anchor="middle" style="paint-order:stroke" stroke="#000" stroke-opacity=".6" stroke-width="${im.px / 200}">${esc(v.nume)}</text>`).join("");
   const barM = im.latura_m >= 2000 ? 1000 : 500;
   const culoare = c => c.stadiu ? ETAPE[c.stadiu].c : "var(--s-panouri)";
   loc.innerHTML = `<div class="vizor" id="vizor">
       <img class="inainte" alt="">
       <img class="acum" alt="Imagine Sentinel-2 a parcului">
-      <svg viewBox="0 0 ${im.px} ${im.px}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${contur}</svg>
+      <svg viewBox="0 0 ${im.px} ${im.px}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${vecini}${contur}</svg>
       <div class="linie" hidden></div>
       <div class="eticheta st" id="et-st"></div><div class="eticheta dr" id="et-dr" hidden></div>
       <div class="scala" style="width:${(100 * barM / im.latura_m).toFixed(1)}%"><i></i>${barM === 1000 ? "1 km" : "500 m"}</div>
@@ -439,7 +441,9 @@ function construiesteVizor(p, im) {
     <div class="axa"><span>${esc(luna(C[0].luna))}</span><span>${esc(luna(C[n - 1].luna))}</span></div>
     ${lunar ? `<div class="leg">${Object.keys(ETAPE).map(etapa).join("")}</div>` : ""}
     <p class="sursa">${lunar ? "O imagine pe lună" : "Câte o imagine de vară pe an"}, Copernicus Sentinel-2, 10 m pe pixel.
-      ${contur ? "Linia albă punctată e gardul parcului." : ""}</p>`;
+      ${im.tip === "model" ? "Etapa din fiecare lună e verificată pe imagine." : im.tip === "adevar" ? "Etapele lunare sunt verificate de mână (setul de validare)." : ""}
+      ${contur ? `Linia albă punctată e conturul parcului${im.contur_sursa ? ": " + esc(im.contur_sursa) : ""}.` : ""}
+      ${vecini ? "Linia subțire e parcul vecin." : ""}</p>`;
 
   const v = $("#vizor"), acum = v.querySelector(".acum"), inainte = v.querySelector(".inainte"), linie = v.querySelector(".linie");
   const tl = $("#timeline"), taie = $("#taie"), play = $("#v-play");
@@ -490,7 +494,7 @@ function construiesteVizor(p, im) {
 
   // tabelul de dovezi: etapele din setul de adevăr, legate de imagini după lună
   const idx = Object.fromEntries(C.map((c, k) => [c.luna, k]));
-  const st = p.stadii_adevar.length ? p.stadii_adevar : C.map(c => ({ luna: c.luna, stadiu: null, data_imagine: c.data, id_imagine: c.id_imagine }));
+  const st = p.stadii_adevar.length ? p.stadii_adevar : C.map(c => ({ luna: c.luna, stadiu: c.stadiu || null, data_imagine: c.data, id_imagine: c.id_imagine }));
   const tb = $("#tabel-dovezi tbody");
   tb.innerHTML = st.slice().reverse().map(s => {
     const k = idx[s.luna];
