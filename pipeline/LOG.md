@@ -16,6 +16,16 @@ Template:
 
 ---
 
+## 2026-12-11 · P26 · Grassland drought reference, one-park sanity test (Tismana 1): fails its rule
+- **Why:** ON5's ring was mostly forest (2024 drop 8%). External review brief 2026-12-11: try WorldCover grassland only, sanity-test on Tismana 1 first, freeze if it fails.
+- **Rule (stated before the run):** pass if the 1–5 km ring holds ≥ 50 ha of ESA WorldCover v200 class 30, its Jun–Aug 2024 median NDVI < 0.75 × the 2022–23 median (the 25% of ON5's `ring_drop`), and 2026 does not.
+- **Result (scratch `grassring.py`, S2 Jun–Aug scenes ≥ half clear in both ring and AOI):** grassland 3396 ha. Median NDVI ring / AOI: 2022 0.562 / 0.551, 2023 0.625 / 0.559, **2024 0.484 / 0.483**, 2025 0.531 / 0.531, **2026 0.589 / 0.441**. Ratio to 2022–23: ring 2024 **0.82** (needs < 0.75) → **fails**; 2026 0.99.
+- **Seen, not adopted:** the grassland ring does track the drought (−18% in 2024, more than the AOI's −12%), and separates the works: in 2026 the AOI drops 20% while the ring is flat. A relative rule (reject a clearing when the ring drops at least as much as the AOI) would fit both years, but it was shaped after seeing them and needs a new threshold; not tried.
+- **Not checked:** per-scene timing vs the pipeline's July 2024 run; Rovinari.
+- **Commit:** pipeline/p26-grass-ring
+
+---
+
 ## 2026-12-11 · P23 · Ariceștii polygon is an older park: its row is void
 - **Done:** read the P25 monthly P16 series for `aricestii` and a Jul–Sep 2022 S2 median (`data/inspect/p23_aricestii_zoom_2022.png`).
 - **Result:** P16 finds 46–52 ha of panels in 31 of 35 leaf-on months from Apr 2022; the 2022 image shows the full array already built. The OSM polygon is a pre-2022 park, **neither Engie's 37.2 MWp (June 2025) nor NEPI's 48.8 MW**. Its P23 MWp row (+48.6%) is void, not an estimate error; P23 has 2 valid fresh parks (Răscăeți +2.6%, Mihăilești −1.4%, both inside). The `rf4` stages there (clearing Jul 2025, modules Jul 2026, on a park built since ≤ 2022) are a real pipeline failure: an existing park is read as a new build.
