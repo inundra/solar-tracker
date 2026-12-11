@@ -24,15 +24,36 @@ MASK_DIR = Path(__file__).resolve().parents[1] / "data" / "panelmask"
 log = logging.getLogger(__name__)
 
 
-def window(df: pd.DataFrame, p: dict) -> list[str]:
+def window(df: pd.DataFrame, p: dict, since: str | None = None) -> list[str]:
     """system_index of the clear leaf-on S2 scenes (mwp.area_months) in the panel_mask.months_back months up to
-    the newest one, oldest first."""
+    the newest one, oldest first; with `since` (the modules date), none before it: a park built during the
+    window has no panels in its early scenes, so they outvote them (Isalnita, P12e)."""
     o = df[(df["sensor"] == "S2") & df["obs"].astype(bool) & df["date"].dt.month.isin(p["mwp"]["area_months"])]
+    if since is not None:  # floor: too few scenes since modules -> latest min_obs scenes (Isalnita, ON1)
+        late = o[o["date"] >= pd.Timestamp(since)]
+        n = p["panel_mask"]["min_obs"]
+        o = late if late["date"].nunique() >= n else o[o["date"].isin(sorted(o["date"].unique())[-n:])]
     if o.empty:
         return []
     o = o[o["date"] > o["date"].max() - pd.DateOffset(months=p["panel_mask"]["months_back"])]
-    # one scene per date: overlapping tiles of one datatake would vote twice (as stage.observations)
-    return o.sort_values(["date", "system_index"]).drop_duplicates("date")["system_index"].tolist()
+    # every tile of a date: a tile-edge park needs both (Lazuri 11 vs 43 ha); make() votes once per date on the tiles mean
+    return o.sort_values(["date", "system_index"]).drop_duplicates("system_index")["system_index"].tolist()
+
+
+def by_tile(scenes: list[str]) -> list[list[str]]:
+    """Scene ids grouped by MGRS tile (system:index ends with it), in first-seen order."""
+    out: dict[str, list[str]] = {}
+    for sid in scenes:
+        out.setdefault(sid.rsplit("_", 1)[-1], []).append(sid)
+    return list(out.values())
+
+
+def by_date(scenes: list[str]) -> list[list[str]]:
+    """Scene ids grouped by datatake (system:index starts with the sensing time), in order."""
+    out: dict[str, list[str]] = {}
+    for sid in scenes:
+        out.setdefault(sid.split("_")[0], []).append(sid)
+    return list(out.values())
 
 
 def area_ha(res: dict | None, p: dict) -> float | None:
@@ -48,6 +69,12 @@ def make(site: dict, scenes: list[str], p: dict, clf=None, panel: int | None = N
     Area summed on the first scene's 10 m UTM grid, as extract does per scene."""
     import ee
 
+    tiles = by_tile(scenes)
+    if len(tiles) > 1:  # ON6: one request per tile (both in one exceed EE memory at Teius), keep the larger:
+        # a tile's own atmospheric correction can hide panels from the detector (Teius 15 vs 52 ha)
+        res = [make(site, g, p, clf, panel, aoi) for g in tiles]
+        best = max(res, key=lambda r: r["panel_ha"] or 0)
+        return {**best, "scenes": scenes, "per_tile_ha": [r["panel_ha"] for r in res]}
     if clf is None:
         clf, _ = classify.for_site(site["id"], p)
     if clf is None:
@@ -61,7 +88,10 @@ def make(site: dict, scenes: list[str], p: dict, clf=None, panel: int | None = N
         return is_panel.rename("panel").addBands(ee.Image(1).rename("clear")).updateMask(clear)
 
     col = s2.collection(aoi, p["start_date"], "2100-01-01").filter(ee.Filter.inList("system:index", scenes))
-    v = col.map(votes).sum()  # per pixel: scenes classed panel, clear scenes
+    # ON2: one vote per date on the mean of its tiles: a tile-edge park needs both tiles, and two tiles of one datatake
+    # classify differently (own atmospheric correction: Stalpu 2 25 vs 39 ha), so neither is preferred
+    days = ee.ImageCollection([col.filter(ee.Filter.inList("system:index", g)).mean() for g in by_date(scenes)])
+    v = days.map(votes).sum()  # per pixel: dates classed panel, clear dates
     ok = v.select("clear").gte(pm["min_obs"]).And(v.select("panel").divide(v.select("clear")).gte(pm["min_share"]))
     crs = col.first().select("B4").projection()
     ha = ok.unmask(0).multiply(ee.Image.pixelArea()).divide(1e4).reduceRegion(

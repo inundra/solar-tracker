@@ -16,6 +16,389 @@ Template:
 
 ---
 
+## 2026-12-11 · docs · explain.md; stale coverage and Ariceștii lines fixed
+- **Done:** `explain.md`: long explanation of v1 (`458e29e`): outputs, rules, each step (data, extraction, classifier, change zone, stage logic, P16 detector and mask, MWp, evidence, time-lapse), scoring, current results, the steps that shaped v1, rejected ideas with their lesson, limits, v2; linked from the README layout. README / CONTRACT MWp coverage sentence 9/21 (43%), 0 of 4, ~27% → 11/21 (52%; 7/11 = 64% at ≥ 20 MW), 5 of 11 scored, both fresh parks inside, ~31% / 24%. APPROACH: Ariceștii marked void (pre-2022 park), not "identity doubtful".
+- **Why:** the human asked for one detailed explanation document and the doc-lag fixes.
+- **Not checked / risks:** the hand-in zip carries its own copy of CONTRACT.md, still with the old 9/21 sentence (the outputs and CITESTE.txt are current).
+- **Commit:** pipeline/explain-doc
+
+---
+
+## 2026-12-11 · Hand-in zip rebuilt at 458e29e (v1 frozen)
+- **Done:** all 18 outputs re-run from cache at clean `458e29e` (params `8072bacb406b`); check-run `data/check_runs/2026-12-11_458e29e.md` (stage 80%, modules 105 d, current stage 14/15, unchanged vs `7401eb8`). GIFs made for rascaeti and mihailesti; `data/handin/mwitness_pipeline_outputs_458e29e.zip` (92.6 MB): 17 outputs (all valid against CONTRACT.schema.json, same commit and params hash), 17 GIFs, check-run, CONTRACT + schema, CITESTE.txt. Older zips kept beside it.
+- **Why:** density back to quantile (P24) and the 2 fresh parks since the `7401eb8` zip.
+- **Left out:** `aricestii` (polygon is a pre-2022 park, not Engie's: its identity would import wrong); CITESTE.txt says so and that the check-run's 22.8% mean MWp includes its void row.
+- **Commit:** pipeline/handin-458e29e
+
+---
+
+## 2026-12-11 · P27 · P16 retrain, step 2: matched multi-year / multi-season samples + red-edge / texture (rule before running)
+- **Why:** step 1 showed the offline summer-2026 set cannot see the cross-year / autumn shift. Design reviewed by the human (external review brief 2026-12-11): panels and not-panels sampled in the **same** windows, so season / year / haze cannot stand in for the class (the 2026-12-10 Apr–Oct trial took spring 2026 positives on parks not yet built).
+- **Build years (pre-check, `data/p16/built.json`, TZ-SAM 2025Q3 `constructed_before`, not our detector):** all 34 training parks matched; 27 built before 2018; the other 7 by 2022-12, 2023-12, 2024-03, 2024-09 (2), 2025-03 (2).
+- **Change:** `osmpanels sample --park` adds, besides today's 3 least-cloudy Jun–Aug 2026 scenes × 150 points/class, one **randomly picked** clear scene (so hazier ones too) × `extra_points` 40 points/class in every window (year 2022–2026 × season Apr–May, Jun–Aug, Sep–Oct) where the park was built before 1 April of that year (TZ-SAM). Rows carry `win` and `cs` (cs_cdf) for balance checks. Features for P16 only (`with_ratios`): + `B5 B6 B7 B8A` and `B8_sd` = 3×3 std dev of the 10 m B8. Hand parks re-sampled with the same features. Old samples kept in `data/p16/samples_v1/`, `hand_v1/`.
+- **Feature pick (offline, before any mask):** 8 subsets (± red-edge, ± texture, ± `blue_red`); pick the lowest mean hand-park false-panel share among subsets with Ișalnița recall ≥ 0.85; tie → fewer features.
+- **Rule (thresholds approved by the human):** monthly P16 series (archived P25 code) on 7 parks with the picked subset; pass if **all** hold: Tismana 1, Rovinari, Cornățelu no pre-works month ≥ the floor max(2 ha, 5% AOI) (pre-works = before 2025 for the Gorj parks and Cornățelu, whose works are 2025–26); Lazuri 0 ha before 2026 and > 30 ha in 2026; Ișalnița below the floor before 2026 and ≥ 50 ha in Sep–Oct 2026; Titu and Văcărești every Sep–Oct 2026 month ≥ 70% of their Jun–Aug 2026 median. In-sample (problem parks chosen after seeing them); a pass only allows a stage re-score, then fresh parks.
+- **Result: rule failed on the first park, stopped** (Lazuri first because it is the regression guard).
+  - Samples: 63,464 OSM rows (34 parks; 15 windows on the 27 pre-2018 parks, balanced 40 + 40 per extra window), 30 s/park; only 2.5% of points have cs_cdf < 0.85 (scenes still need 95% clear, so little haze). Hand parks re-sampled.
+  - Feature pick (`data/p16/p27_ablation.py`, `.txt`): OSM CV recall 0.86–0.87 on all 8 subsets, Sep–Oct windows 0.83–0.85, 2022–25 0.83–0.85; picked red-edge + texture without `blue_red` (hand false panel 5.2%, Ișalnița recall 1.0). **Hand false panels rose vs the v1 samples** (2.9% → 5.2–7.8%; Tismana 1 3.6 → 7.7%, Văcărești 10.5 → 19.3%), as in the 2026-12-10 Apr–Oct trial.
+  - Upload: 63k rows exceeded EE's 10 MB request; the detector now sends bands + texture + cls only and rebuilds indices / ratios server-side (same formulas). Monthly series 11.5 min/park (5 min in P25).
+  - **Lazuri monthly (P27):** 2022-09 1.3 ha, **2023-07 5.2 ha** (floor 2.7 ha), 2025-05 0.3 ha, else 0 before 2026; 2026 36.8 → 46.2 ha, flat Aug–Oct (P25: 0 before 2026). Rule needs 0 before 2026: **fails**. Other 6 parks not run (the rule needs all 7).
+- **Reading:** the matched samples taught the detector more seasons and years (CV holds in autumn and 2022–25) but it now calls more bare / dry ground panel, both on hand points and on a pre-works field at Lazuri. Nothing in production changed; code and params archived on local branch `pipeline/p27-p16-retrain` (`0c9135c`), not merged. P25 series kept in `data/p16/monthly_p25/`, v1 samples in `samples_v1/`, `hand_v1/`.
+- **Commit:** pipeline/p27-p16-retrain
+
+---
+
+## 2026-12-11 · P27 · P16 retrain, step 1: OOF purity filter + hand weight, offline (rule before scoring)
+- **Why:** P25 showed P16 false panels across years (Tismana 1 166 ha Aug 2022, Rovinari 83–86 ha, Cornățelu 74.5 ha) and autumn drops on built parks. The samples: 29,935 OSM rows from 34 parks, **all summer 2026** (Jun 4789, Jul 5700, Aug 19,446 = 65%); hand rows 2398 from 6 parks (checked 2026-12-11). External review brief 2026-12-11.
+- **Variants (offline, sklearn RF with the EE settings):** V0 = production (OSM + other hand parks); V1 = OOF purity filter: OOF panel probability of each OSM row from grouped park CV (`osm_panels.folds`); drop OSM parks whose positives average OOF < 0.65, and positive rows with OOF < 0.50 (review's numbers, not tuned); V2 = hand weight: hand rows weighted so their total weight equals the OSM total (no free number); V3 = V1 + V2.
+- **Scoring:** OSM grouped CV with filtering only inside the training folds (OOF recomputed there; test folds unfiltered); per hand park leave-one-park-out precision / recall / false-panel share.
+- **Rule:** carry a variant to step 2 if mean hand-park false-panel share falls and recall on the 3 parks with panels (Ișalnița, Titu, Văcărești) does not fall on average. **Limit:** every row is summer 2026 and the hand rows carry no date, so this can only show label-noise effects, **not** the cross-year / autumn shift P25 exposed (only an EE mask run can). EE note: `smileRandomForest` takes no weights, so V2 in EE would mean duplicating hand rows.
+- **Result: none passes, step 1 rejected** (script `data/p16/p27_step1.py`, offline, ~3 min). Positives with OOF < 0.50: 2593 of 14,997 (17.3%); parks with positives' mean OOF < 0.65: 5 (lowest 0.37); V1 keeps 23,944 of 29,935 rows.
+
+| | OSM CV precision / recall / false panel | Hand mean false panel (6) | Hand mean recall (Ișalnița, Titu, Văcărești) |
+|---|---|---|---|
+| V0 production | 0.953 / 0.826 / 0.043 | 0.0287 | 0.890 (0.939, 0.969, 0.762) |
+| V1 purity filter | 0.969 / 0.669 / 0.023 | 0.0206 | **0.534 (0.016**, 0.833, 0.752) |
+| V2 hand weight | as V0 | 0.0295 | 0.906 |
+| V3 both | as V1 | 0.0229 | 0.557 (0.033, 0.891, 0.748) |
+
+  The filter removes real panel variety, not noise: Ișalnița's panels look like the "hard" OSM positives, and its recall collapses 0.94 → 0.02. Hand weighting raises false panels slightly. On these summer points the production detector's false-panel share is already low (Tismana 1 3.6%, Rovinari 0.5%), while the P25 monthly series show 166 ha false panels there in Aug 2022: the failure is the cross-year / season shift, which this offline set cannot see.
+- **Next:** step 2 needs EE: samples from other years and seasons; its design goes to the human before any run.
+- **Commit:** pipeline/p27-p16-retrain
+
+---
+
+## 2026-12-11 · P26 · Grassland drought reference, one-park sanity test (Tismana 1): fails its rule
+- **Why:** ON5's ring was mostly forest (2024 drop 8%). External review brief 2026-12-11: try WorldCover grassland only, sanity-test on Tismana 1 first, freeze if it fails.
+- **Rule (stated before the run):** pass if the 1–5 km ring holds ≥ 50 ha of ESA WorldCover v200 class 30, its Jun–Aug 2024 median NDVI < 0.75 × the 2022–23 median (the 25% of ON5's `ring_drop`), and 2026 does not.
+- **Result (scratch `grassring.py`, S2 Jun–Aug scenes ≥ half clear in both ring and AOI):** grassland 3396 ha. Median NDVI ring / AOI: 2022 0.562 / 0.551, 2023 0.625 / 0.559, **2024 0.484 / 0.483**, 2025 0.531 / 0.531, **2026 0.589 / 0.441**. Ratio to 2022–23: ring 2024 **0.82** (needs < 0.75) → **fails**; 2026 0.99.
+- **Seen, not adopted:** the grassland ring does track the drought (−18% in 2024, more than the AOI's −12%), and separates the works: in 2026 the AOI drops 20% while the ring is flat. A relative rule (reject a clearing when the ring drops at least as much as the AOI) would fit both years, but it was shaped after seeing them and needs a new threshold; not tried.
+- **Not checked:** per-scene timing vs the pipeline's July 2024 run; Rovinari.
+- **Commit:** pipeline/p26-grass-ring
+
+---
+
+## 2026-12-11 · P23 · Ariceștii polygon is an older park: its row is void
+- **Done:** read the P25 monthly P16 series for `aricestii` and a Jul–Sep 2022 S2 median (`data/inspect/p23_aricestii_zoom_2022.png`).
+- **Result:** P16 finds 46–52 ha of panels in 31 of 35 leaf-on months from Apr 2022; the 2022 image shows the full array already built. The OSM polygon is a pre-2022 park, **neither Engie's 37.2 MWp (June 2025) nor NEPI's 48.8 MW**. Its P23 MWp row (+48.6%) is void, not an estimate error; P23 has 2 valid fresh parks (Răscăeți +2.6%, Mihăilești −1.4%, both inside). The `rf4` stages there (clearing Jul 2025, modules Jul 2026, on a park built since ≤ 2022) are a real pipeline failure: an existing park is read as a new build.
+- **Not checked / risks:** which park this is and its MWp (could be scored as an old-park check if known); Engie's real location still unknown (question for the validation team, P22).
+- **Commit:** pipeline/p25-records
+
+---
+
+## 2026-12-11 · P25 · Modules / construit from monthly P16 composites (rule before scoring)
+- **Why:** the 4-class RF misses new dense parks (Lazuri reads 0.000 panel Sep–Oct 2026 on `rf4`), and both finished parks Lazuri and Mihăilești stay `în construcție`. P20 (per-scene votes per 3–4-month window) was too slow (~22 min/park) and mixed the spring build ramp into one window. External review brief 2026-12-11 (§3 items 1 and 5).
+- **Change:** `osmpanels monthly --site X`: for each leaf-on month (`mwp.area_months`, Apr–Oct) with clear S2 obs in the extract cache, per MGRS tile one **median composite** of the clear scenes, classified once with the leak-free P16 detector (as `osmpanels mask`); panel pixels in patches < `panel_mask.min_patch_px` (20 px = 0.2 ha) dropped; area in the AOI, larger tile kept (ON6) → `data/p16/monthly/<site>.json`. With `stage.panel_source: p16monthly`:
+  - hit month: `panel_ha ≥ max(stage.monthly_min_ha 2.0, stage.monthly_min_frac 0.05 × AOI ha)`;
+  - modules = first `confirm_n` (2) consecutive hit months whose next peak season (`stage.peak_months`, as `lasting`) has median `panel_ha` ≥ that floor, or is not observed yet; dated [last scene of the month before the first hit, last scene of the n-th hit month];
+  - construit = first month from modules on with `panel_ha ≥ built_frac × plateau`, plateau = last month's area if it grew ≤ `plateau_growth` (15%) over the **immediately preceding** observed leaf-on month;
+  - clearing unchanged (uses modules only for its lead check).
+  New thresholds: `monthly_min_ha` 2.0, `monthly_min_frac` 0.05, `min_patch_px` 20, from the brief, not tuned.
+- **Rule:** monthly series for all 18 parks, outputs re-run, `/check-run` vs `e6395c2` (stage 80%, |modules| 105 d, current stage 14/15). Adopt if current stage ≥ 15/15 (Lazuri right) and no correct one lost, mean |modules err| falls, mean stage acc does not fall, and Tismana 1, Tismana 2, Rovinari get no modules date. In-sample for the 15; P23 parks reported, not used to decide.
+- **Result: rejected** (`data/check_runs/2026-12-11_0f55a0a-dirty.md`; series `data/p16/monthly/`, ~5 min/park, 18 parks; one batch killed by low memory after 12, resumed): current stage **14 → 11/15** (Lazuri now right; Ișalnița, Titu, Stâlpu 1, Stâlpu 2 lost), mean stage acc 80 → 75%, mean |modules err| 105 → 154 d (Văcărești +108 → +332, Titu +250 → +274, Giurgiu +95 → −115; Ișalnița +150 → +90, Teiuș −7 → +43). No false modules on Tismana 1/2, Rovinari (0 ha throughout). Reverted to `rf4`, outputs re-run, check-run back to 80% / 105 d / 14/15. Code and its 3 params not merged: archived on branch `pipeline/p25-monthly-p16-stage` (`a9dda6a`, local), so `main`'s params hash is unchanged.
+- **Why it fails:** one median composite per month is too noisy for a month-to-month plateau test: Titu Aug 27.4 → Sep 4.8 → Oct 26.1 ha (and 0 ha Sep–Oct 2025 on a 2023 park), Stâlpu 1/2 swing 7–40 ha month to month, Văcărești 166 → 88 → 75 ha Aug–Oct; Ișalnița 74.5 → 78.4 (+5%) passes as a plateau while still building. Lazuri alone is clean (0 ha to 2025, 33.6 → 43.8 → 41.9 ha in 2026).
+- **Also seen in the series (external review 2026-12-11, checked):** P16 false positives on parks without panels: Tismana 1 166 ha Aug 2022, 35–51 ha 2024–25; Rovinari 83–86 ha (Aug 2022, Sep 2024); Cornățelu 74.5 ha Apr 2026. The detector is trained on summer-2026 samples only; that, not smoothing, is the bottleneck.
+- **Not checked / risks:** autumn drop on several parks (low sun / few scenes per composite?) not investigated; not rescued (any smoothing or season restriction would be picked after seeing these numbers).
+- **Commit:** pipeline/p25-monthly-p16-stage
+
+## 2026-12-11 · P24 · Density back to quantile: log_area (P21a) loses out-of-sample
+- **Done:** `mwp.density_model: log_area` → `quantile` (code kept as an option); all 18 outputs re-run from cache; check-run `data/check_runs/2026-12-11_77d4d97-dirty.md` (dirty = this param).
+- **Why (external review brief 2026-12-11, every number re-computed offline here):** 21 OSM MWp test parks (never used to choose P21a, same production calibration): quantile median |err| **31.0%**, inside **11/21**; log_area 67.5%, **2/21**; parks ≥ 20 MW: quantile mean 31.2%, inside 7/11; log_area 45.2%, 2/11. P23: quantile Răscăeți +2.6%, Mihăilești −1.4%, Ariceștii +48.6% (+13.3% and inside vs NEPI's 48.8); log_area +8.0 / +9.9 / +69.5%. The log fit (2.306 − 0.257 ln ha) extrapolates to 0.77 MWp/ha at 400 ha and 0.62 at 700 ha, and its residual band is in-fit, so too narrow. P21a's 24.3 → 19.7% gain was in-sample overfit.
+- **Result:** 15 original parks back to the `7401eb8` MWp numbers (mean |err| 24.3%, inside 5/11); with the 3 P23 parks: mean |MWp err| 22.8% over 14 parks. Stages unchanged (80%, 14/15).
+- **Not checked / risks:** the P23 parks now also informed a model choice, so they are no longer fully untouched for MWp (the OSM test set carries the decision: 2/21 vs 11/21 holds without them). Decision note for `docs/decizii/` (the P21a draft is withdrawn): needs the human.
+- **Commit:** pipeline/p24-density-revert
+
+## 2026-12-11 · P23 · 3 fresh parks scored once (out-of-sample, below the 5-park minimum)
+- **Done:** per the rule below, at `ac3e9e9` (params `38598578ce2a`), one park per command: extract → changezone → re-extract → `osmpanels mask` → `src.run`; check-run `data/check_runs/2026-12-11_ac3e9e9.md`; run logs `data/p23/<id>.log`.
+- **Result:**
+
+| Park | Mask ha (fence) | MWp interval | Reported | Mid err | Inside | Clearing / modules (pipeline) | Current | Press |
+|---|---|---|---|---|---|---|---|---|
+| Răscăeți | 70.1 (74.9) | [67.4, 105.4] | 80 MWp | +8.0% | yes | – / 2026-04-09..04-19 | construit | built 2025–26, licence ~Nov 2026 |
+| Mihăilești | 53.0 (77.8) | [54.0, 84.5] | 63 MWdc | +9.9% | yes | 2024-09-26..10-06 / 2025-09-11..21 | în construcție | finished, licence ~Aug 2026 |
+| Ariceștii | 47.2 (49.1) | [49.2, 76.9] | 37.2 MWp | +69.5% | no | 2025-07-23..26 / 2026-07-06..11 | construit | Engie: finished June 2025 |
+
+  Mean |mid err| 29.1% (8.0, 9.9, 69.5); 2 of 3 inside. Without Ariceștii: 9.0%, 2 of 2.
+- **Ariceștii identity is probably wrong** (it was medium confidence): the pipeline clears it in July 2025 and dates modules July 2026, a year after Engie finished; NEPI's 48.8 MW Prahova park (finished and connected, in testing Sep 2026) fits those dates. **Not swapped**: the dates came from the scored output, so changing `reported_mwp` now would be fitting the truth to the result. Recorded as is; for the record only, 48.8 would give +29%.
+- **Mihăilești** ends `în construcție` though press says finished by Aug 2026 (the stage plateau rule, as at Lazuri); mask 53 ha of a 78 ha fence (the fence may include the NW strips' edge, or the mask undercounts).
+- **Not checked / risks:** 3 parks (P23 asks ≥ 5), no monthly GT for stages; press months only. Not tuned on: nothing changes after this entry.
+- **Commit:** pipeline/p23-fresh-parks
+
+## 2026-12-11 · P23 · TZ-SAM search; scoring rule for the 3 fresh parks (before extraction)
+- **TZ-SAM 2025Q3** (`projects/sat-io/open-datasets/TZERO/TZ-SOLAR-2025Q3_ANALYSIS_POLYGONS`, newest in EE; Romania bbox, ≥ 25 ha, `constructed_after` ≥ 2024-09): 12 clusters, all already used, outside Romania, or not usable: Butimanu 219 ha (Ingka 300 MWp, due April 2027), Borăscu GJ 35 ha and Mândra BV 28 ha (no public MWp found). The dataset ends Sep 2025, so it cannot show 2026 parks. `data/p23/tzsam_new.json`.
+- **Scoring rule (human: score the 3 now):** pipeline frozen at this commit (params unchanged); each of `rascaeti`, `mihailesti`, `aricestii`: extract → `changezone` → re-extract with zone → `osmpanels mask` → `src.run`, one park per command; then `/check-run` and report the 3 rows **once**, as out-of-sample. Nothing is tuned on them afterwards. MWp error vs press (`reported_mwp`, DC where given); stage / dates have no monthly GT for them (press month only, noted). 3 < the P23 minimum of 5: read as an early signal, not the honest score.
+- **Commit:** pipeline/p23-fresh-parks
+
+## 2026-12-11 · P23 · Slobozia and Țăndărei not located
+- **Slobozia:** the panel strips at ~25.88 E, 43.87 N are already there in summer 2023 (`data/inspect/p23_slobozia_z_2023.png` vs `p23_slobozia_z.png`): Samsung's 2013 park, not Nofar's. The 2023 vs 2026 overview (±0.07°, `p23_slobozia_2023.png` / `p23_slobozia.png`) shows no other new panel block; Nofar's 73.6 MWp park is elsewhere or not built by Jul–Sep 2026.
+- **Țăndărei:** a ±0.18° 2026 view (`p23_tandarei_w.png`, ~32 m / px) is too coarse to spot a ~50 ha park; not found.
+- **State:** 3 fresh parks (Răscăeți, Mihăilești, Ariceștii), below the P23 minimum of 5. TZ-SAM (used to find the CALIB parks) could locate dated new parks faster than press + S2.
+- **Commit:** pipeline/p23-fresh-parks
+
+## 2026-12-11 · P23 · 3 fresh parks added; second candidate search
+- **Done:** `rascaeti`, `mihailesti`, `aricestii` added to `sites.yaml` as CHECK, `calibration: false` (scored once, never calibrate), S1 orbit picked as for the other parks (most distinct dates 2022-01-01..2026-12-12, ties lowest: 131 / 7 / 131); site-count test 15 → 18. Not extracted yet.
+- **Second search (press, 2026):**
+  - **Nofar Slobozia, Giurgiu:** 73.6 MWp (CEF Slobozia 3), first energised ~Oct 2026. Panel strips visible on the Jul–Sep 2026 S2 median ~25.88–25.89 E, 43.87–43.88 N (`data/inspect/p23_slobozia.png`), 3.5 km from our Giurgiu (Simtel) outline. The same commune has Samsung's 45 MW Slobozia park from 2013 (113 ha), so a 2023-vs-2026 view is needed to tell which strips are new: **blocked**, EE thumbnails returned 502/503 on every retry.
+  - **Tenersolar Țăndărei:** confirmed 46 MWp, works finished 2026-02-12, linked by a ~15 km 110 kV cable, so the park is likely outside the 13 km box searched before.
+  - **Renovatio / OMV Petrom Bucovăț (Dolj) and Căzănești (Ialomița):** commercial operation Oct 2026, but press gives only the 3-park total (~130 MW gross with Țăndărei). No per-park MWp: not usable for the MWp score unless a source splits it.
+  - Excluded: Shikun & Binui Satu Mare 71 MW (= OSM MWp test park).
+- **Next:** Slobozia 2023 vs 2026 view when EE thumbnails work, wider Țăndărei search; then 5 parks → extract one per command, score once.
+- **Commit:** pipeline/p23-fresh-parks
+
+## 2026-12-11 · P23 · Outlines drawn for candidates 1–5: 3 usable, 2 dropped
+- **Done:** located each park on a Jul–Sep 2026 S2 median (Cloud Score+ clear) with a 0.005–0.02° grid and the OSM solar polygons overlaid (scratch script, images `data/inspect/p23_*.png`); fence drawn from S2 (or taken from OSM), buffered 200 m like the `sites.yaml` outlines. Proposed entries in `data/p23/proposed_sites.yaml` (not in `sites.yaml` until approved).
+- **Result:**
+
+| # | Park | Fence / AOI ha | Identity confidence | Nearest used park | Image |
+|---|---|---|---|---|---|
+| 1 | MET Răscăeți, 80 MWp | 74.9 / 169.4 | high: only new park near the commune, two blocks, size fits | 3.9 km, 2 OSM train parks (< the 5 km detector bar) | `p23_rascaeti_aoi.png` |
+| 3 | CEF Mihăilești, 63 MWdc | 77.8 / 162.5 | medium: unmapped field SW of a 24 ha OSM park; dark strips NW of the fence may also be panels | 5.1 km Ghimpați | `p23_mihailesti_aoi.png` |
+| 5 | Engie Ariceștii Rahtivani, 37.2 MWp | 49.1 / 122.5 (OSM polygon) | medium: fits 57 ha press area, but NEPI's 48.8 MW Prahova park is also unplaced | 3.7 km OSM train "Stație panouri solare" | `p23_aricestii_aoi.png` |
+
+- **Dropped:** #2 Galicnord Goiești: the panel field wraps around the OSM **training** park "Izvor de Lumina" (16 ha), so the detector sampled its ring (100–600 m) from summer-2026 scenes, likely with Galicnord panels as not-panel negatives: not untouched. #4 Tenersolar Țăndărei: no panel field in a 13 × 13 km box around the town on the 2026 summer median; location unknown.
+- **Not checked / risks:** 3 parks, below the P23 minimum of 5; identities of #3 and #5 medium. Two of three are within 5 km of a detector training park (rule used for training selection, not for test parks; no ring overlap at 3.7+ km). Capacities from press only.
+- **Next:** human approves / corrects; more candidates needed (Kinisi as a 4th, plus a new search).
+- **Commit:** pipeline/p23-fresh-parks
+
+## 2026-12-11 · P23 · Călugăreni outline vs PPC Kinisi: outline is clean
+- **Done:** looked at the P18 inspection images (`data/inspect/fresh_ho_calugareni_outline_2023_2023medi.png`, `..._2026_2026medi.png`, `..._wide_*`), no new EE run.
+- **Result:** 2023: one panel block fills the outline (Lumina, commissioned 2023-07). 2026: a second block of similar size has been built **directly south, touching the outline's south edge**, outside it; this is the "2024-26 southern extension" noted in `sites.yaml`, and very likely Kinisi (130.9 MW, grid Nov 2025, same commune). The Călugăreni mask (83 ha) matches the north block alone (press: ~88 ha), so **Kinisi is not inside our outline and does not explain the +61% MWp**. That miss stays a density issue: 63 MW on ~88 ha is 0.72 MW/ha, the lowest of all parks (old sparse layout, or 63 is AC; press says "MW installed").
+- **Kinisi as a fresh park:** usable in principle (never scored, no labels), but it sits on our Călugăreni outline's edge and was already seen in these images; 130.9 MW on a block about the size of Lumina's suggests it continues further south, out of frame. Its outline must exclude the Călugăreni AOI. Weaker candidate than #1–#5.
+- **Commit:** pipeline/p23-fresh-parks
+
+## 2026-12-11 · P23 · Fresh-park shortlist (for the human to check; nothing extracted)
+- **Done:** web search for Romanian solar parks with a public capacity and a completion / licence month, built 2025–2026 (so the series shows the works). Commune centres geocoded (OSM Nominatim) and compared with every park already used: `sites.yaml`, OSM detector training parks (`labels/osm_parks.geojson`), OSM MWp test parks. Distances are commune centre to park centroid, so only a first screen.
+- **Candidates:**
+
+| # | Park | Commune, county | Capacity (as published) | Done | Nearest used park | Source |
+|---|---|---|---|---|---|---|
+| 1 | MET Dâmbovița Solar | Răscăeți, DB | 80 MWp | built 2025–26, ANRE licence Nov 2026 | 6 km, 2 OSM train parks | economica.net 2026-11-02 |
+| 2 | Galicnord (METLEN → HELLENiQ) | Goiești, DJ | 90 MWp / 71.1 MW AC | licence 2026-11-24 | 5 km, OSM train "Izvor de Lumina"; 12 km Ișalnița | economica.net, now.solar 2026-12-04 |
+| 3 | CEF Mihăilești (Metka) | Mihăilești, GR | 63 MWdc / 49.6 MW AC | finished, licence Aug 2026 | 9.5 km Ghimpați | economica.net 2026-08-18 |
+| 4 | Tenersolar Park (OMV Petrom 50%) | Țăndărei, IL | 45 MW (DC/AC not stated) | licence Oct 2026, build from autumn 2025 | 21 km | economica.net 2026-10-25 |
+| 5 | Engie | Ariceștii Rahtivani, PH | 37.2 MWp, 57 ha | finished June 2025 | 7 km, OSM train "Stație panouri solare" | IENE / SeeNews 2025-06-19 |
+| 6 | PPC Kinisi | Călugăreni, GR | 130.9 MW (DC/AC not stated) | grid Nov 2025 | same commune as Lumina Călugăreni (sites.yaml) | Romania Insider 2025-11-17, ppcenergy.ro |
+
+- **Finding to check before anything else:** Kinisi (130.9 MW, Nov 2025) is in the same commune as our "Lumina Călugăreni" (63 MW, 2023), whose MWp is our worst over-estimate (+61%) and whose block identity was already "medium confidence" (P18). If our Călugăreni outline takes in part of Kinisi, the +61% is an outline error, not density. Needs an S2 / OSM look at the outline; Kinisi then cannot be a fresh park.
+- **Also seen, not shortlisted:** Econergy Oradea 87 MW (= OSM train park "Econergy Oradea Solar"); NEPI / Muntenia Beton Max, Prahova 48.8 MW (commune not found); Eximprod Prahova 50 MW (date unclear). Under construction, not usable yet: Vișina 262 MWp, Ogrezeni 761 MWp, Butimanu 300 MWp, Drenchea 60 MWp.
+- **Not checked / risks:** exact park locations (outlines must be drawn from S2 or OSM, by the human or me, then distance-checked properly: `osm_panels.min_km_from_sites` 5 km is the bar the detector used); DC vs AC for #4 and #6; GT month resolution only from press. Only 5 clean candidates if Kinisi drops: exactly the P23 minimum.
+- **Next:** human confirms the list (and Kinisi / Călugăreni); then outlines → `sites.yaml` role CHECK with `reported_mwp`, extracts one park per command, scored once.
+- **Commit:** pipeline/p23-fresh-parks
+
+## 2026-12-11 · P21b · In-mask indices do not track density (P21 done)
+- **Done:** scratch script (not in `src/`) rebuilt each P16 mask exactly as `osmpanels mask` (same window, detector, vote, per-tile keep-larger; areas match the stored masks, e.g. Văcărești 148.6 vs 148.5 ha) and took the mean of the window's median NDVI / NDBI / BSI and the P16 vote share inside it, per park → `data/p21/inmask/<id>.json`. ~9 min per park, one park per command; 12 of 13 parks done, **Ciorani (CALIB only) killed by low system memory, not re-run**.
+- **Result:** Spearman ρ with MWp/ha: NDVI +0.16, NDBI −0.01, 1 − NDVI −0.16, BSI −0.01, vote share −0.35; ln(mask ha) −0.73. LOO over the 10 scored parks (own masks, linear density on the other calibration parks): ln ha **21.2%**, NDBI 23.7%, share 27.0%, ln ha + NDBI 22.3%, ln ha + share 25.2%. No index beats mask size and adding one hurts, so **not adopted**; P21a (size) stands.
+- **Not checked / risks:** no Ciorani; own masks, not the leak-free `without_*` chain (so 21.2% ≠ check-run 19.7%); 10 m means mix panels with row gaps, so a denser layout may not show in the indices at this scale at all.
+- **Next:** P22 (Teiuș AC vs DC, ask validation), P23 (fresh parks: the only honest test of P21a).
+- **Commit:** pipeline/p21-density-proxy
+
+## 2026-12-11 · P21a · Density from mask size (rule before scoring)
+- **Change:** `mwp.density_model: log_area` (code default when the key is missing: `quantile`; params switched to `log_area` once adopted): on the other usable parks (as today, leak-free masks), fit density = a + b·ln(mask ha) by least squares; this park's density = fit at its own mask ha. Interval = fit × (1 + quantile `density_quantiles` of the training parks' relative residuals), each end widened by `target_rel_error`: same params, no new threshold. Fewer than 3 training parks or a fit ≤ 0 → error (no silent fallback).
+- **Rule:** check-run on all 15 parks vs `7401eb8`: adopt if mean |MWp err| < 24.3% and inside-interval count does not fall below 5/11; stages untouched by construction. **In-sample** (size chosen after the P21 screen).
+- **Result: adopted** (`data/check_runs/2026-12-11_c09c1a2-dirty.md`, all 15 parks re-run from cache): mean |MWp err| 24.3% → **19.7%**; inside interval 5 → **7/11** (Văcărești, Stâlpu 1 join); mean interval width 0.50 → 0.44 of mid. Per park: Văcărești +53 → +20%, Titu −43 → −26%, Stâlpu 1 −23 → −1%, Stâlpu 2 −32 → −22%, Ghimpați −30 → −28%, Lazuri −9 → +7%, Ișalnița +8 → +9%, Giurgiu −1 → +17%, Teiuș +2 → +14%, Iepurești +1 → −13%, Călugăreni +64 → +61%. Within ±8%: 4 → 2. Stages unchanged (80%, 14/15).
+- **Not checked / risks:** in-sample; 2-parameter fit on 8–9 parks; a park far bigger than the calibration set (> ~250 ha) extrapolates the log fit (errors out if ≤ 0, not silently). Residual band uses in-fit residuals (not leave-one-out), a bit narrow on few parks, so part of 5 → 7/11 may be the narrower band. After review: an empty mask or a failed fit now gives no MWp with a logged warning instead of stopping the run; `python -m src.mwp` uses the same density model. Cornățelu (no mask yet) untested. Decision note for `docs/decizii/` needs the human (outside pipeline/).
+- **Commit:** pipeline/p21-density-proxy
+
+## 2026-12-11 · P21 · Density proxy screen (offline, own P16 masks)
+- **Done:** scratch screen over the 13 parks with a reported MWp and a P16 mask (10 scored + Ciorani, Rătești, Studina): density = reported MWp / own mask ha vs leaf-on AOI medians of the mask window's last 12 months, Spearman ρ.
+- **Result:** AOI-level indices do not track density: NDVI +0.06, NDBI −0.04, 1 − NDVI −0.06, BSI −0.03 (AOI includes the buffer and non-panel ground, so this is a weak test of the in-mask idea). **Mask area does:** ρ = −0.71 (bigger masks, lower MWp/ha: Văcărești 148 ha 0.85, Rătești 150 ha 1.03 vs Stâlpu 2 39 ha 1.62). LOO over the 10 scored parks, same own masks, mid of interval: today's quantile density mean |err| 26.3%; density = a + b·ln(mask ha) fitted on the other calibration parks **20.7%** (better: Văcărești +46 → +25%, Titu −46 → −31%, Stâlpu 1 −23 → −2%, Stâlpu 2 −32 → −21%; worse: Giurgiu −1 → +15%, Iepurești +1 → −14%; Călugăreni +64 → +60%, Ghimpați −30 → −31%).
+- **Not checked / risks:** size was picked after seeing ρ: **in-sample**. 2 parameters on 8–9 calibration parks. Screen uses own masks, not the leak-free `without_*` masks check-run uses, and Teiuș at 69 MWp (sites.yaml) vs 60.2 in GT, so 26.3% ≠ check-run 24.3%. In-mask index means not extracted (needs EE).
+- **Next:** human picks: in-mask indices via EE (~1 h), and / or a size-based density in `mwp.py` scored by check-run (rule before scoring; needs an interval rule too).
+- **Commit:** pipeline/p21-density-proxy
+
+## 2026-12-11 · P20 · Modules / construit from per-window P16 masks (rule before scoring)
+- **Why:** the 4-class RF sees no panels at Lazuri in leaf-on 2026 (monthly medians 0.00–0.08) while the P16 mask finds 42.9 ha: the 14/15 miss is the classifier. Per-scene P16 was rejected before (step 10, haze spikes); the P16 per-pixel vote (`panelmask.make`) already filters single-scene haze.
+- **Change:** `osmpanels series --site X`: one P16 mask (same leak-free detector as `mask`, `min_obs` / `min_share` vote) per leaf-on window `panel_mask.series_windows` (Apr–Jun, Jul–Oct) per year → `data/p16/series/<site>.json` (+ AOI ha). With `stage.panel_source: p16mask`: modules = first `confirm_n` consecutive windows with area ≥ `panel_min` × AOI ha, dated [last scene of the window before, last scene of the first hit window]; construit = first window from modules on with area ≥ `built_frac` × plateau (last window's area, if it grew ≤ `plateau_growth` over the one before). No new thresholds; windows with too few scenes are skipped. Clearing unchanged (it uses modules only for the lead check).
+- **Rule:** run all 15 parks, `/check-run` vs `7401eb8` (stage 80%, |modules| 105 d, current stage 14/15). Adopt if Lazuri's current stage is right (15/15), mean |modules err| falls, mean stage acc does not fall, and no TRACK park without panels (Tismana 1 / 2, Rovinari) gets a modules date. In-sample.
+- **Result: rejected after Lazuri, code removed** (human, 2026-12-11). Lazuri series (`data/p16/series/lazuri.json`, AOI 54.6 ha, 11–24 clear dates per window): 0.0 ha in every window 2022 Apr–Jun .. 2025 Jul–Oct, **35.2 ha** 2026 Apr–Jun, **43.4 ha** 2026 Jul–Oct. Modules 2025-10-19..2026-06-26 (the 4-class RF never finds them), clean pre-works zero. But the last window grew +24% > `plateau_growth` 15%, so no construit: Lazuri stays `în construcție`, the rule's target fails. Not scored on the other 14 (~22 min per park, ~5 h). Not rescued: a plateau-free construit (≥ `built_frac` × max window) would be picked after seeing Lazuri.
+- **Not checked / risks:** modules err and false modules on TRACK parks under this method unknown (not run).
+- **Next:** P21. If P20 is revisited: the Apr–Jun window mixes pre- and post-panel scenes on a park built that spring, which is what lowers its area.
+- **Commit:** pipeline/p20-p16-modules
+
+## 2026-12-11 · P19 · S1 same-month YoY gate on optical clearings (rule before scoring)
+- **Why:** Tismana 1 (−430 d) and Rovinari (−228 d) clear in the dry 2024 summer; S1 `vh_db − vv_db` Jun–Aug medians stay flat in 2024 and drop only in 2026 (Tismana 1 −6.16 / −6.16 / −6.82 dB 2023 / 2024 / 2026). The optical signal is fooled by drought; the radar cross-pol ratio (vegetation volume scattering) is not.
+- **Rule:** per S1 pass, `delta` = (vh_db − vv_db) − median of the same calendar month in earlier years. An optical clearing hit at date t is vetoed when the median `delta` of the S1 passes in (t − `window_days`, t + `window_days`] is above −`s1.clear_drop_db` (0.4 dB, from the idea, not tuned); runs are then built from the remaining hits (per hit, not per run: a drought run that runs straight into the works keeps its later, S1-confirmed part). Fewer than `confirm_n` passes with a baseline (first year, gaps) → no verdict, the optical run stands. Gate only, never a trigger (cropland moves without works). Look-ahead of `window_days` past the confirming obs, as `lasting` already looks ahead.
+- **Score:** all 15 parks from the caches + `/check-run` vs baseline `7401eb8` (stage 80%, |clearing| 189 d, current stage 14/15). Adopt if mean |clearing err| falls, mean stage acc does not fall, current stage stays ≥ 14/15. In-sample.
+- **Result: rejected** (`data/check_runs/2026-12-11_1b79ee8-dirty.md`): stage acc 80 → **77%**, |clearing| 189 → 145 d (flattered: two parks lost their clearing and drop out of the mean), current stage 14/15. Clearing err: Rovinari −228 → **+4**, Giurgiu −200 → +20, Tismana 1 −430 → +167, Stâlpu 2 −285 → −270, but Tismana 2 −73 → +197, Teiuș −198 → +130, and **Ișalnița +58 / Titu +2 → no clearing** (stage acc 85 → 44%, 88 → 65%). On those cropland-to-panel parks the cross-pol ratio does not fall below earlier years when the fields are cleared, so the gate vetoes the real works. Stage acc up on Tismana 1 59 → 88%, Rovinari 84 → 97%, Giurgiu 71 → 85%. Not tuned further: any rescue (e.g. gate only where modules are absent) would be picked after seeing these numbers.
+- **Not checked / risks:** S1 ratio on Ișalnița / Titu around their GT clearing not inspected; one orbit per park as cached.
+- **Commit:** pipeline/p19-s1-clearing
+
+## 2026-12-11 · Hand-in · Overnight merged into main, zip rebuilt
+- **Done:** `pipeline/overnight` fast-forwarded into main and pushed (human approved); `data/handin/mwitness_pipeline_outputs_7401eb8.zip` (15 outputs, 15 GIFs, check-run, CONTRACT + schema, CITESTE.txt; 80 MB). Old `35c8071` zip kept beside it.
+- **Why:** MWp 42.1% → 24.3%, inside 1 → 5 of 11, stages and dates unchanged.
+- **Result:** 15 outputs from `7401eb8`, params `9517fbd10666`, all validate against CONTRACT.schema.json.
+- **Not checked / risks:** all in-sample (CITESTE.txt says so); the backend import was not re-run on the new files.
+- **Next:** send the zip to the backend team.
+- **Commit:** main
+
+## 2026-12-11 · ON-final · Overnight branch re-run at a clean commit
+- **Done:** all 15 parks re-run at `7401eb8` (no dirty tree), check-run; APPROACH results + panel-mask row updated.
+- **Why:** outputs carry a clean commit in provenance; confirms the ON6 scoring.
+- **Result:** `data/check_runs/2026-12-11_7401eb8.md`: stage 80%, |clearing| 189 d, |modules| 105 d, |MWp| 24.3%, inside 5/11, current stage 14/15, 0 nesigur; identical to ON6_pertile. Density vs estimated modules year looked at (no trend: Văcărești 2025 0.85 MWp/ha, Lazuri 2026 1.28), not pursued.
+- **Not checked / risks:** all overnight gains are in-sample; no unseen park is left to score them. Hand-in zip still from `35c8071`.
+- **Next:** human decides whether to fast-forward `pipeline/overnight` into main and rebuild the zip.
+- **Commit:** pipeline/overnight
+
+## 2026-12-11 · ON6 · Per-tile mask adopted (MWp 30.3 → 24.3%, inside 4 → 5 of 11, in-sample)
+- **Done:** `panelmask.make` runs once per MGRS tile (`by_tile`) and keeps the larger area; `per_tile_ha` recorded in the mask JSON. Own + leak-free (`without_isalnita/titu/vacaresti`) masks regenerated for the 6 two-tile parks; test `test_by_tile_groups_scene_ids_by_mgrs_tile`.
+- **Why:** see the ON6 rule entry below (tiles of one datatake classify differently).
+- **Result:** check-run (`data/overnight/variants/ON6_pertile.md`): mean |MWp err| 30.3 → **24.3%**; inside interval 4 → **5/11**. Teiuș −33.6 → +2.3%, Stâlpu 1 −38.0 → −22.6%, Stâlpu 2 −36.2 → −32.0%, Giurgiu +4.3 → −1.3%, Iepurești +6.8 → +1.3%, Lazuri −4.2 → −9.4%, Călugăreni +72.5 → +63.5% (narrower density interval). Stage 80%, |clearing| 189 d, |modules| 105 d, current stage 14/15: unchanged. Visual check (Teiuș, largest change, `data/inspect/teius_p16mask.png`): kept-tile mask covers both array blocks, nothing on the fields → rule met, adopted.
+- **Not checked / risks:** in-sample (rule chosen with these parks in view); "keep the larger" could over-count where one tile has false positives (none seen at Teiuș). Lazuri moved away from truth (−4 → −9%).
+- **Next:** remaining big MWp errors are Văcărești +53%, Călugăreni +64% (over) and Titu −43%, Ghimpați −30% (under).
+- **Commit:** pipeline/overnight
+
+## 2026-12-11 · ON6 · Two-tile parks: mask per tile, keep the larger (rule before scoring)
+- **Why:** per-tile masks of the same datatakes disagree: Teiuș T34TFS 15.3 ha vs T34TGS 52.5 ha (82 / 81 clear dates each); Stâlpu 2 T35TML 25.1 vs T35TMK 38.8 ha. The larger matches what S2 shows (Teiuș ~55 ha of panel blocks, Stâlpu 2 OSM outline 44 ha). The tile mean (ON2) sits in between (32.9 / 36.4). Each tile has its own L2A atmospheric correction; the P16 detector is sensitive to it.
+- **Rule:** on a park whose window has more than one tile, `make` runs once per tile (separate requests: classifying both tiles in one request exceeds the EE memory limit at Teiuș) and keeps the larger area. Single-tile parks unchanged. Favours recall: the detector undercounts on every new park (P18). In-sample (6 two-tile parks); no OSM test park can check it (only 2 have a second tile, 5 and 2 scenes). Kept if check-run mean |MWp err| falls and no two-tile park's mask exceeds its S2-visible panel area (visual check on the largest change).
+- **Commit:** pipeline/overnight
+
+## 2026-12-11 · ON5 · Regional drought guard for clearings (rule before scoring)
+- **Why:** Tismana 1 clearing −430 d is the dry 2024 summer (inspection 2026-12-11: the whole landscape browns, inside and outside the outline); Rovinari −228 d likely the same. No lead rule reaches TRACK parks (ON4).
+- **Change:** extract adds `ring_ndvi` = mean NDVI of the clear pixels from 200 m to 1.5 km outside the outline (`s2.ring_m`), one extra NDVI-only reduce per scene. A clearing hit also needs the ring NOT below (1 − `stage.ring_drop` 0.25) × its same-month median of earlier years. Thresholds set from the idea, not tuned. Old caches (no ring) behave as before.
+- **Rule:** re-extract all 15 parks, then adopt if mean |clearing err| falls, mean stage acc does not fall, current stage stays 14/15.
+- **Result: stopped after Tismana 1, code removed.** Ring Jun–Aug NDVI medians 2022 0.61, 2023 0.64, **2024 0.57**, 2025 0.60, 2026 0.64: the ring dropped ~8%, far from 25%; the guard flags 32 of 401 obs but not the July 2024 run, clearing stays 2024-07-19. The ring is largely forest, which stays green through a dry summer; the browning is the dump grassland. Lowering `ring_drop` to fit this one park would be tuning, so the full re-extraction (~35 min) was not spent. A land-cover-matched reference (grassland pixels only) would be the next try. Tismana 1 cache restored from `data/overnight/ts_before_ring/`.
+- **Commit:** pipeline/overnight
+
+## 2026-12-11 · ON4 · Clearing picks (rule before scoring)
+- **Why:** clearings are early on 7 of 9 monthly-GT parks by 190–430 d (Tismana 1 −430, Stâlpu 2 −285, Rovinari / Văcărești −228, Giurgiu −200, Teiuș −198). `decide` takes the **first** lasting vegetation-loss run within `max_lead_days` (548) before modules.
+- **Candidates (in-sample, offline on the caches):** CL1 `stage.clearing_pick: last` (the qualifying run closest before modules: the works clearing precedes the panels; earlier runs are farming / drought); CL2 `max_lead_days` 365. Adopt one if mean |clearing err| falls, mean stage acc does not fall and current stage stays 14/15.
+- **Result (check-runs in `data/overnight/variants/`):** baseline stage 80%, |clearing| 189 d. **CL1** 76%, 226 d (Ișalnița 85 → 44%, clearing +543 d; Giurgiu 71 → 82%): rejected. **CL2** 80%, 201 d (Giurgiu 71 → 85%, Văcărești 77 → 86%, but Ișalnița 85 → 62%, clearing +393 d): rejected. Code and param removed. The two worst clearings (Tismana 1 −430, Rovinari −228) are TRACK parks without modules, so no lead rule reaches them; they need a drought / regional guard (vegetation outside the AOI, not extracted).
+- **Commit:** pipeline/overnight
+
+## 2026-12-11 · ON3 · Density calibrated on every park with a reported MWp (rule before the leak-free run)
+- **Why:** P18 fix 2 was rejected on masks that cut the tile-edge parks (ON2). With fixed masks, LOO over the 10 parks with an estimate (scratch `mwp_eval.py`, already seen, so in-sample): current calibration mean |err| 33.5%, median 33.9%, inside 0/10, bias −23%; all MWp parks except Titu / Teiuș 32.9%, 34.9%, 3/10, −3%; all MWp parks 32.9%, 23.7%, 5/10, +8%.
+- **Rule:** calibration = every park with a reported MWp except those whose mask is known to miss panels (Titu ~60% caught, S2 check 2026-12-08; Teiuș tracker rows); i.e. add Giurgiu, Stâlpu 1, Stâlpu 2, Iepurești, Ghimpați, Călugăreni, Lazuri. Leak-free masks of the 7 in `without_isalnita/`, `without_titu/`, `without_vacaresti/`. Kept if check-run mean |MWp err| does not rise and coverage rises.
+- **Result (in-sample; `data/overnight/variants/ON3_allcalib.md`):** mean |MWp err| 31.5% → **30.3%**, inside 1/11 → **4/11** (Ișalnița +10%, Giurgiu +4%, Iepurești +7%, Lazuri −4%); stages unchanged. Worse: Văcărești +22 → +54%, Călugăreni +29 → +73% (sparse older layouts), better: Teiuș −46 → −34%, Stâlpu 1/2 −45/−43 → −38/−36%, Titu −54 → −43%. **Adopted.** Leak-free masks vary with the dropped hand park for Stâlpu 1 (24.9 / 17.0 / 14.4 ha) and Stâlpu 2 (36.0 / 30.3 / 22.8): the detector is unstable there.
+- **Commit:** pipeline/overnight
+
+## 2026-12-11 · ON2 · Bug: panel mask dropped the second S2 tile of every date (rule before scoring)
+- **Found:** Lazuri's mask (11 ha of ~40) covered only the S part of the outline: the newest scene is a tile clipped by the tile edge. `panelmask.window` kept one scene per date (first system_index), so on tile-edge parks the other tile never voted and its pixels never reached `min_obs`. Parks on two tiles: Teiuș, Stâlpu 1, Stâlpu 2, Iepurești, Ghimpați, Lazuri: the undercounted "dense new parks" of P18.
+- **Fix:** `window` keeps every tile; `make` mosaics the tiles of each datatake (`by_date`), one vote per date. Single-tile parks unchanged. Stage `observations` already medians a date's tiles (not changed).
+- **Rule:** a bug fix, kept if the 6 masks grow and an S2 check shows the added area is panels; scored for the record (MWp check-run mean |err|, coverage).
+- **Second finding while fixing:** the two tiles of one datatake classify differently (each tile has its own L2A atmospheric correction): Stâlpu 2 fully covered by both, 38.8 ha on T35TMK vs 25.1 ha on T35TML; a mosaic just takes the top tile. Final rule: one vote per date on the **mean of its tiles** (no tile preferred; a pixel on one tile only gets that tile). Tile-vote averaging (each tile votes) hit the EE memory limit on Teiuș (163 tile-scenes); `tileScale` did not help (memory follows the number of classified images).
+- **Result (in-sample; check-run `data/check_runs/2026-12-11_a5206d0-dirty.md`):** masks Lazuri 11.2 → 42.9 ha (S2 check `data/inspect/lazuri_p16mask.png`: fills the block, road excluded), Teiuș 20.1 → 32.9, Stâlpu 2 38.8 → 36.4, Stâlpu 1 33.7 → 26.9, Iepurești 146.3 → 145.8, Ghimpați 91.2 → 91.7. MWp: Lazuri −80 → −24%, Teiuș −67 → −46%, Stâlpu 1 −31 → −45%, Stâlpu 2 −40 → −43%. Check-run mean |MWp err| 36.9% → **31.5%**; inside 2 → 1 (Iepurești now 168.9 vs 169.4). LOO (10 parks) 39.5% → 33.5%. **Adopted** as a bug fix.
+- **Commit:** pipeline/overnight
+
+## 2026-12-11 · ON1 · Overnight branch: protocol; C2 mask window from modules date (rule before scoring)
+- **Setting (human, 2026-12-11):** overnight, branch `pipeline/overnight`, no PR, no push; try ideas until the pipeline improves. `main` and the hand-in zip stay as frozen (`35c8071`).
+- **No unseen parks are left**, so every result below is **in-sample** (rules picked after seeing these 15 parks). Score = all 15 parks: mean stage acc (parks with monthly GT), mean |modules err|, current stage = GT `stadiu_curent`, MWp mean |mid err| and coverage, MWp leave-one-park-out (scratch `mwp_eval.py`: one density never fitted on its own park). An idea is kept only if it improves its target metric without worsening any other summary metric and without changing a correct current stage.
+- **Density variants first (offline, LOO over the 10 parks with an estimate):** current calibration mean |err| 39.7%, inside 1/10, bias −29%; all MWp parks calibrating 39.5%, 5/10, bias 0%. Not adopted: the spread comes from the panel area (Lazuri −77%, Teiuș −58%, Titu −39%, Ișalnița under; Călugăreni / Văcărești over, sparse old layouts), not the density band.
+- **C2 rule:** `panel_mask.from_modules: true` with a floor: the mask window starts at the stage modules date; if that leaves fewer than `min_obs` scenes, the latest `min_obs` scenes are used. Changes only Ișalnița (3 scenes after modules), Titu, Lazuri. Kept if MWp mean |mid err| over the scored parks falls and coverage does not fall.
+- **C2 result (in-sample; check-run `data/check_runs/2026-12-11_e3879f0-dirty.md`):** Ișalnița mask 6 scenes (floor), 81.8 ha, MWp [65.7, 94.7] vs 90: **−66% → −11%, inside**; Titu 60 scenes, −55% → −54%; Lazuri 35 scenes, 11.2 ha, −80% (its panels are missed in every scene, not outvoted). Check-run mean |MWp err| 42.1% → **36.9%**, inside 1 → 2; LOO 39.7% → 39.5%. Stage metrics unchanged (mask does not feed stages). Ișalnița mask checked on S2 2026-10-24 (`data/inspect/isalnita_p16mask.png`): lies on the panel blocks, no fields / roads. **Adopted** (`panel_mask.from_modules: true` + floor).
+- **Commit:** pipeline/overnight
+
+## 2026-12-11 · P18c · Fixes scored: fix 1 (zone_min_ha) adopted, fix 2 (recent parks calibrate) rejected
+- **Done:** 3 held-out parks extracted (zone, P16 mask, GIF) and the 4 fix-1 parks re-extracted; all 15 parks run; check-run `data/check_runs/2026-12-11_9dc7a3a-dirty.md` (dirty = the fix-2 revert in `sites.yaml`, committed with this entry). Fix-2 comparison offline with `mwp.estimate` on the same masks.
+- **Why:** P18 protocol (rules committed before scoring, `64a3dca`, `a72c73b`, `9dc7a3a`).
+- **Result:**
+  - **Fix 2 rejected** (rule: mean |MWp mid err| on Giurgiu, Teiuș, Călugăreni, Lazuri must fall): 48.5% → 50.8% (Giurgiu −18 → +5%, Teiuș −67 → −58%, Călugăreni +29 → +65%, Lazuri −80 → −75%); coverage 0/4 → 1/4. Reverted: `calibration: false` again. The calibration parks mix old sparse (Călugăreni-like, 0.76 MWp/ha) and new dense (1.4–1.6) layouts: one density band cannot fit both.
+  - **Fix 1 adopted:** on the held-out group only Călugăreni has a < 10 ha zone (7.9 ha). Counterfactual with the zone kept: modules 2024-07-13, a year after commissioning (press 2023-07-31): impossible; with fix 1: modules 2022-09-07..10-02, consistent; current stage `construit` both ways. One park: weak evidence. 7 tuned parks unchanged (identical rows to the 35c8071 freeze). Stâlpu 2 (in-sample for fix 1): 11% → 71%, modules −20 d.
+  - **Out-of-sample picture, final pipeline:** stage acc Giurgiu 71%, Teiuș 91% (+ Stâlpu 2 71%, in-sample for fix 1); current stage = GT `stadiu_curent` 14/15 (miss: Lazuri `în construcție` vs `gata`). MWp mid err on the 8 non-calibration fresh/held-out parks: Giurgiu −18%, Teiuș −67%, Stâlpu 1 −31%, Stâlpu 2 −40%, Iepurești −15%, Ghimpați −39%, Călugăreni +29%, Lazuri −80%: mean |err| **40%**, inside interval **1/8** (Iepurești, at the top edge). MWp is **biased low** on new parks.
+- **Not checked / risks:** Lazuri's mask is 11 ha of ~40 ha: its panels went in during 2026, so they are not yet in ≥ 50% of the 12-month vote (C2, mask from recent scenes, untested: no unseen MWp park left). Teiuș: tracker rows missed. Identities of Călugăreni / Lazuri blocks medium confidence. Fix 1 changes a threshold: decision note for `docs/decizii/` needs the human's OK (outside pipeline/).
+- **Next:** after the hand-in: C2 and a density split by layout (fixed / tracker, row pitch), each needing new unseen parks.
+- **Commit:** pipeline/p18-fresh-parks
+
+## 2026-12-11 · P18b · Held-out group fixed; fix 1 (zone_min_ha) committed before scoring
+- **Held-out group (not opened, not extracted before the fixes are frozen):** Lumina Călugăreni GR-004 (63 MWp, built), Lazuri SM-002 (55 MWp, built), Cornățelu DB-003 (170 MWp, `santier`), Mărunței Vest OT-002 (61 MWp, `santier`), Satu Mare 3 SM-003 (62.5 MWp, `santier`). None has monthly stages: scored on MWp (built ones) and on current stage (all five). Skipped: Dobrești 1/2 (one shared approximate point), Ponor / Vișina (nothing built yet, no outline possible). **Located (2026-12-11, from press commune + S2 only, no validare coordinates):** Călugăreni = the 2023 half of a panel block ~12 km S of the village (44.095 N, 25.973 E; ~2 km long, built by Aug 2023 as press; a 2024–26 southern extension left outside), medium confidence; Lazuri = a new 2026 block on the N edge of Satu Mare (47.840 N, 22.862 E), medium confidence on identity; Cornățelu = fenced 3-block site with roads, no panels (44.755 N, 25.71 E), high. **Dropped, not located in 2 renders each:** Mărunței Vest, Satu Mare 3. Held-out group = 3 parks.
+- **Fix 1:** `stage.zone_min_ha: 10`: a change zone under 10 ha (pixel count / 100) is not used, the whole outline is. Why: a zone that small cannot stand for a park of the size tracked; Stâlpu 2's 0.18 ha zone hid the whole park. Picked after seeing the P18 zones (0.2–6.5 ha on the 4 recent parks), so the 4 OSM-outlined fresh parks are now in-sample for it; the 7 tuned parks all have ≥ 16 ha zones, so they are unchanged by construction. Judged on the held-out group.
+- **Fix 2 (rule before scoring):** Stâlpu 1, Stâlpu 2, Iepurești, Ghimpați become calibration parks (`calibration: true`; their density was seen in the P18 baseline, so they are spent as MWp tests). Teiuș stays out (tracker rows missed by the detector, not a density). Leak-free masks of the 4 made in `without_isalnita/`, `without_titu/`, `without_vacaresti/`. Adopt fix 2 if, on the built held-out parks (Călugăreni, Lazuri) + Teiuș + Giurgiu, mean |MWp mid err| falls and coverage does not fall; also reported on the 7 tuned parks (in-sample).
+- **Commit:** pipeline/p18-fresh-parks
+
+## 2026-12-11 · P18 · Fresh out-of-sample parks: set and protocol (fixed before any run)
+- **Done:** 5 CHECK parks added to `config/sites.yaml` (`calibration: false`) and `checks/parc_ids.yaml`: **Teiuș** (AB-001, 69 MWp DC press, outline drawn on S2), **Stâlpu 2** (BZ-002, 63 MWp), **Stâlpu 1** (BZ-001, 48 MWp), **Iepurești** (GR-001, 169.4 MWp), **Ghimpați** (GR-002, 146 MWp); the last four from OSM outlines + 200 m (Stâlpu 1/2 minus each other's outline: adjacent blocks). Chosen from the validation team's park list (human decision 2026-12-11: unused validare parks, as P17 Giurgiu); location, outline and MWp from OSM / S2 / press only, sources in `sites.yaml`. Only Teiuș and Stâlpu 2 have monthly stages (36 months each) in the ground truth; the other three are MWp-only. Excluded: Oradea BH-001 (is a P16 OSM **training** park), Părău 1 / Glodeni I, II / Șimleu / Satu Mare (in the 21-park OSM MWp test set already), Rătești / Studina / Ciorani (our CALIB parks are validare parks too), 7 under-construction parks (approximate locations only).
+- **Why:** P18; every stage idea left was tuned or rejected on the 7 known parks.
+- **Protocol (before results):**
+  1. **Baseline:** frozen pipeline (`35c8071` settings) on the 5 parks: change zone, extract, P16 mask (own + calibration as production), `src.run`, check-run. Reported as the out-of-sample figure next to Giurgiu.
+  2. **Candidates,** each committed as code + rule before its single score, judged on the 2 stage parks (Teiuș, Stâlpu 2) + Giurgiu for stages and on the 5 parks + 21 OSM parks for MWp: B1 drought guard, B2 guarded P16 modules (+ modules-date mask window), C1 more calibration parks, C2 shorter/composite panel mask. A candidate is adopted only if it does not lower mean stage acc on the 3 stage parks and does not worsen mean |modules err| there (B), or lowers mean |MWp mid err| on the 5 + median on the 21 OSM parks without dropping coverage (C); and it must not break any rule already checked on the 7 tuned parks (no TRACK modules date, no park losing MWp).
+  3. With 3 stage parks and 4 candidates, a win is weak evidence; reported as such.
+- **Not checked / risks:** validare lists Teiuș `mwp` 60.2, which press gives as the approved (AC) figure; DC is 69 MWp. The check-run scores MWp against validare's value: Teiuș MWp error is reported against both. Flag to the validation team.
+- **Result (baseline, frozen settings; check-run `data/check_runs/2026-12-11_de1016b.md`; per park ~10 min: extract, zone, re-extract, P16 mask, GIF):**
+  - **Stage (monthly GT):** Teiuș **91%**, clearing −198 d, modules **−7 d**, `construit`; Stâlpu 2 **11%**, clearing −560 d, no modules, ends `în construcție` though operating. With Giurgiu, out-of-sample stage acc mean **58%** (3 parks).
+  - **MWp (validare value):** Teiuș [16.1, 23.3] vs 60.2 (−67%; vs press DC 69: −71%); Stâlpu 1 [27.1, 39.0] vs 48 (−31%); Iepurești [117.6, 169.4] vs 169.4 (−15%, at the top edge); Ghimpați [73.3, 105.6] vs 146 (−39%); Stâlpu 2 none (no modules date). **All four under, none inside.**
+  - **Diagnosis (after seeing results, so in-sample for these parks):** (1) Stâlpu 2's change zone is 0.1 ha of 2023 field patches (park built 2025–26, too recent for the zone rule); stage logic runs on it and sees no panels. On the whole AOI the same rules give clearing 2024-06-08, modules 2025-04-29, `construit`. A zone that small should not replace the outline. (2) Press DC MWp / P16 mask area: Stâlpu 1 1.43, Stâlpu 2 1.62, Ghimpați 1.60, Iepurești 1.16 MWp/ha vs the calibration band 0.80–1.16: the 4 calibration parks (two older wide-row) are less dense than new parks. (3) Teiuș (trackers, like Titu): mask 20 ha of ~80 ha, 3.4 MWp/ha: detector misses tracker rows.
+- **Commit:** pipeline/p18-fresh-parks
+
+## 2026-12-11 · P16 / P12 · Visual inspection of the remaining big errors (diagnosis only, nothing changed)
+- **Done:** S2 true-colour PNGs with overlays in `data/inspect/` (display-only script, session scratchpad; P16 masks vectorised first because a thumbnail request cannot carry the inline OSM training data): Tismana 1 Aug 2023–2026 + change zone coloured by change year; Titu P16 mask on the clearest summer-2026 scene (2026-08-30); the two worst OSM over-counts with their P16 masks and OSM outlines.
+- **Why:** item 4 of the improvement list (said, not done until now): know whether the remaining errors are the detector, the rules or the reference data before the hand-in.
+- **Result:**
+  1. **Tismana 1, clearing −430 d:** the zone mixes change years (2023 59.5 ha, 2024 52.2 ha, 2025 5.2 ha, 2026 42.1 ha). Aug 2023 → Aug 2024 the whole landscape, inside and outside the AOI, turns brown: the dry 2024 summer on the dump grassland, read as a lasting vegetation loss. The real works (smooth levelled strips) are the 2026 part. So the error is a **drought false clearing**, not the zone code.
+  2. **Titu, MWp −55%:** the P16 mask (24.6 ha) covers the visible dark array rows well; the rest of the AOI is crops. Not a detector miss: 54.28 MWp on ~25 ha visible array is ~2.2 MWp/ha, ~2× the calibration parks. Either a very dense layout or the reported MWp covers more than this block (the block was never confirmed as Enery Titu, LOG 2026-11-14).
+  3. **OSM over-counts** `osm-w719958556` (Pian del Sol, 4 MW tag, +325%) and `osm-w801639532` (Grojdibodu, 10 MW tag, +143%): masks lie inside the OSM outlines and fill them (17.3 / 24.7 ha), no spill onto fields. The tags give 0.17 / 0.32 MW per outline ha: old low-density parks or AC tags. Reference-data limit, not the detector.
+- **Not checked / risks:** Ișalnița's −66% MWp not re-inspected (known: built during the mask window, LOG step 11). One scene per image; no hi-res basemap.
+- **Next (after 11 Dec):** drought guard for clearings (same-year regional vegetation drop outside the AOI), confirm Titu's identity / capacity, keep old or AC-tagged OSM parks out of MWp tests, more calibration parks.
+- **Commit:** pipeline/changezone-fix
+
+## 2026-12-11 · P8 · MWp interval coverage check (protocol fixed before results)
+- **Done:** both candidates scored offline with `osmpanels.score` / `run.calibration_table` (no EE). Calibration densities (P16): Ciorani 0.88, Rătești 1.03, Studina 1.20, Văcărești 0.85 MWp/ha. Measured coverage written into `CONTRACT.md` and `README.md` (`mwp`).
+- **Why:** 0 of 4 scored intervals contain the reported MWp (external review `lastresort.md`, point 3.2): the interval may claim more than it delivers.
+- **Protocol (before results):** two candidates only, no grid: **A** = current `density_quantiles: [0.25, 0.75]`; **B** = `[0.0, 1.0]` (min-max of the calibration densities, the rule before 2026-12-08); both widened by `target_rel_error` 8%, P16 masks, same 4 calibration parks as production. Data: the 21 OSM MWp test parks (`checks/osm_test_parks.geojson`, P16 + MW tags from step 7; not used to set the density), scored with `osmpanels.score`; the ≥ 20 MW subset and the 4 scored parks reported too, not used to decide. Nominal coverage: A ≈ 50% (central half of the densities), B ≈ 60% (min-max of 4 samples, (n−1)/(n+1)). **Adopt B only if A covers < 50% of the 21 and B covers ≥ 60%**; else keep A and write its measured coverage into the README / CONTRACT as what the interval means.
+- **Result:** A density [0.80, 1.16]: OSM 21 inside **9/21 (43%)**, median |mid err| 27%, ≥ 20 MW 5/11, scored 0/4. B density [0.78, 1.29]: OSM 21 inside **10/21 (48%)**, median |mid err| 22%, ≥ 20 MW 6/11, scored 2/4. A < 50% but B < 60%: rule says **keep A** (no param change, outputs unchanged). B is better on every count but under-covers its own nominal level too.
+- **Not checked / risks:** OSM MW tags mix AC/DC and old low-density parks, so coverage is noisy; 4 calibration parks make any quantile rule coarse. More calibration parks (backlog) is the real fix.
+- **Commit:** pipeline/changezone-fix
+
+## 2026-12-11 · P14 · Re-freeze after the change-zone fix
+- **Done:** `lastresort.md` committed (review note), tree clean, `main` at `35c8071`. All 7 scored sites re-run at `35c8071` (params `8c2d3189ca9c`): `provenance.git_commit` clean on all, schema-valid, time-lapse on all. Freeze outputs before the fix kept in `data/zonefix/outputs_freeze/`.
+- **Why:** hand-in version must come from committed code; the zone fix changed outputs.
+- **Result:** check-run `data/check_runs/2026-12-11_35c8071.md`, identical to the `46b5fbf-dirty` run: stage acc 80%, |clearing| 174 d, |modules| 151 d, |MWp mid err| 40.3%, 0/7 `nesigur`.
+- **Not checked / risks:** as in the part-2 entry (Tismana 1 −430 d clearing not inspected; rules tuned on the wrong zones). Still to do: MWp interval coverage check, mask inspection (item 4), fresh test parks.
+- **Next:** hand the 7 outputs to the backend team.
+- **Commit:** pipeline/changezone-fix
+
+## 2026-12-11 · P12 · change-zone fix, part 2: planar geometry (first fix result invalid)
+- **Done:** `changezone.geometry` builds a **planar** `ee.Geometry.MultiPolygon(polys, None, False)`. EE ee-marked test: painted zone area = its pixel count (Ișalnița).
+- **Why:** diagnosing Ișalnița's drop: its fixed-zone fractions equalled the whole-AOI ones every year. Painted geodesic, the zone covered far more than itself. Painted area (ha) vs expected, measured on the 9 Dec zone files: old Polygon-only geodesic / all parts geodesic / all parts planar / expected: Tismana 1 **414.0** / **294.5** / 169.6 / 169.7; Văcărești **296.0** / 98.5 / 98.5 / 98.5; Ișalnița 9.0 / **309.8** / 22.4 / 22.5; Rovinari 27.5 / 107.4 / 107.4 / 107.6; Tismana 2 24.7 / 82.6 / 82.6 / 82.6; Titu 3.3 / 16.0 / 16.0 / 16.0; Giurgiu 4.1 / 46.7 / 46.7 / 46.7. So the P14 freeze ran Tismana 1 and Văcărești on ~their whole AOI and the other five on 9–25% of their zone; the part-1 result (entry below) ran Ișalnița and Tismana 1 on ~the whole AOI. **The part-1 numbers are invalid.**
+- **Protocol:** unchanged from part 1 (adopt the corrected code whatever the numbers, no re-tuning, report against the P14 freeze).
+- **Result:** 7 parks re-extracted with the planar zone (4-class `frac_*` identical). Check-run `data/check_runs/2026-12-11_46b5fbf-dirty.md` vs freeze (stage acc / clearing err / modules err): Tismana 1 59% → 59%, no clearing → **−430 d**, ends `în construcție` (was `nesigur`); Tismana 2 97%, −76 → −73; Rovinari 84%, −246 → −228; Ișalnița 85% → 85%, +68 → +58, +150 → +150; Văcărești 71% → **77%**, +142 → −228, +278 → **+108**; Titu 91% → 88%, +2 → +2, +232 → +250; Giurgiu (out-of-sample) **65% → 71%**, −205 → −200, +95. Means: stage **79% → 80%**, |clearing| 123 → 174 d (Tismana 1 now counted; same 6 parks 123 → 132 d), |modules| **189 → 151 d**, `nesigur` 1/7 → 0/7. MWp unchanged. **Adopted** (protocol).
+- **Not checked / risks:** Tismana 1's new clearing 430 d early not inspected (zone 170 ha on a dump being levelled for years). Rules still the ones tuned on the wrong zones; no re-tuning. Outputs written from a tree with untracked `lastresort.md` (`-dirty`).
+- **Commit:** pipeline/changezone-fix
+
+## 2026-12-11 · P12 · change-zone MultiPolygon bug fix (protocol fixed before results)
+- **Done:** `changezone.geometry` kept only `Polygon` features of the `reduceToVectors` output and dropped every `MultiPolygon`: 60–91% of each park's zone area (kept / dropped ha: Tismana 1 22.6 / 147.1, Giurgiu 4.2 / 42.6, Văcărești 16.9 / 81.6, Titu 3.3 / 12.7, Rovinari 27.7 / 79.9, Tismana 2 24.8 / 57.9, Ișalnița 9.0 / 13.5). New pure `changezone.polygons` unpacks both; 1 test. Extract computes the P16 share only when `stage.panel_source` is `p16` (it ran unused since step 10, ~50 min a park); `s2.fetch_months` back to 12. Found by an external review (`lastresort.md`, 11 Dec), confirmed on the cached zone files.
+- **Why:** the 2026-12-09 change-zone rule is "pixels vegetated every earlier summer, lastingly not after"; the code applied it to a fraction of those pixels. A correctness fix, not a tuning choice.
+- **Protocol (before results):** zone files unchanged (`data/changezone/`, 6-park classifier, 9 Dec); re-extract the 7 scored parks over each cache's date range; check 4-class whole-AOI `frac_*` unchanged; outputs + check-run. **Adopted whatever the numbers** (the stage rules were tuned on the buggy zones, so in-sample parks may get worse); no threshold re-tuned tonight. Report per park against the P14 freeze (`data/check_runs/2026-12-10_d9c27a1.md`). If it is much worse the human decides which outputs to hand in; the bug is logged either way.
+- **Result:** 7 parks re-extracted (77–179 s each, 4-class whole-AOI `frac_*` identical; Ișalnița, Giurgiu, Tismana 1/2, Rovinari gained 1 late-ingested scene). Check-run `data/check_runs/2026-12-11_e29fd14-dirty.md` vs freeze `2026-12-10_d9c27a1.md` (stage acc / clearing err / modules err): Ișalnița **85% → 44%**, +68 → **+543 d** (clearing now 2026-10-24, with modules; the 2025-07 clearing is gone), +150 → +150 d; Văcărești 71% → 77%, +142 → −228 d, +278 → **+108 d**; Titu 91% → 88%, +2 → +2, +232 → +250 d; Giurgiu (out-of-sample) **65% → 71%**, −205 → −200, +95 → +95; Tismana 1 59% → 59%, ends `neînceput` instead of `nesigur`; Tismana 2 97%, −76 → −73; Rovinari 84%, −246 → −228. Means: stage **79% → 74%**, |clearing| 123 → 212 d, |modules| 189 → 151 d, `nesigur` 1/7 → 0/7. MWp unchanged (masks don't use the zone). Previous outputs in `data/zonefix/outputs_freeze/`, caches in `data/zonefix/backup_timeseries/`.
+- **Not checked / risks:** the drop is almost all Ișalnița (smallest zone, 22.5 ha in full); why its 2025 clearing vanishes with the full zone is not inspected. Rules tuned on the buggy zones (P12d/P12g); nothing re-tuned. Per protocol the fix stands; which outputs go to the hand-in is the human's call.
+- **Commit:** pipeline/changezone-fix
+
+## 2026-12-10 · P15 · README for a from-scratch run
+- **Done:** `README.md`: Giurgiu in the site list; run steps 4a–4c for the P16 detector (sample OSM + hand parks, `osmpanels mask` incl. the `without_<id>` calibration sets), old `panelmask --all` marked optional (`area_mask: rf4` only); `panel_area_ha` and `classifier_trained_on` rows say the MWp area comes from P16; note to extract every park before sampling (extract computes the unused P16 share once samples exist, ~50 min a park). `osmpanels` docstring no longer says "not used in outputs". Docs only, no behaviour change after the P14 freeze.
+- **Why:** P15 done-when: a teammate can run one site from scratch.
+- **Result:** no run; `pytest` 103 passed.
+- **Not checked / risks:** nobody has followed the steps on a fresh machine; the OSM download for `select` (Overpass) is not scripted.
+- **Next:** hand-in; then (after 11 Dec) a fresh check park for a guarded P16 modules rule and more calibration parks.
+- **Commit:** pipeline/p16-mwp-switch
+
+## 2026-12-10 · P14 · Freeze and final outputs
+- **Done:** params frozen at `params_hash` cdfc31612a75 (stage 4-class `panel_source: rf4`, MWp area `area_mask: p16`, `classifier.ratios: []`, `from_modules: false`). All 7 scored sites re-run from cache at clean commit `d9c27a1` → `outputs/<site>.json`, each with `provenance.git_commit` d9c27a1 (no `-dirty`) and the params hash; all 7 validate against `CONTRACT.schema.json`; every site has its time-lapse (Giurgiu GIF made now, `data/timelapse/giurgiu.gif`). Previous outputs kept in `data/p14/outputs_before/`.
+- **Why:** P14 (hand-in 11 Dec): one reproducible set for the backend import (`backend/src/importa_iesiri_pipeline.py pipeline/outputs/*.json`).
+- **Result:** check-run `data/check_runs/2026-12-10_d9c27a1.md`: stage acc mean 79% (Tismana 1 59% `nesigur`, Tismana 2 97%, Rovinari 84%, Ișalnița 85%, Văcărești 71%, Titu 91%, Giurgiu 65%); |clearing err| 123 d; |modules err| 189 d; MWp Titu [20.6, 28.5] vs 54.28, Ișalnița [24.8, 35.7] vs 90, Văcărești [130.3, 178.3] vs 126, Giurgiu [35.1, 50.6] vs 52 (mean |mid err| 40%, none inside). Stage, dates and MWp identical to the pre-freeze outputs on all 7. Six of the seven parks are in-sample; Giurgiu is the only out-of-sample park.
+- **Not checked / risks:** caches were extracted at three params hashes (Rovinari, Văcărești 9 Dec; Ișalnița 10 Dec morning; the rest today); the params changed in between do not touch the 4-class shares (checked: max diff 0 on 5 re-extracted parks), all with the same 6-park classifier, data to 2026-12-10. Outputs and caches are gitignored: the backend needs the 7 JSON files handed over, or a re-run (P16 masks first: `python -m src.osmpanels mask --site <id> [--without <scored>]`). Only 1 of the 4 MWp parks (Giurgiu, −18%) is within 20%.
+- **Next:** P15 README (field meanings), hand-in.
+- **Commit:** pipeline/p16-mwp-switch
+
+## 2026-12-10 · P16 · steps 10–11 results: P16 stage dates and modules-date mask window rejected (per protocol)
+- **Done:** re-extracted with `frac_p16` (1-month fetch, one park per process, `data/step10/run.log`): Titu, Ișalnița, Giurgiu, Tismana 1, Tismana 2, Rătești, Studina, Ciorani; 4-class `frac_*` identical on the scored parks (max diff 0). Văcărești failed twice (`EEException: Ok`, after 56 and 3 min), not retried once the rule had failed; Rovinari still running at writing. P16 stage variant scored in `data/step10/out_p16` (params.yaml and outputs/ untouched). Step-11 masks for Ișalnița / Titu built with `from_modules` + P16 modules, then restored from `data/step11/backup/`; outputs regenerated and check-run back to baseline (stage 79%, |MWp err| 40.3%).
+- **Why:** step-10 / step-11 protocols, fixed before results (entries below).
+- **Result (in-sample except Giurgiu):** rf4 → p16 stage acc / clearing err / modules err: Ișalnița 85% → 94%, +68 → −17 d, +150 → +55 d; Titu 91% → 88%, dates same; Giurgiu 65% → 71%, dates same; Tismana 1 no modules either way. **Tismana 2 (TRACK, no panels) gets a P16 modules date 2022-08-09 and loses its 2025-07-08 clearing**: fails "no TRACK park gets a modules date", so p16 is **not adopted** (`panel_source: rf4` stays). Step 11 uses the adopted source: with rf4 modules (2026-10-11) Ișalnița's window keeps 3 scenes < `min_obs` 6 → no MWp: fails "no park loses its MWp", **not adopted** (`from_modules: false` stays). For the record, with P16 modules the Ișalnița mask was 55.4 ha, MWp [44.5, 64.2] vs 90 (−40%, was −66%); Titu 24.6 → 24.9 ha. Mask window change only affects Ișalnița / Titu (calibration parks' modules are years before the window).
+- **Not checked / risks:** Tismana 2's 2022 P16 "panels" not inspected (likely the lignite-dump surface; the P16 detector never saw that ground). Rătești / Studina / Ciorani caches were from 8 Dec (4-park classifier) and are now 6-park: no output depends on them. Caches now carry `frac_p16` (unused with rf4). A P16 rule guarded against Tismana 2 would be chosen after seeing it: needs a fresh park.
+- **Next:** P14 freeze on the current settings.
+- **Commit:** pipeline/p16-mwp-switch
+
+## 2026-12-10 · P16 · step 11 protocol: P16 mask window from the modules date (P12e; fixed before results)
+- **Done:** `panelmask.window(df, p, since)` drops scenes before `since`; `panel_mask.from_modules` (false default) makes `osmpanels mask` start the window at the stage modules date (`from` end of its interval), using whichever `stage.panel_source` step 10 adopts. OSM test parks unchanged (no stage series). 1 test. `s2.fetch_months` 1: Titu hit the EE memory limit at 3 months.
+- **Why:** Ișalnița got panels during the 12-month window, so its early scenes outvote them (−66%).
+- **Protocol (before results):** after step 10, rebuild the P16 masks with `from_modules: true` for the scored parks that have a modules date, and the calibration masks (Rătești, Studina, Ciorani, + `without_<park>` sets) the same way, no other change. A park with fewer than `min_obs` scenes after modules keeps no area (MWp null), not a fallback. Adopt only if mean |MWp mid err| on Titu, Ișalnița, Văcărești, Giurgiu falls and no park loses its MWp. In-sample except Giurgiu.
+- **Result:** no run yet.
+- **Commit:** pipeline/p16-mwp-switch
+
+## 2026-12-10 · P16 · step 10 protocol: modules / construit from the P16 detector (fixed before results)
+- **Done:** extract can add `frac_p16` / `zone_frac_p16` per S2 scene (P16 binary detector, trained without the park's own hand labels, `extract.panel_detector`; one reduceRegion per scene with the 4-class shares). `stage.panel_source` (`rf4` default, unchanged results) = `p16` makes modules, plateau and construit read `frac_p16`. 2 tests (stage switch, column order); extract cache test stubs the detector.
+- **Why:** modules dates are late (Ișalnița +150 d, Titu +232 d, Văcărești +278 d) and the 4-class RF misses panels the P16 detector finds; P12e (mask window from the modules date) needs a modules date that isn't late.
+- **Protocol (before results):** re-extract the 7 scored parks over each cache's own date range (no new scenes), change zones unchanged; sanity: 4-class `frac_*` equal to the cached ones. Then check-run with `panel_source` rf4 vs p16, **no threshold changed** (`panel_min` 0.10 etc.). Adopt p16 only if mean |modules err| falls, mean stage acc does not drop, and no TRACK park gets a modules date. Giurgiu reported on its own (only out-of-sample park); the rest is in-sample.
+- **Result:** no run yet.
+- **Commit:** pipeline/p16-mwp-switch
+
 ## 2026-12-10 · P16 · step 9: band ratios in the production 4-class RF tried and rejected (human asked to test)
 - **Done:** `classifier.ratios` set to `osm_panels.ratios` (not committed); per scored park, change zone rebuilt and extract re-run over the cached date range only (no new scenes), then `src.run` + check-run. Production restored after: params reverted, caches back from `data/ratios_test/backup/`, check-run re-run gives the baseline again (stage 79%, |clearing| 123 d, |modules| 189 d). Ratio-run caches and outputs kept in `data/ratios_test/with_ratios/`; its check-run file was overwritten by the restore run (same commit name), numbers below.
 - **Why:** human decision (2026-12-10): test ratios for stages before deciding; they help the P16 panel detector.
