@@ -7,7 +7,7 @@ from src.run import main
 def test_load_all_sites_have_role_and_geometry():
     all_sites = sites.load()
     ids = [s["id"] for s in all_sites]
-    assert len(ids) == 15 and len(set(ids)) == 15  # 6 + giurgiu (P17) + 5 P18 fresh + 3 P18 held-out
+    assert len(ids) == 18 and len(set(ids)) == 18  # 6 + giurgiu (P17) + 5 P18 fresh + 3 P18 held-out + 3 P23 fresh
     assert {s["role"] for s in all_sites} == {"TRACK", "CHECK"}
     assert all(s["geometry"] for s in all_sites)
 
