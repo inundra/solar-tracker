@@ -648,12 +648,16 @@ function arataRadar() {
   const suma = xs => xs.reduce((s, r) => s + (+r.mw || 0), 0);
   const cuFirme = R.campuri.includes("firma_stare");
   if (cuFirme) {
-    // fără bilanț = nu știm salariații și cifra de afaceri: nu intră în contor, se numără separat
-    const grup = pentruContor.filter(firmaGoala), fara = pentruContor.filter(r => r.an_bilant == null).length;
+    // fără bilanț = nu știm salariații și cifra de afaceri: nu intră în contor, se numără separat;
+    // fără CUI în listă n-am avut ce căuta la ANAF, deci nu-i amestecăm cu firmele fără bilanț (ca SQL_CONTOR)
+    const grup = pentruContor.filter(firmaGoala);
+    const faraCui = pentruContor.filter(r => !r.cui).length;
+    const faraBilant = pentruContor.filter(r => r.cui && r.an_bilant == null).length;
     $("#radar-firme-n").textContent = `${nrAtr(grup.length)} · ${fmt(suma(grup))} MW`;
     $("#radar-firme-text").textContent = `din ${nrAtr(pentruContor.length)} (${fmt(suma(pentruContor))} MW) selectate sunt la o ` +
       `${ETICHETA_FIRMA_GOALA} (ultimul bilanț găsit: 2025, altfel 2024). ` +
-      (fara ? `La ${nrAtr(fara)} ${FARA_ANAF} pentru 2025 sau 2024.` : "");
+      (faraCui ? `La ${nrAtr(faraCui)} lista nu dă CUI-ul, deci n-am avut ce căuta la ANAF. ` : "") +
+      (faraBilant ? `La ${nrAtr(faraBilant)} cu CUI ${FARA_ANAF} pentru 2025 sau 2024.` : "");
   }
   $("#radar-cifre").innerHTML = SEMNALE.map(([s]) => {
     const xs = faraSemnal.filter(r => r.semnal === s);
