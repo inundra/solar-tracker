@@ -16,6 +16,16 @@ Template:
 
 ---
 
+## 2026-12-11 · P23 · 3 fresh parks added; second candidate search
+- **Done:** `rascaeti`, `mihailesti`, `aricestii` added to `sites.yaml` as CHECK, `calibration: false` (scored once, never calibrate), S1 orbit picked as for the other parks (most distinct dates 2022-01-01..2026-12-12, ties lowest: 131 / 7 / 131); site-count test 15 → 18. Not extracted yet.
+- **Second search (press, 2026):**
+  - **Nofar Slobozia, Giurgiu:** 73.6 MWp (CEF Slobozia 3), first energised ~Oct 2026. Panel strips visible on the Jul–Sep 2026 S2 median ~25.88–25.89 E, 43.87–43.88 N (`data/inspect/p23_slobozia.png`), 3.5 km from our Giurgiu (Simtel) outline. The same commune has Samsung's 45 MW Slobozia park from 2013 (113 ha), so a 2023-vs-2026 view is needed to tell which strips are new: **blocked**, EE thumbnails returned 502/503 on every retry.
+  - **Tenersolar Țăndărei:** confirmed 46 MWp, works finished 2026-02-12, linked by a ~15 km 110 kV cable, so the park is likely outside the 13 km box searched before.
+  - **Renovatio / OMV Petrom Bucovăț (Dolj) and Căzănești (Ialomița):** commercial operation Oct 2026, but press gives only the 3-park total (~130 MW gross with Țăndărei). No per-park MWp: not usable for the MWp score unless a source splits it.
+  - Excluded: Shikun & Binui Satu Mare 71 MW (= OSM MWp test park).
+- **Next:** Slobozia 2023 vs 2026 view when EE thumbnails work, wider Țăndărei search; then 5 parks → extract one per command, score once.
+- **Commit:** pipeline/p23-fresh-parks
+
 ## 2026-12-11 · P23 · Outlines drawn for candidates 1–5: 3 usable, 2 dropped
 - **Done:** located each park on a Jul–Sep 2026 S2 median (Cloud Score+ clear) with a 0.005–0.02° grid and the OSM solar polygons overlaid (scratch script, images `data/inspect/p23_*.png`); fence drawn from S2 (or taken from OSM), buffered 200 m like the `sites.yaml` outlines. Proposed entries in `data/p23/proposed_sites.yaml` (not in `sites.yaml` until approved).
 - **Result:**
