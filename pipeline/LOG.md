@@ -16,6 +16,13 @@ Template:
 
 ---
 
+## 2026-12-11 · P21b · In-mask indices do not track density (P21 done)
+- **Done:** scratch script (not in `src/`) rebuilt each P16 mask exactly as `osmpanels mask` (same window, detector, vote, per-tile keep-larger; areas match the stored masks, e.g. Văcărești 148.6 vs 148.5 ha) and took the mean of the window's median NDVI / NDBI / BSI and the P16 vote share inside it, per park → `data/p21/inmask/<id>.json`. ~9 min per park, one park per command; 12 of 13 parks done, **Ciorani (CALIB only) killed by low system memory, not re-run**.
+- **Result:** Spearman ρ with MWp/ha: NDVI +0.16, NDBI −0.01, 1 − NDVI −0.16, BSI −0.01, vote share −0.35; ln(mask ha) −0.73. LOO over the 10 scored parks (own masks, linear density on the other calibration parks): ln ha **21.2%**, NDBI 23.7%, share 27.0%, ln ha + NDBI 22.3%, ln ha + share 25.2%. No index beats mask size and adding one hurts, so **not adopted**; P21a (size) stands.
+- **Not checked / risks:** no Ciorani; own masks, not the leak-free `without_*` chain (so 21.2% ≠ check-run 19.7%); 10 m means mix panels with row gaps, so a denser layout may not show in the indices at this scale at all.
+- **Next:** P22 (Teiuș AC vs DC, ask validation), P23 (fresh parks: the only honest test of P21a).
+- **Commit:** pipeline/p21-density-proxy
+
 ## 2026-12-11 · P21a · Density from mask size (rule before scoring)
 - **Change:** `mwp.density_model: log_area` (code default when the key is missing: `quantile`; params switched to `log_area` once adopted): on the other usable parks (as today, leak-free masks), fit density = a + b·ln(mask ha) by least squares; this park's density = fit at its own mask ha. Interval = fit × (1 + quantile `density_quantiles` of the training parks' relative residuals), each end widened by `target_rel_error`: same params, no new threshold. Fewer than 3 training parks or a fit ≤ 0 → error (no silent fallback).
 - **Rule:** check-run on all 15 parks vs `7401eb8`: adopt if mean |MWp err| < 24.3% and inside-interval count does not fall below 5/11; stages untouched by construction. **In-sample** (size chosen after the P21 screen).
