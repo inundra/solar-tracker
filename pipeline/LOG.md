@@ -16,6 +16,14 @@ Template:
 
 ---
 
+## 2026-12-11 · Hand-in · Overnight merged into main, zip rebuilt
+- **Done:** `pipeline/overnight` fast-forwarded into main and pushed (human approved); `data/handin/mwitness_pipeline_outputs_7401eb8.zip` (15 outputs, 15 GIFs, check-run, CONTRACT + schema, CITESTE.txt; 80 MB). Old `35c8071` zip kept beside it.
+- **Why:** MWp 42.1% → 24.3%, inside 1 → 5 of 11, stages and dates unchanged.
+- **Result:** 15 outputs from `7401eb8`, params `9517fbd10666`, all validate against CONTRACT.schema.json.
+- **Not checked / risks:** all in-sample (CITESTE.txt says so); the backend import was not re-run on the new files.
+- **Next:** send the zip to the backend team.
+- **Commit:** main
+
 ## 2026-12-11 · ON-final · Overnight branch re-run at a clean commit
 - **Done:** all 15 parks re-run at `7401eb8` (no dirty tree), check-run; APPROACH results + panel-mask row updated.
 - **Why:** outputs carry a clean commit in provenance; confirms the ON6 scoring.
