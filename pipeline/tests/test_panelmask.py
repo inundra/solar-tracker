@@ -63,3 +63,8 @@ def test_window_since_modules_drops_earlier_scenes():
     df = frame([("S2", "2026-05-01", "may", True), ("S2", "2026-07-01", "jul", True), ("S2", "2026-10-20", "oct", True)])
     assert panelmask.window(df, P, "2026-06-15") == ["jul", "oct"]
     assert panelmask.window(df, P, None) == ["may", "jul", "oct"]
+
+
+def test_window_since_modules_keeps_at_least_min_obs_scenes():
+    df = frame([("S2", "2026-05-01", "may", True), ("S2", "2026-07-01", "jul", True), ("S2", "2026-10-20", "oct", True)])
+    assert panelmask.window(df, P, "2026-09-01") == ["jul", "oct"]  # only oct since modules: latest min_obs (2) instead

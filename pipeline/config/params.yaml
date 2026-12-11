@@ -43,7 +43,7 @@ panel_mask:                 # src/panelmask.py: per-pixel vote over a year of cl
   months_back: 12
   min_share: 0.5            # pixel is panel if classed panel in >= this share of its clear scenes; tune leave-one-park-out
   min_obs: 6                # clear scenes a pixel (and the window) needs
-  from_modules: false       # P12e: `osmpanels mask` window starts at the stage modules date (P16 step 11 test; OSM test parks have no stage series)
+  from_modules: true        # P12e: `osmpanels mask` window starts at the stage modules date (P16 step 11 test; OSM test parks have no stage series)
 
 classifier:
   trees: 200

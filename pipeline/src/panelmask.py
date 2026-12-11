@@ -29,8 +29,10 @@ def window(df: pd.DataFrame, p: dict, since: str | None = None) -> list[str]:
     the newest one, oldest first; with `since` (the modules date), none before it: a park built during the
     window has no panels in its early scenes, so they outvote them (Isalnita, P12e)."""
     o = df[(df["sensor"] == "S2") & df["obs"].astype(bool) & df["date"].dt.month.isin(p["mwp"]["area_months"])]
-    if since is not None:
-        o = o[o["date"] >= pd.Timestamp(since)]
+    if since is not None:  # floor: too few scenes since modules -> latest min_obs scenes (Isalnita, ON1)
+        late = o[o["date"] >= pd.Timestamp(since)]
+        n = p["panel_mask"]["min_obs"]
+        o = late if late["date"].nunique() >= n else o[o["date"].isin(sorted(o["date"].unique())[-n:])]
     if o.empty:
         return []
     o = o[o["date"] > o["date"].max() - pd.DateOffset(months=p["panel_mask"]["months_back"])]

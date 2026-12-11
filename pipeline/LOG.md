@@ -16,6 +16,14 @@ Template:
 
 ---
 
+## 2026-12-11 · ON1 · Overnight branch: protocol; C2 mask window from modules date (rule before scoring)
+- **Setting (human, 2026-12-11):** overnight, branch `pipeline/overnight`, no PR, no push; try ideas until the pipeline improves. `main` and the hand-in zip stay as frozen (`35c8071`).
+- **No unseen parks are left**, so every result below is **in-sample** (rules picked after seeing these 15 parks). Score = all 15 parks: mean stage acc (parks with monthly GT), mean |modules err|, current stage = GT `stadiu_curent`, MWp mean |mid err| and coverage, MWp leave-one-park-out (scratch `mwp_eval.py`: one density never fitted on its own park). An idea is kept only if it improves its target metric without worsening any other summary metric and without changing a correct current stage.
+- **Density variants first (offline, LOO over the 10 parks with an estimate):** current calibration mean |err| 39.7%, inside 1/10, bias −29%; all MWp parks calibrating 39.5%, 5/10, bias 0%. Not adopted: the spread comes from the panel area (Lazuri −77%, Teiuș −58%, Titu −39%, Ișalnița under; Călugăreni / Văcărești over, sparse old layouts), not the density band.
+- **C2 rule:** `panel_mask.from_modules: true` with a floor: the mask window starts at the stage modules date; if that leaves fewer than `min_obs` scenes, the latest `min_obs` scenes are used. Changes only Ișalnița (3 scenes after modules), Titu, Lazuri. Kept if MWp mean |mid err| over the scored parks falls and coverage does not fall.
+- **C2 result (in-sample; check-run `data/check_runs/2026-12-11_e3879f0-dirty.md`):** Ișalnița mask 6 scenes (floor), 81.8 ha, MWp [65.7, 94.7] vs 90: **−66% → −11%, inside**; Titu 60 scenes, −55% → −54%; Lazuri 35 scenes, 11.2 ha, −80% (its panels are missed in every scene, not outvoted). Check-run mean |MWp err| 42.1% → **36.9%**, inside 1 → 2; LOO 39.7% → 39.5%. Stage metrics unchanged (mask does not feed stages). Ișalnița mask checked on S2 2026-10-24 (`data/inspect/isalnita_p16mask.png`): lies on the panel blocks, no fields / roads. **Adopted** (`panel_mask.from_modules: true` + floor).
+- **Commit:** pipeline/overnight
+
 ## 2026-12-11 · P18c · Fixes scored: fix 1 (zone_min_ha) adopted, fix 2 (recent parks calibrate) rejected
 - **Done:** 3 held-out parks extracted (zone, P16 mask, GIF) and the 4 fix-1 parks re-extracted; all 15 parks run; check-run `data/check_runs/2026-12-11_9dc7a3a-dirty.md` (dirty = the fix-2 revert in `sites.yaml`, committed with this entry). Fix-2 comparison offline with `mwp.estimate` on the same masks.
 - **Why:** P18 protocol (rules committed before scoring, `64a3dca`, `a72c73b`, `9dc7a3a`).
