@@ -1,0 +1,48 @@
+# Extra stage dates for the v2 monthly model (P28), parks with NO monthly ground truth only.
+# Set 2026-12-12 by the agent, blind: from contact sheets of the clearest S2 L2A scene per month 2023-2026
+# (AWS sentinel-cogs, TCI, AOI from config/sites.yaml), without opening ../validare/. Same definitions as
+# labels/stage_dates.yaml (santier = cleared ground / site tracks; panouri = first dark panel blocks;
+# gata = first month the panel area looks complete). ± 1-2 months. A park whose sheet was ambiguous is left out.
+
+ciorani:
+  santier_from: "2023-01"  # site tracks and a first small block already on the first clear scene (2023-03)
+  panouri_from: "2023-09"  # panel blocks growing from 2023-09/10
+  gata_from: "2025-03"     # full rows on 2025-01..03, unchanged after
+stalpu_1:
+  santier_from: "2025-04"  # field ploughed and levelled 2025-04
+  panouri_from: "2025-05"  # dark blocks 2025-05/06
+  gata_from: "2025-08"     # whole outline dark from 2025-07/08
+ghimpati:
+  santier_from: "2024-10"  # site roads grid 2024-10/11 (field until 2024-09)
+  panouri_from: "2025-04"  # first panel blocks 2025-04
+  gata_from: "2025-09"     # whole outline dark 2025-09/10
+iepuresti:
+  santier_from: "2024-07"  # tracks grid from 2024-07
+  panouri_from: "2025-01"  # west block dark 2025-01
+  gata_from: "2025-09"     # all blocks dark 2025-08..10
+# calugareni: left out. Inside the outline the look is the same 2023-2026 (pale rows); dark panels appear south of
+# the outline from 2024-10. Outline / identity unclear (see the 2026-12-11 park audit), so no label.
+studina:
+  santier_from: "2024-12"  # field until 2024-11; site works 2024-12
+  panouri_from: "2025-02"  # first dark blocks in the west 2025-02/03
+  gata_from: "2026-05"     # blocks keep spreading east through 2025; outline full 2026-04..06
+lazuri:
+  santier_from: "2025-09"  # field until 2025-08; tracks 2025-09, cleared strip 2025-11/12
+  panouri_from: "2026-03"  # mounting structures / first rows 2026-03
+  gata_from: "2026-06"     # whole strip dark from 2026-06
+cornatelu:
+  santier_from: "2026-04"  # pile / dot pattern 2026-04, cleared tracks 2026-06..12
+  panouri_from: null       # no dark blocks by 2026-12
+  gata_from: null
+rascaeti:
+  santier_from: "2025-01"  # site track grid on the fallow field 2025-01 (faint 2024-11/12)
+  panouri_from: "2025-10"  # first dark rows 2025-10/11
+  gata_from: "2026-01"     # outline dark 2025-12 / 2026-01, unchanged after
+mihailesti:
+  santier_from: "2024-04"  # dotted site pattern and tracks 2024-04
+  panouri_from: "2025-07"  # first dark blocks 2025-07
+  gata_from: "2026-07"     # blocks spread through 2025-26; outline full from 2026-07
+ratesti:
+  santier_from: "2023-01"  # built before the first scene; every month is construit
+  panouri_from: "2023-01"
+  gata_from: "2023-01"

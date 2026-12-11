@@ -16,6 +16,20 @@ Template:
 
 ---
 
+## 2026-12-12 · P28 · v2 monthly stage model from AWS Sentinel-2 (rule before scoring)
+- **Why:** the human asked for a real monthly stage accuracy of at least 90%. v1 is at 80% (in-sample, 9 parks) and its pixel classifier has hit its ceiling (P27). v2 changes the unit of decision: a supervised model on **monthly park-level features**, plus a decoder that never moves a park back to an earlier stage.
+- **Data (no Earth Engine):** `experiments/v2_monthly/extract_aws.py` reads S2 L2A COGs from the public AWS bucket `sentinel-cogs` (Element 84, `boa_offset_applied` = true), one MGRS tile per park, 2023-01 to 2026-12, SCL mask (clear = 4, 5, 6), scene kept if ≥ 80% of the AOI is clear. Per scene: 10/25/50/75/90th percentiles + std of NDVI, NDBI, BSI, brightness, blue/red, B2, B8, B11, B12 inside the AOI; the same medians in a 200–1000 m ring (weather / drought reference); shares of low-NDVI, panel-like and bare-like pixels. Cache `data/v2_aws/<site>.csv` (21 parks, 136–282 clear scenes each).
+- **Features per month** (`model_v2.monthly`): medians of the clear scenes, AOI minus ring, change vs the same month of last year and of 2023, 3-month median, trailing and forward 6/12-month max / min / median (monitoring is retrospective, as in stage.py's "must last" rule), month sin/cos.
+- **Labels (never ../validare/):** `labels/stage_dates.yaml` (6 parks) + `experiments/v2_monthly/stage_dates_v2.yaml`: 10 parks **without** monthly ground truth, labelled blind by the agent from contact sheets of the clearest scene per month (`contact_sheet.py`, `data/v2_aws/sheets/`); Călugăreni left out (outline ambiguous). Classes: 0 neînceput, 1 în construcție (santier + panouri), 2 construit.
+- **Model:** RandomForest 300 trees, min leaf 3, balanced classes, seed 42; months without a clear scene get a flat emission. Viterbi decoding, forward-only transitions (advance 0.10 / month, skip 0→2 0.002). Rătești and Ciorani are not trained on (built before the first scene, no "before" year).
+- **How the design was chosen:** only `dev_grid.py`, leave-one-park-out against the **training labels** (14 parks with a before-year): advance 0.02 / 0.05 / 0.10 × all vs simple features × with / without the two pre-built parks. Picked: all features, without them, 0.10 → dev mean **82.9%**. Ground truth not opened.
+- **Scoring (once, `python -m checks.check_v2`):** for each of the 9 parks with monthly ground truth, fit on every *other* labelled park, predict 2024-01..2026-12, compare to `stadii_lunare.csv` with the check-run mapping, `nesigur` skipped. Report per park, mean over parks (same as v1's 80%), pooled over months.
+- **Rule (written before the score):** v2 becomes the reported monthly stage figure if its **mean over the 9 parks ≥ 80% (v1)** and it is at least v1's on **5 of 9** parks. The 90% target is reported as reached or not, with the number, whatever it is. No change to the model after the score; a miss is recorded, not tuned.
+- **Caveats known before scoring:** 6 of the 9 scored parks have pipeline labels that train the other folds; the Titu and Văcărești labels were not blind (see stage_dates.yaml); the agent knew v1's per-park scores but not the ground-truth months. v1 pipeline outputs (stage.py, MWp) are unchanged.
+- **Commit:** claude/project-thread-1420b7
+
+---
+
 ## 2026-12-11 · docs · explain.md; stale coverage and Ariceștii lines fixed
 - **Done:** `explain.md`: long explanation of v1 (`458e29e`): outputs, rules, each step (data, extraction, classifier, change zone, stage logic, P16 detector and mask, MWp, evidence, time-lapse), scoring, current results, the steps that shaped v1, rejected ideas with their lesson, limits, v2; linked from the README layout. README / CONTRACT MWp coverage sentence 9/21 (43%), 0 of 4, ~27% → 11/21 (52%; 7/11 = 64% at ≥ 20 MW), 5 of 11 scored, both fresh parks inside, ~31% / 24%. APPROACH: Ariceștii marked void (pre-2022 park), not "identity doubtful".
 - **Why:** the human asked for one detailed explanation document and the doc-lag fixes.
