@@ -386,8 +386,9 @@ process.stdout.write(JSON.stringify({
                          "3511 în bilanț (în nomenclatorul vechi CAEN Rev.2, 3511 însemna orice producție de energie electrică)")
         self.assertEqual(t["caen_bilant_alt"], "4291 – Constructii hidrotehnice (în bilanțul 2024)")
         self.assertEqual(t["caen_nimic"], "")
-        self.assertEqual(t["rand_suma"], f"{eticheta}: ~22,5 mil. EUR")
-        self.assertEqual(t["rand_cfd"], f"{eticheta}: {api.NOTA_GARANTIE_CFD}")
+        # pe rândul „Garanție la AI” din detaliile radarului: eticheta e chiar numele rândului
+        self.assertEqual(t["rand_suma"], "~22,5 mil. EUR, estimată la cererea autorizației de înființare (30 EUR/kW)")
+        self.assertEqual(t["rand_cfd"], api.NOTA_GARANTIE_CFD)
         self.assertNotIn("EUR:", t["rand_cfd"])
         self.assertEqual(t["companie_cfd"], f"{eticheta}: {api.NOTA_GARANTIE_CFD}")
         self.assertEqual(t["companie_mixta"],

@@ -36,9 +36,13 @@ ID_SIGUR = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
 PALNIE = BACKEND / "date_brute" / "palnie_anre_2026-11-01.json"
 
 # --- radarul de termene ANRE (migrările 004 și 006, docs/decizii/2026-12-09_radar-termene.md) ---
-# Semnalele, în ordinea priorității din v_radar_termene.
+# Semnalele, în ordinea în care le decide v_radar_termene (anulat bate construit, care bate restul).
 SEMNALE = ("anulat", "construit", "pif_depasit_dar_cfd", "pif_depasit_neverificat", "pif_depasit_santier",
            "pif_depasit_teren_gol", "in_termen", "termen_alta_sursa", "alta_sursa_depasita", "fara_pif")
+# Ordinea rândurilor, alta decât cea de mai sus: întâi ce cere atenție, apoi MW descrescător (și id-ul, ca ordinea să
+# fie stabilă). Aceeași în /api/radar, în /api/radar.csv și pe pagină (app.js, ORDINE_RADAR; testul o compară).
+ORDINE_RADAR = ("pif_depasit_dar_cfd", "pif_depasit_neverificat", "pif_depasit_santier", "pif_depasit_teren_gol",
+                "alta_sursa_depasita", "termen_alta_sursa", "in_termen", "fara_pif", "construit", "anulat")
 # "" = toate semnalele, ca opțiunea „Toate semnalele” din formularul paginii
 Semnal = Literal["", "anulat", "construit", "pif_depasit_dar_cfd", "pif_depasit_neverificat", "pif_depasit_santier",
                  "pif_depasit_teren_gol", "in_termen", "termen_alta_sursa", "alta_sursa_depasita", "fara_pif"]
@@ -85,17 +89,19 @@ CAMPURI_CSV = ("titular", "cui", "judet", "mw", "numar_atr", "data_atr", "operat
                "termen_estimat", "termen_confirmat", "pe_teren", "stare_teren", "sursa_teren", "id",
                "data_cfd", "mw_cfd", "alte_surse", "conflict_surse", "garantie_ai_eur", "garantie_nota")
 ETICHETE_RADAR = {
+    # etichetele fixe (cartonașele, lista „Semnal”, CSV-ul); pe rânduri, pagina face din ele texte cu cifrele
+    # rândului (app.js, textSemnal), cu eticheta fixă când lipsește un câmp
     "semnal": {
-        "anulat": "anulat",
-        "construit": "construit",
-        "pif_depasit_neverificat": "PIF depășit, neverificat pe teren",
-        "pif_depasit_santier": "PIF depășit, șantier pe teren",
-        "pif_depasit_teren_gol": "PIF depășit, teren gol",
-        "pif_depasit_dar_cfd": "PIF depășit, dar termenul CfD e în viitor",
-        "fara_pif": "fără dată PIF în listă",
-        "in_termen": "PIF în viitor",
-        "termen_alta_sursa": "fără PIF în listă, termen în viitor din altă sursă",
-        "alta_sursa_depasita": "fără PIF în listă, termen depășit din altă sursă",
+        "anulat": "Anulat",
+        "construit": "Construit",
+        "pif_depasit_neverificat": "Termen trecut, teren neverificat",
+        "pif_depasit_santier": "Termen trecut, dar șantierul e pornit",
+        "pif_depasit_teren_gol": "Termen trecut, teren gol",
+        "pif_depasit_dar_cfd": "Termene care se contrazic",
+        "fara_pif": "Rețea rezervată, fără niciun termen public",
+        "in_termen": "În termen",
+        "termen_alta_sursa": "Termen anunțat în afara listei",
+        "alta_sursa_depasita": "Termen anunțat și trecut",
     },
     # datele din alte surse decât lista (migrarea 006): mereu cu tipul și linkul lor
     "tip_sursa": {
@@ -404,7 +410,8 @@ def creeaza_app(dsn: str | None = None) -> FastAPI:
         # doar un câmp gol înseamnă „fără filtru”; „RO” singur nu se potrivește cu nimic, ca la /api/atr
         params = {"j": (judet or "").strip().upper() or None,
                   "cui": cui.upper().removeprefix("RO").strip() if cui else None,
-                  "s": semnal or None, "mw_min": mw_min, "limit": limit, "offset": offset}
+                  "s": semnal or None, "mw_min": mw_min, "limit": limit, "offset": offset,
+                  "ordine": list(ORDINE_RADAR)}
         with conexiune() as conn:
             termene = {t["cheie"]: t for t in conn.execute(
                 "SELECT cheie, data, confirmat, descriere, sursa, data - azi_ro() AS zile_ramase FROM termene_legale"
@@ -418,7 +425,8 @@ def creeaza_app(dsn: str | None = None) -> FastAPI:
                                  f" WHERE {cu_semnal}", params).fetchone()
             randuri = conn.execute(
                 f"SELECT {', '.join(k for k in CAMPURI_RADAR if k != 'garantie_nota')} FROM v_radar_termene"
-                f" WHERE {cu_semnal} ORDER BY mw DESC, id LIMIT %(limit)s OFFSET %(offset)s", params).fetchall()
+                f" WHERE {cu_semnal} ORDER BY array_position(%(ordine)s::text[], semnal), mw DESC, id"
+                " LIMIT %(limit)s OFFSET %(offset)s", params).fetchall()
         for r in randuri:
             r["garantie_nota"] = nota_garantie(r)
         return {"termen": termene.get(TERMEN), "termen_prelungit": termene.get(TERMEN_PRELUNGIT), "calculat_la": azi,

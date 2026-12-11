@@ -353,11 +353,11 @@ const eur = x => x >= 1e6 ? `~${fmt(x / 1e6, 1)} mil. EUR` : `~${fmt(x)} EUR`;
 const firmaGoala = r => r.firma_salariati === 0 && r.firma_cifra_afaceri != null && +r.firma_cifra_afaceri === 0;
 const faraDateAnaf = r => !r.firma_stare && r.an_bilant == null;
 const ETICHETA_GARANTIE = "garanție estimată la cererea autorizației de înființare (30 EUR/kW)";
-// Garanția unui rând din radar: suma (mw × 30.000 EUR) sau, pentru ATR-urile cu CfD, nota despre scutire
-// (garantie_nota, din api.py; suma rămâne în date și în CSV).
+// Garanția unui rând din radar, pe rândul „Garanție la AI” din detalii: suma (mw × 30.000 EUR) sau, pentru ATR-urile
+// cu CfD, nota despre scutire (garantie_nota, din api.py; suma rămâne în date și în CSV).
 function garantieRand(r) {
-  if (r.garantie_nota) return `${ETICHETA_GARANTIE}: ${r.garantie_nota}`;
-  return r.garantie_ai_eur != null ? `${ETICHETA_GARANTIE}: ${eur(r.garantie_ai_eur)}` : "";
+  if (r.garantie_nota) return r.garantie_nota;
+  return r.garantie_ai_eur != null ? `${eur(r.garantie_ai_eur)}, estimată la cererea autorizației de înființare (30 EUR/kW)` : "";
 }
 // Pe pagina companiei: suma pentru ATR-urile peste 1 MW fără CfD, plus nota dacă unele (sau toate) au CfD.
 // Un atr.json vechi nu are garantie_nota: atunci toate primesc suma, ca înainte.
@@ -372,7 +372,7 @@ function garantieCompanie(atrs) {
 // „firmă înființată în 2023 · 0 salariați · cifră de afaceri 2025: 0 lei · active: 408,2 mil. lei”
 function linieFirma(r) {
   const p = [];
-  if (!r.cui) p.push(`${FARA_ANAF} (lista nu dă CUI-ul)`);
+  if (!r.cui) p.push("lista Guvernului nu dă CUI-ul firmei, deci n-am putut-o căuta la ANAF");
   else if (faraDateAnaf(r)) p.push(FARA_ANAF);
   else {
     if (r.firma_infiintata) p.push(`firmă înființată în ${String(r.firma_infiintata).slice(0, 4)}`);
@@ -481,9 +481,13 @@ const SEMNALE = [ // ordinea cartonașelor și culoarea punctului
   ["construit", "var(--s-gata)"], ["anulat", "var(--ink)"],
 ];
 const culoareSemnal = Object.fromEntries(SEMNALE);
+// Ordinea rândurilor, după filtrare: întâi ce cere atenție, apoi MW descrescător, apoi id-ul.
+// Aceeași ca ORDINE_RADAR din api.py (/api/radar și CSV-ul); test_radar.py o compară.
+const ORDINE_RADAR = ["pif_depasit_dar_cfd", "pif_depasit_neverificat", "pif_depasit_santier", "pif_depasit_teren_gol", "alta_sursa_depasita", "termen_alta_sursa", "in_termen", "fara_pif", "construit", "anulat"];
+const ordineRadar = (a, b) => ORDINE_RADAR.indexOf(a.semnal) - ORDINE_RADAR.indexOf(b.semnal) || b.mw - a.mw || a.id - b.id;
 // Grupuri de semnale din lista „Semnal” (valori „grup:<cheie>”); #radar-depasit și #radar-cfd le aleg direct.
 const GRUPURI_RADAR = {
-  depasit: { eticheta: "PIF depășit (toate)", f: r => r.semnal.startsWith("pif_depasit_") },
+  depasit: { eticheta: "Termen trecut (toate)", f: r => r.semnal.startsWith("pif_depasit_") },
   cfd: { eticheta: "cu dată țintă CfD", f: r => r.data_cfd != null },
 };
 // Tabelul arată primele 15 rânduri ale selecției; „+ N alte ATR-uri” mai adaugă câte 50. Orice filtru o ia de la 15.
@@ -494,7 +498,33 @@ const radarDeschise = new Set();   // id-urile ATR-urilor cu detaliile deschise
 const zile = n => n === 1 ? "o zi" : `${fmt(n)} ${n >= 20 && (n % 100 === 0 || n % 100 >= 20) ? "de " : ""}zile`;
 const zileIntre = (de, la) => Math.round((Date.parse(la) - Date.parse(de)) / 864e5);
 function aziLocal() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
-const chipSemnal = s => `<span class="etapa" style="--c:${culoareSemnal[s]};white-space:normal">${esc(D.radar.etichete.semnal[s] || s)}</span>`;
+/* Textul semnalului pe rând, din datele rândului („Termen trecut de 162 de zile · teren neverificat”). Cu un câmp
+   lipsă rămâne eticheta fixă din radar.json (aceeași ca pe cartonașe și în CSV). Sursele stau în detalii. */
+const LUNI_LUNG = ["ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august", "septembrie", "octombrie", "noiembrie", "decembrie"];
+const lunaAn = d => `${LUNI_LUNG[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}`;
+// „1 zi”, „19 zile”, „20 de zile”, „1.234 de zile”
+const nrZile = n => n === 1 ? "1 zi" : `${fmt(n)} ${deN(n)}zile`;
+const TEREN_DEPASIT = { pif_depasit_neverificat: "teren neverificat", pif_depasit_santier: "șantier pe teren", pif_depasit_teren_gol: "teren gol" };
+function textSemnal(r) {
+  const s = r.semnal, z = r.zile_depasire;
+  // termenele anunțate în afara listei: data CfD și data anunțată de firmă (punerea sub tensiune nu e un termen)
+  const termene = (r.alte_surse || []).filter(x => x.tip === "cfd_data_tinta" || x.tip === "declaratie_companie").map(x => x.data).sort();
+  if (s === "pif_depasit_dar_cfd" && z && r.data_cfd) return `Termen trecut de ${nrZile(z)}, dar cu termen nou în ${String(r.data_cfd).slice(0, 4)}`;
+  if (TEREN_DEPASIT[s] && z) return `Termen trecut de ${nrZile(z)} · ${TEREN_DEPASIT[s]}`;
+  if (s === "termen_alta_sursa") {
+    const viitor = termene.find(d => d >= D.radar.calculat_la);   // azi nu e trecut, ca în v_radar_termene
+    if (viitor) return `Termen anunțat: ${lunaAn(viitor)}`;
+  }
+  if (s === "alta_sursa_depasita" && termene.length) return `Termen anunțat pentru ${lunaAn(termene.at(-1))}, trecut`;
+  if (s === "in_termen") {
+    // „PIF estimat 2033” n-are zi: anul e cel din text
+    const an = r.data_pif ? String(r.data_pif).slice(0, 4) : String(r.pif_text || "").match(/\b(?:19|20)\d\d\b/g)?.at(-1);
+    if (an) return `În termen până în ${an}`;
+  }
+  if (s === "fara_pif") return "Rețea rezervată, fără termen";
+  return D.radar.etichete.semnal[s] || s;
+}
+const chipSemnal = r => `<span class="etapa" style="--c:${culoareSemnal[r.semnal]};white-space:normal">${esc(textSemnal(r))}</span>`;
 
 /* Pâlnia de deasupra radarului: json/palnie.json (/api/palnie). Se încarcă separat de radar.json: dacă lipsește
    (un pachet vechi), pâlnia nu apare și radarul merge la fel. Fiecare bară are sursa și data ei: primele patru vin
@@ -588,7 +618,7 @@ function initRadar(R) {
           <li>Etapa și PIF-ul sunt cele din lista Guvernului (aprilie–mai 2026). Operatorii au completat coloane diferite:
             Transelectrica, Rețele Electrice și Delgaz dau etapa, fără PIF; Oltenia și CEZ dau PIF-ul, fără etapă.
             De aceea, la ATR-urile cu PIF depășit nu știm ce regulă se aplică.</li>
-          <li>„Neverificat pe teren” înseamnă că n-am legat încă nicio imagine de ATR, nu că nu s-a construit nimic.</li>
+          <li>„Teren neverificat” înseamnă că n-am legat încă nicio imagine de ATR, nu că nu s-a construit nimic.</li>
         </ul>
         ${t.sursa ? `<p class="mic">Sursa: <a href="${esc(t.sursa)}" target="_blank" rel="noopener">textul ordinului, publicat de Transelectrica</a>.
           Definițiile radarului: docs/decizii/2026-12-09_radar-termene.md.</p>` : ""}
@@ -646,7 +676,7 @@ function filtreazaRadar() {
   const potrivit = s.startsWith("grup:") ? GRUPURI_RADAR[s.slice(5)].f : r => r.semnal === s;
   // contorul firmelor: toate filtrele, mai puțin bifa firmei, ca să arate mereu cât din selecție e în grup
   const pentruContor = s ? baza.filter(potrivit) : baza;
-  return { faraSemnal, pentruContor, rez: s ? faraSemnal.filter(potrivit) : faraSemnal };
+  return { faraSemnal, pentruContor, rez: (s ? faraSemnal.filter(potrivit) : faraSemnal.slice()).sort(ordineRadar) };
 }
 
 function peTerenRadar(r) {
@@ -704,22 +734,22 @@ function randRadar(r) {
       <div class="id-img">${numar}</div></td>
     <td class="c-jud">${esc(numeJudet(r.judet))}</td>
     <td class="c-mw n">${fmt(r.mw, 1)}</td>
-    <td class="c-semnal">${chipSemnal(r.semnal)}</td>
+    <td class="c-semnal">${chipSemnal(r)}</td>
     <td class="c-plus"><button type="button" class="plus" aria-expanded="${deschis}" aria-controls="radar-det-${id}"
       aria-label="Detalii: ${esc(titular(r.titular))}, ${numar}">${deschis ? "−" : "+"}</button></td></tr>` +
     (deschis ? detaliiRadar(r) : "");
 }
 function detaliiRadar(r) {
   const R = D.radar;
-  const alte = alteSurseRadar(r) + conflictRadar(r);
+  const alte = alteSurseRadar(r) + conflictRadar(r), garantie = garantieRand(r);
   return `<tr class="detalii${r.conflict_surse ? " conflict" : ""}" id="radar-det-${esc(r.id)}"><td colspan="5">
     <dl class="fapte radar-det">
       <dt>PIF în listă</dt><dd>${pifListaRadar(r)}</dd>
       <dt>Alte surse</dt><dd>${alte || '<span class="mic">nu avem date din alte surse</span>'}</dd>
       <dt>Pe teren</dt><dd>${peTerenRadar(r)}</dd>
       <dt>Regula ANRE</dt><dd>${esc(R.etichete.regula[r.regula] || r.regula)}</dd>
-      ${R.campuri.includes("firma_stare") ? `<dt>Firma (ANAF)</dt>
-        <dd>${esc([linieFirma(r), garantieRand(r)].filter(Boolean).join(" · "))}</dd>` : ""}
+      ${R.campuri.includes("firma_stare") ? `<dt>Firma (ANAF)</dt><dd>${esc(linieFirma(r))}</dd>` : ""}
+      ${garantie ? `<dt>Garanție la AI</dt><dd>${esc(garantie)}</dd>` : ""}
     </dl></td></tr>`;
 }
 // Deschide sau închide detaliile unui rând fără să refacă tabelul: butonul rămâne același, deci și focusul.

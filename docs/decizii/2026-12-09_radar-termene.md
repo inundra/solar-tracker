@@ -1,6 +1,6 @@
 # Radarul de termene ANRE: ce arată și ce nu
 
-**Data:** 9 decembrie 2026, actualizat pe 10 decembrie 2026 (date PIF din alte surse) · Contextul legal: [2026-11-12_ordin-anre-15-2026.md](2026-11-12_ordin-anre-15-2026.md) · Cod: `backend/sql/migrari/004_radar_termene.sql`, `006_pif_alte_surse.sql`, `backend/src/importa_pif_alte_surse.py`, `/api/radar`, pagina `#radar` din demo
+**Data:** 9 decembrie 2026, actualizat pe 10 decembrie 2026 (date PIF din alte surse) și pe 11 decembrie 2026 (etichetele, textul de pe rând, ordinea rândurilor) · Contextul legal: [2026-11-12_ordin-anre-15-2026.md](2026-11-12_ordin-anre-15-2026.md) · Cod: `backend/sql/migrari/004_radar_termene.sql`, `006_pif_alte_surse.sql`, `backend/src/importa_pif_alte_surse.py`, `/api/radar`, pagina `#radar` din demo
 
 ## Context
 
@@ -61,7 +61,7 @@ Prefixele „IA”, „I”, „TI” sunt litere rămase de la extragerea din P
 
 - Detecția din satelit confirmată pentru ATR (`v_atr.stare_teren`). Dacă un ATR are mai multe, o luăm pe cea mai avansată, ca ATR-ul să se numere o singură dată.
 - Altfel, etapa parcului din setul de adevăr care trimite la ATR prin `atr_numar`. Parcul e ales la fel ca în `/api/parcuri/{id}`: același număr, apoi același CUI, apoi același județ.
-- Altfel, `fara_santier_legat`: **n-am legat încă nimic de ATR**. Pagina scrie „neverificat pe teren”, niciodată „nimic construit”.
+- Altfel, `fara_santier_legat`: **n-am legat încă nimic de ATR**. Pagina scrie „teren neverificat” pe rând și „neverificat pe teren” în detalii și în CSV, niciodată „nimic construit”.
 
 ### Date PIF din alte surse (adăugat pe 10 decembrie 2026)
 
@@ -87,28 +87,50 @@ Reguli:
 
 „Azi” e ziua din România (`azi_ro()`), ca semnalul să nu depindă de fusul orar al bazei. Un PIF dat doar cu anul („Pif estimat 2033”) se socotește la 31 decembrie a acelui an. Un termen e „trecut” când e înainte de azi; azi nu e trecut.
 
-| Semnal | Când | Pe pagină |
+| Semnal | Când | Eticheta (cartonașe, filtru, CSV) |
 |---|---|---|
-| `anulat` | PIF „anulat” în listă | anulat |
-| `construit` | PIF realizat în listă sau parc „gata” pe teren (niciodată doar dintr-o punere sub tensiune) | construit |
-| `pif_depasit_dar_cfd` | PIF estimat, trecut, dar o dată țintă CfD e azi sau mai târziu. Înlocuiește semnalele `pif_depasit_*` de mai jos. | PIF depășit, dar termenul CfD e în viitor |
-| `pif_depasit_neverificat` | PIF estimat, trecut, și pe teren nimic legat sau doar nori | PIF depășit, neverificat pe teren |
-| `pif_depasit_santier` | PIF estimat, trecut, și pe teren șantier sau panouri | PIF depășit, șantier pe teren |
-| `pif_depasit_teren_gol` | PIF estimat, trecut, și pe teren teren gol | PIF depășit, teren gol |
-| `in_termen` | PIF estimat azi sau mai târziu | PIF în viitor |
-| `termen_alta_sursa` | niciun PIF în listă, dar o dată CfD sau anunțată de firmă e azi sau mai târziu | fără PIF în listă, termen în viitor din altă sursă |
-| `alta_sursa_depasita` | niciun PIF în listă, toate datele CfD și anunțate de firmă sunt trecute și nimic nu a fost pus sub tensiune | fără PIF în listă, termen depășit din altă sursă |
-| `fara_pif` | niciun PIF estimat cu dată sau an în listă (lipsește, ilizibil sau „retehnologizat”) și niciun termen din altă sursă care să decidă | fără dată PIF în listă |
+| `anulat` | PIF „anulat” în listă | Anulat |
+| `construit` | PIF realizat în listă sau parc „gata” pe teren (niciodată doar dintr-o punere sub tensiune) | Construit |
+| `pif_depasit_dar_cfd` | PIF estimat, trecut, dar o dată țintă CfD e azi sau mai târziu. Înlocuiește semnalele `pif_depasit_*` de mai jos. | Termene care se contrazic |
+| `pif_depasit_neverificat` | PIF estimat, trecut, și pe teren nimic legat sau doar nori | Termen trecut, teren neverificat |
+| `pif_depasit_santier` | PIF estimat, trecut, și pe teren șantier sau panouri | Termen trecut, dar șantierul e pornit |
+| `pif_depasit_teren_gol` | PIF estimat, trecut, și pe teren teren gol | Termen trecut, teren gol |
+| `in_termen` | PIF estimat azi sau mai târziu | În termen |
+| `termen_alta_sursa` | niciun PIF în listă, dar o dată CfD sau anunțată de firmă e azi sau mai târziu | Termen anunțat în afara listei |
+| `alta_sursa_depasita` | niciun PIF în listă, toate datele CfD și anunțate de firmă sunt trecute și nimic nu a fost pus sub tensiune | Termen anunțat și trecut |
+| `fara_pif` | niciun PIF estimat cu dată sau an în listă (lipsește, ilizibil sau „retehnologizat”) și niciun termen din altă sursă care să decidă | Rețea rezervată, fără niciun termen public |
+
+Etichetele sunt în `api.ETICHETE_RADAR` și ajung în pagină prin `radar.json`. Până pe 11 decembrie erau formulate după PIF („PIF depășit, neverificat pe teren”, „PIF în viitor”, „fără dată PIF în listă”); cheile semnalelor au rămas aceleași.
+
+### Textul de pe rând și ordinea rândurilor (11 decembrie 2026)
+
+Pe fiecare rând din tabel, pagina (`app.js`, `textSemnal`) face textul semnalului din datele rândului. Când lipsește câmpul de care are nevoie, rămâne eticheta din tabelul de mai sus. Numerele sunt scrise ca în română („1 zi”, „2 zile”, „20 de zile”, „1.234 de zile”).
+
+| Semnal | Pe rând | Exemplu (11.12.2026) |
+|---|---|---|
+| `pif_depasit_dar_cfd` | Termen trecut de {zile_depasire}, dar cu termen nou în {anul din data_cfd} | Termen trecut de 162 de zile, dar cu termen nou în 2028 |
+| `pif_depasit_neverificat` | Termen trecut de {zile_depasire} · teren neverificat | Termen trecut de 456 de zile · teren neverificat |
+| `pif_depasit_santier` | Termen trecut de {zile_depasire} · șantier pe teren | |
+| `pif_depasit_teren_gol` | Termen trecut de {zile_depasire} · teren gol | |
+| `termen_alta_sursa` | Termen anunțat: {luna și anul celui mai apropiat termen CfD sau anunțat de firmă care n-a trecut} | Termen anunțat: septembrie 2028 |
+| `alta_sursa_depasita` | Termen anunțat pentru {luna și anul celui mai târziu termen CfD sau anunțat de firmă}, trecut | |
+| `in_termen` | În termen până în {anul PIF-ului din listă} | În termen până în 2029 |
+| `fara_pif` | Rețea rezervată, fără termen | |
+| `construit`, `anulat` | eticheta | Construit |
+
+Datele unui termen anunțat sunt ultima zi a perioadei (vedeți „Precizia” mai sus), deci un „T4 2027” apare pe rând ca „decembrie 2027”; în detalii rămâne „T4 2027”, cu tipul și linkul sursei. La „PIF estimat 2033” (fără zi), anul vine din textul PIF.
+
+Rândurile sunt ordonate după semnal, apoi după MW (descrescător), apoi după `id`, la fel în `/api/radar`, în `/api/radar.csv` și pe pagină (după filtre). Ordinea semnalelor (`api.ORDINE_RADAR`, aceeași în `app.js`; testul `test_ordinea_si_textele_din_pagina` le compară): `pif_depasit_dar_cfd`, `pif_depasit_neverificat`, `pif_depasit_santier`, `pif_depasit_teren_gol`, `alta_sursa_depasita`, `termen_alta_sursa`, `in_termen`, `fara_pif`, `construit`, `anulat`. E ordinea în care un rând cere atenție, nu cea în care vederea decide semnalul. Pe 11 decembrie, primul rând, și pe `#radar`, și pe `#radar-cfd`, e Nova Solar Systems (singurul `pif_depasit_dar_cfd`); pe `#radar-cfd` detaliile lui se deschid singure.
 
 „Niciun PIF în listă” înseamnă exact rândurile care ar fi `fara_pif` fără datele din alte surse, deci și „retehnologizat”. `in_termen` cere un PIF estimat în listă, iar semnalele din alte surse cer să nu existe niciunul, deci nu se suprapun. Un PIF din listă trecut cu un anunț al firmei în viitor (nu un CfD) rămâne `pif_depasit_*`, cu `conflict_surse`. Un termen din altă sursă trecut, dar cu o parte din parc sub tensiune, rămâne `fara_pif`.
 
 `zile_depasire` = câte zile au trecut de la PIF-ul estimat **din listă**, și la `pif_depasit_dar_cfd`. Textul PIF original (`pif_text`) rămâne pe fiecare rând. La `pif_depasit_dar_cfd`, pagina arată ambele fapte: „PIF-ul din listă e depășit cu N zile” și „termenul CfD e încă înainte: mai sunt M zile”.
 
-Am adăugat față de propunerea inițială, de acord cu echipa (9 decembrie): `pif_depasit_teren_gol` și „nori” tratat ca neverificat, ca `in_termen` să însemne mereu „PIF în viitor”; etapa din setul de adevăr când nu există detecție. „Retehnologizat” (RAAN ROMAG, 238 MW) și etapele „Pus in Functiune” / „Contract de racordare - PIF” rămân la `fara_pif`, după regula PIF, chiar dacă lângă „retehnologizat” apare un an. Pe rând se vede textul original.
+Am adăugat față de propunerea inițială, de acord cu echipa (9 decembrie): `pif_depasit_teren_gol` și „nori” tratat ca neverificat, ca `in_termen` să însemne mereu un PIF în viitor; etapa din setul de adevăr când nu există detecție. „Retehnologizat” (RAAN ROMAG, 238 MW) și etapele „Pus in Functiune” / „Contract de racordare - PIF” rămân la `fara_pif`, după regula PIF, chiar dacă lângă „retehnologizat” apare un an. Pe rând se vede textul original.
 
 ### CSV-ul
 
-`/api/radar.csv` și butonul din pagină dau același fișier: „;” între coloane, virgulă zecimală și BOM, ca Excel în română să-l deschidă corect cu dublu clic. Pe lângă coduri, are coloane de citit (`semnal_text`, `regula_text`, `pe_teren`) și termenul (`termen_estimat`, `termen_confirmat = nu`) pe rândurile cu contract, ca fișierul trimis mai departe să nu-și piardă nuanțele.
+`/api/radar.csv` și butonul din pagină dau același fișier, cu rândurile în aceeași ordine: „;” între coloane, virgulă zecimală și BOM, ca Excel în română să-l deschidă corect cu dublu clic. Pe lângă coduri, are coloane de citit (`semnal_text`, `regula_text`, `pe_teren`) și termenul (`termen_estimat`, `termen_confirmat = nu`) pe rândurile cu contract, ca fișierul trimis mai departe să nu-și piardă nuanțele.
 
 Din 10 decembrie, după `id` urmează `data_cfd`, `mw_cfd`, `alte_surse` și `conflict_surse` (da / nu), ca vechile coloane să rămână pe aceleași poziții. `alte_surse` e text de citit, câte o sursă despărțită de „ | ”: `CfD: 2028-09-15 (zi), 520 din 1043,7 MW, <link>`. Notele surselor nu intră în CSV; sunt pe pagină, în tooltip.
 
@@ -118,16 +140,16 @@ După `incarca_tot.py`, cu datele din alte surse:
 
 | Semnal | ATR-uri | MW |
 |---|---|---|
-| PIF depășit, neverificat pe teren | 114 | 989,9 |
-| PIF depășit, șantier pe teren | 1 | 37,1 (DJ-003, Danube Solar Twelve, verificat de echipă) |
-| PIF depășit, teren gol | 0 | 0 |
-| PIF depășit, dar termenul CfD e în viitor | 1 | 48,7 (Nova Solar Systems) |
-| PIF în viitor | 185 | 2.924,8 |
-| fără PIF în listă, termen în viitor din altă sursă | 20 | 4.952,8 |
-| fără PIF în listă, termen depășit din altă sursă | 0 | 0 |
-| fără dată PIF în listă | 935 | 71.844,7 |
-| construit | 118 | 769,5 |
-| anulat | 1 | 41,1 |
+| Termene care se contrazic | 1 | 48,7 (Nova Solar Systems) |
+| Termen trecut, teren neverificat | 114 | 989,9 |
+| Termen trecut, dar șantierul e pornit | 1 | 37,1 (DJ-003, Danube Solar Twelve, verificat de echipă) |
+| Termen trecut, teren gol | 0 | 0 |
+| Termen anunțat și trecut | 0 | 0 |
+| Termen anunțat în afara listei | 20 | 4.952,8 |
+| În termen | 185 | 2.924,8 |
+| Rețea rezervată, fără niciun termen public | 935 | 71.844,7 |
+| Construit | 118 | 769,5 |
+| Anulat | 1 | 41,1 |
 | **Total** | **1.375** | **81.608,5** |
 
 Un singur ATR are `conflict_surse`: Nova Solar Systems.
@@ -136,7 +158,7 @@ Un singur ATR are `conflict_surse`: Nova Solar Systems.
 
 Ce s-a schimbat față de 9 decembrie:
 
-- Nova Solar Systems (ATR 1500048207, 48,7 MW) a trecut din „PIF depășit, neverificat pe teren” în `pif_depasit_dar_cfd`: PIF 02.07.2026 în listă, dată țintă CfD 30.07.2028.
+- Nova Solar Systems (ATR 1500048207, 48,7 MW) a trecut din `pif_depasit_neverificat` în `pif_depasit_dar_cfd`: PIF 02.07.2026 în listă, dată țintă CfD 30.07.2028.
 - 20 de ATR-uri (4.952,8 MW) au trecut din `fara_pif` în `termen_alta_sursa`: 18 cu o dată CfD, 2 cu un termen anunțat de firmă (First Look Solutions, Agrovoltaics). `fara_pif`: 955 → 935.
 - DOIMAN ENERGY SRL (ATR 1500059746, 3,7 MW, „PIF estimat la 09.12.2026”) a trecut din `in_termen` în `pif_depasit_neverificat`: pe 9 decembrie PIF-ul era azi, deci nedepășit. Nu are legătură cu datele noi. Cu el, PIF-uri trecute în listă: 116 ATR-uri, 1.075,6 MW.
 
@@ -152,7 +174,7 @@ Cum se legau, pe 9 decembrie, cifrele radarului de cifrele verificate în aceea�
 - **Nu e o opinie juridică.** Termenul e o estimare a noastră, cu o dată de intrare în vigoare neconfirmată.
 - **Un PIF depășit nu înseamnă că ordinul a fost încălcat.** Ordinul cere autorizația de înființare (acte), nu construcția sau punerea în funcțiune. PIF-ul e estimarea operatorului din listă, nu un termen legal.
 - **Nu știm cine are deja autorizația de înființare** și nici cine a primit prelungirea. Nu există un registru public.
-- **„Neverificat pe teren” nu înseamnă „nimic construit”.** Înseamnă doar că n-am legat încă o imagine de ATR. Pe 10 decembrie, ca pe 9, nu există nicio detecție confirmată; tot ce e „pe teren” vine din cele 8 parcuri din setul de adevăr.
+- **„Teren neverificat” nu înseamnă „nimic construit”.** Înseamnă doar că n-am legat încă o imagine de ATR. Pe 10 decembrie, ca pe 9, nu există nicio detecție confirmată; tot ce e „pe teren” vine din cele 8 parcuri din setul de adevăr.
 - **„Construit” vine aproape mereu din listă** (PIF realizat, după operator), nu din satelit: 116 din 118.
 - **Regula se deduce din text liber** (`etapa`), nu din contractul de racordare.
 - **Lista e o fotografie din aprilie–mai 2026.** Etapa și PIF-ul s-au putut schimba de atunci.

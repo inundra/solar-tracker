@@ -90,6 +90,8 @@ class TestFaraBaza(unittest.TestCase):
         self.assertTrue(api.csv_radar([], None).startswith("﻿" + ANTET_CSV + "\r\n"))
         # fiecare semnal din API are o etichetă, la fel fiecare tip de sursă
         self.assertEqual(set(api.ETICHETE_RADAR["semnal"]), set(api.SEMNALE))
+        # ordinea rândurilor are fiecare semnal o singură dată
+        self.assertEqual(sorted(api.ORDINE_RADAR), sorted(api.SEMNALE))
         self.assertEqual(set(api.ETICHETE_RADAR["tip_sursa"]), importa_pif_alte_surse.TIPURI)
         # coloanele vechi rămân pe aceleași poziții; cele din alte surse (006) vin după cele din 004, iar cele ale
         # firmei (007) după ele (test_anaf.py verifică ordinea completă)
@@ -358,7 +360,7 @@ class TestRadar(unittest.TestCase):
 
     def test_invarianti(self):
         for (numar, _), (semnal, zile, pif, azi, *_rest) in self.vedere().items():
-            if semnal == "in_termen":           # eticheta „PIF în viitor” rămâne adevărată
+            if semnal == "in_termen":           # eticheta „În termen” rămâne adevărată
                 self.assertGreaterEqual(pif, azi, numar)
             if semnal.startswith("pif_depasit"):
                 self.assertGreater(zile, 0, numar)
@@ -468,8 +470,10 @@ class TestRadar(unittest.TestCase):
         self.assertEqual(r["total"], TOTAL)
         self.assertEqual({k: v["n"] for k, v in r["pe_semnal"].items()}, PE_SEMNAL)
         self.assertAlmostEqual(r["mw_total"], sum(x["mw"] for x in r["rezultate"]))
-        mw = [x["mw"] for x in r["rezultate"]]
-        self.assertEqual(mw, sorted(mw, reverse=True))
+        # rândurile: întâi după semnal (ORDINE_RADAR), apoi MW descrescător, apoi id
+        cheie = [(api.ORDINE_RADAR.index(x["semnal"]), -x["mw"], x["id"]) for x in r["rezultate"]]
+        self.assertEqual(cheie, sorted(cheie))
+        self.assertEqual(r["rezultate"][0]["numar"], "CFD-DAR-DEPASIT")
         self.assertEqual(r["calculat_la"], self.azi.isoformat())
         t, p = r["termen"], r["termen_prelungit"]
         self.assertEqual((t["data"], t["confirmat"], p["data"], p["confirmat"]), ("2027-05-25", False, "2028-05-25", False))
@@ -525,12 +529,15 @@ class TestRadar(unittest.TestCase):
         self.assertTrue(all(len(linie) == len(antet) for linie in linii))
         randuri = [dict(zip(antet, linie)) for linie in linii]
         self.assertEqual(len(randuri), TOTAL)
+        # aceeași ordine ca /api/radar
+        self.assertEqual([x["id"] for x in randuri],
+                         [str(x["id"]) for x in self.get("/api/radar?limit=500").json()["rezultate"]])
         # titularul cu „;”, ghilimele și rând nou se citește înapoi întreg
         self.assertEqual(next(x for x in randuri if x["numar_atr"] == "PESTE-UN-MW")["titular"], TITULAR_GHILIMELE)
         self.assertIn('"Firma ""Soare; Vânt""\nSRL"', text)
         x = next(x for x in randuri if x["numar_atr"] == "NEVERIFICAT")
         self.assertEqual((x["titular"], x["mw"], x["semnal_text"], x["pe_teren"], x["termen_estimat"]),
-                         ("Ișalnița Soare SRL", "12,5", "PIF depășit, neverificat pe teren", "neverificat pe teren", ""))
+                         ("Ișalnița Soare SRL", "12,5", "Termen trecut, teren neverificat", "neverificat pe teren", ""))
         x = next(x for x in randuri if x["numar_atr"] == "FARA-PIF")
         self.assertEqual((x["regula"], x["regula_text"], x["termen_estimat"], x["termen_confirmat"]),
                          ("contract", "contract existent: termenul general (art. V)", "2027-05-25", "nu"))
@@ -592,6 +599,67 @@ process.stdout.write(new Function("D", fn + "; return csvRadar;")({ radar: R })(
         app_js = SRC.parent / "web" / "app" / "app.js"
         rez = subprocess.run(["node", "-e", js, str(app_js), str(dosar / "radar.json")], capture_output=True, check=True)
         self.assertEqual(rez.stdout, self.get("/api/radar.csv").content)
+
+    @unittest.skipUnless(shutil.which("node"), "node lipsește: nu putem rula codul paginii")
+    def test_ordinea_si_textele_din_pagina(self):
+        # ordineRadar și textSemnal din app.js, decupate din fișier și rulate în node pe radar.json exportat acum:
+        # pagina sortează rândurile ca API-ul, iar textul de pe rând vine din datele rândului.
+        import exporta_demo
+
+        dosar = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, dosar)
+        self.assertEqual(exporta_demo.main(dsn=DSN, iesire=dosar), 0)
+        js = r"""
+const fs = require("fs");
+const [app, radar] = process.argv.slice(1);
+const src = fs.readFileSync(app, "utf8");
+const bucata = (de, pana) => src.slice(src.indexOf(de), src.indexOf(pana, src.indexOf(de)));
+const cod = [bucata("const fmt =", "\n"), bucata("const deN =", "\n"), bucata("const ORDINE_RADAR =", "// Grupuri"),
+             bucata("const LUNI_LUNG =", "const chipSemnal")].join("\n");
+const R = JSON.parse(fs.readFileSync(radar, "utf8"));
+R.randuri = R.randuri.map(v => Object.fromEntries(R.campuri.map((k, i) => [k, v[i]])));
+const { ORDINE_RADAR, ordineRadar, textSemnal, nrZile } =
+  new Function("D", cod + "; return { ORDINE_RADAR, ordineRadar, textSemnal, nrZile };")({ radar: R });
+process.stdout.write(JSON.stringify({
+  ordine: ORDINE_RADAR,
+  ids: R.randuri.slice().reverse().sort(ordineRadar).map(r => r.id),
+  texte: Object.fromEntries(R.randuri.map(r => [r.numar, textSemnal(r)])),
+  zile: [1, 2, 19, 20, 101, 120, 1234].map(nrZile),
+  lipsa: [textSemnal({ semnal: "pif_depasit_dar_cfd", zile_depasire: 50, data_cfd: null }),
+          textSemnal({ semnal: "pif_depasit_santier", zile_depasire: null }),
+          textSemnal({ semnal: "in_termen", data_pif: null, pif_text: null }),
+          textSemnal({ semnal: "termen_alta_sursa", alte_surse: [] })],
+}));
+"""
+        app_js = SRC.parent / "web" / "app" / "app.js"
+        rez = subprocess.run(["node", "-e", js, str(app_js), str(dosar / "radar.json")],
+                             capture_output=True, check=True, text=True, encoding="utf-8")
+        t = json.loads(rez.stdout)
+        self.assertEqual(tuple(t["ordine"]), api.ORDINE_RADAR)
+        self.assertEqual(t["ids"], [x["id"] for x in self.get("/api/radar?limit=500").json()["rezultate"]])
+        luni = ["ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august", "septembrie",
+                "octombrie", "noiembrie", "decembrie"]
+        luna_an = lambda d: f"{luni[d.month - 1]} {d.year}"  # noqa: E731
+        z = lambda zile: self.azi + timedelta(days=zile)  # noqa: E731
+        texte = t["texte"]
+        self.assertEqual(texte["CFD-DAR-DEPASIT"], f"Termen trecut de 50 de zile, dar cu termen nou în {z(600).year}")
+        self.assertEqual(texte["NEVERIFICAT"], "Termen trecut de 40 de zile · teren neverificat")
+        self.assertEqual(texte["SANTIER"], "Termen trecut de 20 de zile · șantier pe teren")
+        self.assertEqual(texte["NESIGUR"], "Termen trecut de 10 zile · teren neverificat")   # nori = neverificat
+        self.assertEqual(texte["TEREN-GOL"], "Termen trecut de 3 zile · teren gol")
+        self.assertEqual(texte["CFD-VIITOR"], f"Termen anunțat: {luna_an(z(300))}")
+        self.assertEqual(texte["FIRMA-VIITOR"], f"Termen anunțat: {luna_an(sfarsit_de_trimestru(z(200)))}")
+        # un CfD trecut și un anunț pentru azi: cel mai apropiat termen care n-a trecut e azi
+        self.assertEqual(texte["TRECUT-SI-AZI"], f"Termen anunțat: {luna_an(self.azi)}")
+        self.assertEqual(texte["FIRMA-TRECUT"], f"Termen anunțat pentru {luna_an(z(-30))}, trecut")
+        self.assertEqual(texte["VIITOR"], f"În termen până în {z(100).year}")
+        self.assertEqual(texte["AN-VIITOR"], f"În termen până în {self.azi.year + 2}")   # „Pif estimat <an>”, fără zi
+        self.assertEqual(texte["FARA-PIF"], "Rețea rezervată, fără termen")
+        self.assertEqual((texte["ANULAT"], texte["REALIZAT"]), ("Anulat", "Construit"))
+        self.assertEqual(t["zile"], ["1 zi", "2 zile", "19 zile", "20 de zile", "101 zile", "120 de zile", "1.234 de zile"])
+        # cu un câmp lipsă rămâne eticheta fixă
+        self.assertEqual(t["lipsa"], [api.ETICHETE_RADAR["semnal"][s] for s in
+                                      ("pif_depasit_dar_cfd", "pif_depasit_santier", "in_termen", "termen_alta_sursa")])
 
 
 if __name__ == "__main__":
