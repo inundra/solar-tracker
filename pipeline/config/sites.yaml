@@ -169,6 +169,41 @@ sites:
     # Drawn 2026-12-11 by agent on S2 autumn 2026: fenced 3-block site with roads, no panels. High confidence. AOI 412 ha.
     geometry: [[[25.69387, 44.75923], [25.69934, 44.7599], [25.70398, 44.76108], [25.72211, 44.76409], [25.72506, 44.76384], [25.727, 44.75588], [25.73096, 44.74541], [25.71663, 44.74373], [25.71368, 44.75085], [25.7023, 44.7496], [25.69597, 44.74935], [25.69387, 44.75923]]]
 
+  # P23 fresh parks (2026-12-11): never seen by any rule, label or fit; scored ONCE with the frozen pipeline. Never tune on them.
+  - id: rascaeti
+    name: MET Dâmbovița Solar (Răscăeți)
+    county: Dâmbovița
+    role: CHECK           # P23 fresh
+    s1_orbit: 131  # most distinct dates 2022-01-01..2026-12-12: 131:206, 109:205, 7:205, 29:203, 36:1; ties lowest
+    atr_id: null
+    reported_mwp: 80  # 80 MWp, MET Dambovita Solar SRL, built 2025-26, ANRE licence ~Nov 2026
+    calibration: false     # P23: scored only, never calibrates
+    reported_source: https://www.economica.net/nou-parc-fotovoltaic-intra-in-operare-in-romania-80-mw-in-dambovita-ai-companiei-met_991645.html
+    # Drawn 2026-12-11 by agent on S2 Jul-Sep 2026 median (data/inspect/p23_rascaeti_aoi.png): two panel blocks S of Răscăeți village, only new park near it. High confidence. Fence 75 ha, AOI 169 ha.
+    geometry: [[[25.24096, 44.57621], [25.24975, 44.57858], [25.26296, 44.57003], [25.25858, 44.56499], [25.25359, 44.56695], [25.25262, 44.56568], [25.24834, 44.56274], [25.24374, 44.56893], [25.24096, 44.57621]]]
+  - id: mihailesti
+    name: CEF Mihăilești (Metka)
+    county: Giurgiu
+    role: CHECK           # P23 fresh
+    s1_orbit: 7  # most distinct dates 2022-01-01..2026-12-12: 109:205, 131:205, 7:205, 36:1; ties lowest
+    atr_id: null
+    reported_mwp: 63  # 63 MWdc / 49.6 MW AC, Solar Challenge SRL (Metka), finished, ANRE licence ~Aug 2026
+    calibration: false     # P23: scored only, never calibrates
+    reported_source: https://www.economica.net/un-nou-parc-fotovoltaic-a-fost-terminat-si-va-incepe-productia-de-energie-50-mw-in-sudul-tarii-ai-grecilor-de-la-metka_969108.html
+    # Drawn 2026-12-11 by agent on S2 Jul-Sep 2026 median (data/inspect/p23_mihailesti_aoi.png): unmapped panel field SW of a 24 ha OSM park; dark strips NW of the fence may be panels too. Medium confidence. Fence 78 ha, AOI 163 ha.
+    geometry: [[[25.84816, 44.30913], [25.85913, 44.30746], [25.85705, 44.30272], [25.84873, 44.29544], [25.8405, 44.29577], [25.83871, 44.30251], [25.8442, 44.30715], [25.84816, 44.30913]]]
+  - id: aricestii
+    name: Engie Ariceștii Rahtivani
+    county: Prahova
+    role: CHECK           # P23 fresh
+    s1_orbit: 131  # most distinct dates 2022-01-01..2026-12-12: 131:206, 109:205, 7:205, 36:1; ties lowest
+    atr_id: null
+    reported_mwp: 37.2  # 37.2 MWp, 57 ha, Engie Romania, construction finished June 2025
+    calibration: false     # P23: scored only, never calibrates
+    reported_source: https://www.iene.eu/energy-news/engie-romania-completes-372-mwp-pv-park-p7879.html
+    # Drawn 2026-12-11 by agent on S2 Jul-Sep 2026 median (data/inspect/p23_aricestii_aoi.png): fence = OSM solar polygon (49 ha) W of Ploiesti West park; NEPI's 48.8 MW Prahova park also unplaced. Medium confidence. AOI 123 ha.
+    geometry: [[[25.86742, 44.94631], [25.88209, 44.95036], [25.8882, 44.94244], [25.87348, 44.93843], [25.86742, 44.94631]]]
+
   # CALIB: calibration-only parks (step 2, 2026-12-08). Built parks with a public developer-reported MWp; used only for the
   # MWp density (src.mwp, run.calibration_table), never a product output (sites.load() leaves them out, src.run refuses them).
   # Outlines drawn by the agent from S2 summer composites 2024 vs 2026 (TZ-SAM used only to find them); no labels needed.
