@@ -352,8 +352,24 @@ const eur = x => x >= 1e6 ? `~${fmt(x / 1e6, 1)} mil. EUR` : `~${fmt(x)} EUR`;
 // nu intră aici, ci la „nu am găsit date ANAF”. Aceeași regulă în SQL: descarca_anaf.SQL_CONTOR (testată în test_anaf.py).
 const firmaGoala = r => r.firma_salariati === 0 && r.firma_cifra_afaceri != null && +r.firma_cifra_afaceri === 0;
 const faraDateAnaf = r => !r.firma_stare && r.an_bilant == null;
-// „firmă înființată în 2023 · activitate declarată: Producția de energie electrică · 0 salariați ·
-//  cifră de afaceri 2025: 0 lei · active: 408,2 mil. lei · garanție la AI: ~22,5 mil. EUR”
+const ETICHETA_GARANTIE = "garanție estimată la cererea autorizației de înființare (30 EUR/kW)";
+// Garanția unui rând din radar: suma (mw × 30.000 EUR) sau, pentru ATR-urile cu CfD, nota despre scutire
+// (garantie_nota, din api.py; suma rămâne în date și în CSV).
+function garantieRand(r) {
+  if (r.garantie_nota) return `${ETICHETA_GARANTIE}: ${r.garantie_nota}`;
+  return r.garantie_ai_eur != null ? `${ETICHETA_GARANTIE}: ${eur(r.garantie_ai_eur)}` : "";
+}
+// Pe pagina companiei: suma pentru ATR-urile peste 1 MW fără CfD, plus nota dacă unele (sau toate) au CfD.
+// Un atr.json vechi nu are garantie_nota: atunci toate primesc suma, ca înainte.
+function garantieCompanie(atrs) {
+  const peste1 = atrs.filter(a => +a.mw > 1), cfd = peste1.filter(a => a.garantie_nota);
+  const rest = peste1.filter(a => !a.garantie_nota), mw = rest.reduce((s, a) => s + (+a.mw || 0), 0);
+  const p = [];
+  if (rest.length) p.push(`${eur(mw * GARANTIE_EUR_PE_MW)} (pentru ${nrAtr(rest.length)} peste 1 MW, ${fmt(mw, 1)} MW)`);
+  if (cfd.length) p.push(`${rest.length ? `${nrAtr(cfd.length)} cu CfD: ` : ""}${cfd[0].garantie_nota}`);
+  return p.length ? `${ETICHETA_GARANTIE}: ${p.join("; ")}` : "";
+}
+// „firmă înființată în 2023 · 0 salariați · cifră de afaceri 2025: 0 lei · active: 408,2 mil. lei”
 function linieFirma(r) {
   const p = [];
   if (!r.cui) p.push(`${FARA_ANAF} (lista nu dă CUI-ul)`);
@@ -365,14 +381,22 @@ function linieFirma(r) {
     if (r.firma_stare === "inactiva") p.push("firmă inactivă fiscal");
     if (r.an_bilant == null) p.push(`bilanț 2025 sau 2024: ${FARA_ANAF}`);
     else {
-      if (r.firma_den_caen) p.push(`activitate declarată: ${r.firma_den_caen}`);
       p.push(r.firma_salariati == null ? "salariați: nu apar în bilanț" : salariati(r.firma_salariati));
       p.push(`cifră de afaceri ${r.an_bilant}: ${r.firma_cifra_afaceri == null ? "nu apare în bilanț" : lei(r.firma_cifra_afaceri)}`);
       if (r.firma_active != null) p.push(`active: ${lei(r.firma_active)}`);
     }
   }
-  if (r.garantie_ai_eur != null) p.push(`garanție la AI: ${eur(r.garantie_ai_eur)}`);
   return p.join(" · ");
+}
+// Codul CAEN de pe pagina companiei: cel din registrul TVA (actual), cu textul ANAF al codului (den_caen_registru,
+// din bilanțurile pe 2025, vedeți SQL_FIRME în api.py). Codul din bilanț doar când registrul n-are cod; acolo 3511 poate
+// fi codul vechi, care acoperea orice producție de energie electrică.
+function caenFirma(f) {
+  if (f.cod_caen) return `${f.cod_caen}${f.den_caen_registru ? ` – ${f.den_caen_registru}` : ""} (registrul TVA)`;
+  if (f.caen_bilant === "3511")
+    return "3511 în bilanț (în nomenclatorul vechi CAEN Rev.2, 3511 însemna orice producție de energie electrică)";
+  if (f.caen_bilant) return `${f.caen_bilant}${f.den_caen ? ` – ${f.den_caen}` : ""} (în bilanțul ${f.an_bilant})`;
+  return "";
 }
 
 let firmeCerut = null;
@@ -388,23 +412,19 @@ function blocFirma(cui, atrs) {
   }
   if (!D.firme) return "";
   const v = D.firme.firme[cui], f = v ? Object.fromEntries(D.firme.campuri.map((k, i) => [k, v[i]])) : null;
-  const mw = atrs.filter(a => +a.mw > 1).reduce((s, a) => s + (+a.mw || 0), 0);
-  const r = { cui, garantie_ai_eur: mw ? mw * GARANTIE_EUR_PE_MW : null };
+  const r = { cui };
   if (f) Object.assign(r, { firma_infiintata: f.data_inregistrare, firma_salariati: f.salariati,
-    firma_cifra_afaceri: f.cifra_afaceri, an_bilant: f.an_bilant, firma_stare: f.stare, firma_active: f.active,
-    firma_den_caen: f.den_caen });
-  // registrul TVA și bilanțul pot da coduri CAEN diferite: fiecare cu sursa lui
-  const caen = [f?.cod_caen && `${esc(f.cod_caen)} în registrul TVA`,
-    f?.caen_bilant && `${esc(f.caen_bilant)} în bilanțul ${esc(f.an_bilant)}`].filter(Boolean).join("; ");
+    firma_cifra_afaceri: f.cifra_afaceri, an_bilant: f.an_bilant, firma_stare: f.stare, firma_active: f.active });
+  const caen = f ? caenFirma(f) : "";
   const fapte = f && !faraDateAnaf(r) ? `<dl class="fapte">
       ${f.denumire ? `<dt>Denumire ANAF</dt><dd>${esc(f.denumire)}</dd>` : ""}
       ${f.stare ? `<dt>Stare</dt><dd>${esc(STARE_FIRMA[f.stare] || f.stare)}${f.stare_text ? ` <span class="mic">(la ANAF: „${esc(f.stare_text)}”)</span>` : ""}</dd>` : ""}
       ${f.judet_sediu ? `<dt>Sediul social</dt><dd>${esc(numeJudet(f.judet_sediu))}</dd>` : ""}
-      ${caen ? `<dt>Cod CAEN</dt><dd>${caen}</dd>` : ""}
+      ${caen ? `<dt>Cod CAEN</dt><dd>${esc(caen)}</dd>` : ""}
       ${f.an_bilant != null && f.profit_net != null ? `<dt>Rezultat net ${f.an_bilant}</dt><dd>${f.profit_net < 0 ? "pierdere " + lei(-f.profit_net) : "profit " + lei(f.profit_net)}</dd>` : ""}
     </dl>` : "";
   return `<div class="firma-anaf"><h3>Firma, după datele publice ANAF${f ? ` (${esc(zi(f.descarcat_la))})` : ""}</h3>
-    <p class="firma-linie">${esc(linieFirma(r))}${mw ? ` <span class="mic">(pentru ATR-urile peste 1 MW, ${fmt(mw, 1)} MW)</span>` : ""}</p>
+    <p class="firma-linie">${esc([linieFirma(r), garantieCompanie(atrs)].filter(Boolean).join(" · "))}</p>
     ${fapte}<p class="mic onest">${esc(TEXT_FIRME)}</p></div>`;
 }
 
@@ -669,7 +689,7 @@ function arataRadar() {
   $("#radar-tabel tbody").innerHTML = rez.slice(0, radarPagina).map(r => `<tr${r.conflict_surse ? ' class="conflict"' : ""}>
     <td>${r.cui ? `<a href="#companie-${esc(r.cui)}">${esc(titular(r.titular))}</a>` : esc(titular(r.titular))}
       <div class="id-img">${String(r.numar).startsWith("fara-numar-") ? "fără număr ATR în listă" : "ATR " + esc(r.numar)}</div>
-      ${cuFirme ? `<div class="firma-linie">${esc(linieFirma(r))}</div>` : ""}</td>
+      ${cuFirme ? `<div class="firma-linie">${esc([linieFirma(r), garantieRand(r)].filter(Boolean).join(" · "))}</div>` : ""}</td>
     <td><a href="#atr-${esc(r.judet)}">${esc(numeJudet(r.judet))}</a></td>
     <td class="n">${fmt(r.mw, 1)}</td>
     <td>${pifRadar(r)}</td>
@@ -696,7 +716,8 @@ function csvRadar(randuri) {
     const v = { ...r, mw: numar(r.mw), numar_atr: r.numar, semnal_text: e.semnal[r.semnal], regula_text: e.regula[r.regula],
       termen_estimat: contract ? t.data : null, termen_confirmat: contract ? (t.confirmat ? "da" : "nu") : null,
       pe_teren: e.teren[r.stare_teren] ?? r.stare_teren,
-      mw_cfd: numar(r.mw_cfd), alte_surse: alte(r), conflict_surse: r.conflict_surse ? "da" : "nu" };
+      mw_cfd: numar(r.mw_cfd), alte_surse: alte(r), conflict_surse: r.conflict_surse ? "da" : "nu",
+      garantie_ai_eur: numar(r.garantie_ai_eur) };
     return R.campuri_csv.map(k => celula(v[k])).join(";");
   };
   return "﻿" + [R.campuri_csv.join(";"), ...randuri.map(linie)].join("\r\n") + "\r\n";

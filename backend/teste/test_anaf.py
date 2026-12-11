@@ -19,6 +19,8 @@ Rulare (ATENȚIE: baza de test e golită, folosiți una separată):
 from __future__ import annotations
 
 import copy
+import csv
+import io
 import json
 import os
 import shutil
@@ -51,6 +53,10 @@ CAMPURI_VECHI = ("id", "titular", "cui", "judet", "mw", "numar", "data_atr", "op
                  "detectie_id", "data_cfd", "mw_cfd", "alte_surse", "conflict_surse")
 CAMPURI_007 = ("firma_infiintata", "firma_salariati", "firma_cifra_afaceri", "an_bilant", "firma_stare",
                "garantie_ai_eur", "firma_active", "firma_den_caen")
+# în radar.json: coloanele 007 fără firma_den_caen (pagina nu mai arată activitatea), plus nota garanției
+CAMPURI_RADAR_NOI = ("firma_infiintata", "firma_salariati", "firma_cifra_afaceri", "an_bilant", "firma_stare",
+                     "garantie_ai_eur", "firma_active", "garantie_nota")
+NEREGENERABILE = "Producţia de energie electrică din resurse neregenerabile"   # textul ANAF pentru 3511 (CAEN Rev.3)
 
 
 def proba(nume: str) -> dict:
@@ -136,7 +142,7 @@ class TestCititori(unittest.TestCase):
 
     def test_coloanele_vechi_ale_radarului_raman_pe_loc(self):
         self.assertEqual(api.CAMPURI_RADAR[:len(CAMPURI_VECHI)], CAMPURI_VECHI)
-        self.assertEqual(api.CAMPURI_RADAR[len(CAMPURI_VECHI):], CAMPURI_007)
+        self.assertEqual(api.CAMPURI_RADAR[len(CAMPURI_VECHI):], CAMPURI_RADAR_NOI)
 
 
 ATR_CSV = """numar_atr,data_atr,titular,cui,judet,mw,operator,etapa,data_pif,tehnologie,localitate,sursa,note
@@ -172,6 +178,12 @@ class TestCuBaza(unittest.TestCase):
         migreaza.aplica(cls.conn)
         importa_atr.importa(cls.conn, cls.tmp / "atr.csv")
         cls.rez = anaf.importa(cls.conn, cls.dosar)
+        # West Power are o dată țintă CfD (ca în date_brute/pif_alte_surse.csv): garanția ei e scutită
+        cls.conn.execute(
+            "INSERT INTO pif_alte_surse (atr_id, numar_atr, cui, titular, judet, mw_atr, tip_sursa, data, precizie,"
+            " mw_acoperit, sursa_url, potrivire, cui_confirmat)"
+            " SELECT id, numar, cui, titular, 'Arad', mw, 'cfd_data_tinta', '2028-09-15', 'zi', 520,"
+            " 'https://energie.gov.ro/test-cfd', 'nume', false FROM atr WHERE cui = %s", (WEST_POWER,))
         cls.conn.commit()
         cls.client = TestClient(api.creeaza_app(DSN))
 
@@ -290,19 +302,97 @@ process.stdout.write(JSON.stringify([grup.length, grup.reduce((s, r) => s + r.mw
     def test_api_radar_si_companie(self):
         rez = {r["cui"]: r for r in self.client.get("/api/radar?limit=500").raise_for_status().json()["rezultate"]}
         self.assertEqual(rez[WEST_POWER]["firma_salariati"], 0)
-        self.assertEqual(rez[WEST_POWER]["garantie_ai_eur"], 31311000)
+        self.assertNotIn("firma_den_caen", rez[WEST_POWER])   # pagina nu mai arată activitatea din bilanț
         self.assertIsNone(rez[FARA_BILANT]["firma_cifra_afaceri"])
-        c = self.client.get(f"/api/companii/{WEST_POWER}").raise_for_status().json()
+        c = self.client.get(f"/api/companii/{WORLDWIDE}").raise_for_status().json()
         self.assertEqual(c["anaf"]["salariati"], 0)
-        self.assertEqual(c["garantie_ai_eur"], 31311000)
+        self.assertEqual((c["garantie_ai_eur"], c["garantie_nota"]), (22510500, None))
         self.assertIsNone(self.client.get("/api/companii/11111111").json()["anaf"])
         self.assertEqual(self.client.get("/api/firme").json()["total"], 6)
 
-    def test_csv_neschimbat(self):
-        # coloanele firmei nu intră în CSV: antetul rămâne cel de dinainte
-        antet = self.client.get("/api/radar.csv").content.decode("utf-8-sig").splitlines()[0]
-        self.assertEqual(antet, ";".join(api.CAMPURI_CSV))
-        self.assertFalse([k for k in antet.split(";") if k.startswith("firma_") or k == "garantie_ai_eur"])
+    def test_garantia_cfd(self):
+        # ATR-ul cu CfD păstrează suma în date, dar are nota; fără CfD, nota e None
+        rez = {r["cui"]: r for r in self.client.get("/api/radar?limit=500").json()["rezultate"]}
+        self.assertEqual((rez[WEST_POWER]["garantie_ai_eur"], rez[WEST_POWER]["garantie_nota"]),
+                         (31311000, api.NOTA_GARANTIE_CFD))
+        self.assertEqual((rez[WORLDWIDE]["garantie_ai_eur"], rez[WORLDWIDE]["garantie_nota"]), (22510500, None))
+        # aceeași regulă în lista ATR (atr.json) și în radar, rând cu rând
+        atr = {a["id"]: a["garantie_nota"] for a in self.client.get("/api/atr?limit=500").json()["rezultate"]}
+        self.assertEqual({r["id"]: r["garantie_nota"] for r in rez.values()},
+                         {i: atr[i] for i in (r["id"] for r in rez.values())})
+        # compania cu un singur ATR, cu CfD: nicio sumă de plată, doar nota
+        c = self.client.get(f"/api/companii/{WEST_POWER}").json()
+        self.assertEqual((c["garantie_ai_eur"], c["garantie_nota"]), (0, api.NOTA_GARANTIE_CFD))
+
+    def test_csv_cu_garantia(self):
+        # coloanele firmei nu intră în CSV; garanția da: suma pe toate rândurile, nota doar la cele cu CfD
+        text = self.client.get("/api/radar.csv").content.decode("utf-8-sig")
+        antet, *linii = csv.reader(io.StringIO(text, newline=""), delimiter=";")
+        self.assertEqual(antet, list(api.CAMPURI_CSV))
+        self.assertEqual(antet[-2:], ["garantie_ai_eur", "garantie_nota"])
+        self.assertFalse([k for k in antet if k.startswith("firma_")])
+        randuri = {r["cui"]: r for r in (dict(zip(antet, linie)) for linie in linii)}
+        self.assertEqual((randuri[WEST_POWER]["garantie_ai_eur"], randuri[WEST_POWER]["garantie_nota"]),
+                         ("31311000", api.NOTA_GARANTIE_CFD))
+        self.assertEqual((randuri[WORLDWIDE]["garantie_ai_eur"], randuri[WORLDWIDE]["garantie_nota"]), ("22510500", ""))
+
+    def test_caen_din_registru(self):
+        # registrul dă doar codul; textul vine din bilanțurile pe 2025 cu același cod (aici: 3511 la West Power
+        # și Worldwide Solar). 3512 nu apare în niciun bilanț pe 2025 din probe; 4291 doar într-unul pe 2024.
+        firme = {f["cui"]: f for f in self.client.get("/api/firme").json()["firme"]}
+        self.assertEqual((firme[FARA_BILANT]["cod_caen"], firme[FARA_BILANT]["den_caen_registru"]), ("3511", NEREGENERABILE))
+        self.assertEqual((firme[WEST_POWER]["cod_caen"], firme[WEST_POWER]["den_caen_registru"]), ("3512", None))
+        self.assertEqual((firme[BETA_HYDRO]["cod_caen"], firme[BETA_HYDRO]["den_caen_registru"]), ("4291", None))
+        self.assertNotIn("sursa", firme[WEST_POWER])
+        c = self.client.get(f"/api/companii/{FARA_BILANT}").json()
+        self.assertEqual(c["anaf"]["den_caen_registru"], NEREGENERABILE)
+        self.assertIn("webservicesp.anaf.ro", c["anaf"]["sursa"])
+
+    @unittest.skipUnless(shutil.which("node"), "node lipsește: nu putem rula codul paginii")
+    def test_textele_din_pagina(self):
+        # caenFirma, garantieRand și garantieCompanie din app.js, decupate din fișier și rulate în node
+        js = r"""
+const fs = require("fs");
+const src = fs.readFileSync(process.argv[1], "utf8");
+const bucata = (de, pana) => src.slice(src.indexOf(de), src.indexOf(pana, src.indexOf(de)));
+const cod = [bucata("const fmt =", "\n"), bucata("const GARANTIE_EUR_PE_MW", "// „firmă înființată"),
+             bucata("function caenFirma(", "\nlet firmeCerut")].join("\n");
+const { caenFirma, garantieRand, garantieCompanie } =
+  new Function(cod + "; return { caenFirma, garantieRand, garantieCompanie };")();
+const nota = process.argv[2];
+process.stdout.write(JSON.stringify({
+  caen_registru: caenFirma({ cod_caen: "3512", den_caen_registru: "Producţia de energie electrică din resurse regenerabile",
+                             caen_bilant: "3511", den_caen: "Producţia de energie electrică din resurse neregenerabile" }),
+  caen_registru_fara_text: caenFirma({ cod_caen: "3512", den_caen_registru: null }),
+  caen_bilant_3511: caenFirma({ cod_caen: null, caen_bilant: "3511", den_caen: "Producţia de energie electrică din resurse neregenerabile", an_bilant: 2025 }),
+  caen_bilant_alt: caenFirma({ cod_caen: null, caen_bilant: "4291", den_caen: "Constructii hidrotehnice", an_bilant: 2024 }),
+  caen_nimic: caenFirma({ cod_caen: null, caen_bilant: null }),
+  rand_suma: garantieRand({ garantie_ai_eur: 22510500, garantie_nota: null }),
+  rand_cfd: garantieRand({ garantie_ai_eur: 31311000, garantie_nota: nota }),
+  companie_cfd: garantieCompanie([{ mw: 1043.7, garantie_nota: nota }]),
+  companie_mixta: garantieCompanie([{ mw: 1043.7, garantie_nota: nota }, { mw: 750.35, garantie_nota: null },
+                                    { mw: 0.5, garantie_nota: null }]),
+  companie_sub_1mw: garantieCompanie([{ mw: 0.5, garantie_nota: null }]),
+}));
+"""
+        app_js = SRC.parent / "web" / "app" / "app.js"
+        rez = subprocess.run(["node", "-e", js, str(app_js), api.NOTA_GARANTIE_CFD],
+                             capture_output=True, check=True, text=True, encoding="utf-8")
+        t = json.loads(rez.stdout)
+        eticheta = "garanție estimată la cererea autorizației de înființare (30 EUR/kW)"
+        self.assertEqual(t["caen_registru"], "3512 – Producţia de energie electrică din resurse regenerabile (registrul TVA)")
+        self.assertEqual(t["caen_registru_fara_text"], "3512 (registrul TVA)")
+        self.assertEqual(t["caen_bilant_3511"],
+                         "3511 în bilanț (în nomenclatorul vechi CAEN Rev.2, 3511 însemna orice producție de energie electrică)")
+        self.assertEqual(t["caen_bilant_alt"], "4291 – Constructii hidrotehnice (în bilanțul 2024)")
+        self.assertEqual(t["caen_nimic"], "")
+        self.assertEqual(t["rand_suma"], f"{eticheta}: ~22,5 mil. EUR")
+        self.assertEqual(t["rand_cfd"], f"{eticheta}: {api.NOTA_GARANTIE_CFD}")
+        self.assertNotIn("EUR:", t["rand_cfd"])
+        self.assertEqual(t["companie_cfd"], f"{eticheta}: {api.NOTA_GARANTIE_CFD}")
+        self.assertEqual(t["companie_mixta"],
+                         f"{eticheta}: ~22,5 mil. EUR (pentru 1 ATR peste 1 MW, 750,4 MW); 1 ATR cu CfD: {api.NOTA_GARANTIE_CFD}")
+        self.assertEqual(t["companie_sub_1mw"], "")
 
     def test_exportul(self):
         import exporta_demo
@@ -316,7 +406,12 @@ process.stdout.write(JSON.stringify([grup.length, grup.reduce((s, r) => s + r.mw
         self.assertEqual((wp["salariati"], wp["cifra_afaceri"], wp["an_bilant"]), (0, 0, 2025))
         aot = dict(zip(firme["campuri"], firme["firme"][FARA_BILANT]))
         self.assertIsNone(aot["salariati"])
+        self.assertEqual(aot["den_caen_registru"], NEREGENERABILE)
         self.assertNotIn("11111111", firme["firme"])
+        # atr.json duce nota garanției, pentru pagina companiei
+        atr = {a["cui"]: a for a in json.loads((iesire / "atr.json").read_text(encoding="utf-8"))}
+        self.assertEqual(atr[WEST_POWER]["garantie_nota"], api.NOTA_GARANTIE_CFD)
+        self.assertIsNone(atr[WORLDWIDE]["garantie_nota"])
 
 
 if __name__ == "__main__":

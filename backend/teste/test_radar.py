@@ -68,7 +68,7 @@ ETAPE_VARIANTE = {
 
 ANTET_CSV = ("titular;cui;judet;mw;numar_atr;data_atr;operator;semnal;semnal_text;zile_depasire;pif_text;stare_pif;"
              "data_pif;regula;regula_text;etapa;termen_estimat;termen_confirmat;pe_teren;stare_teren;sursa_teren;id;"
-             "data_cfd;mw_cfd;alte_surse;conflict_surse")
+             "data_cfd;mw_cfd;alte_surse;conflict_surse;garantie_ai_eur;garantie_nota")
 # un titular cu „;”, ghilimele și rând nou: CSV-ul trebuie să-l pună între ghilimele
 TITULAR_GHILIMELE = 'Firma "Soare; Vânt"\nSRL'
 

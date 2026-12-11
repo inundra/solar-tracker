@@ -30,8 +30,9 @@ from db import BACKEND  # noqa: E402
 
 IESIRE = BACKEND / "web" / "app" / "json"
 IMAGINI = BACKEND / "date_brute" / "cache" / "imagini"
+# garantie_nota: scutirea CfD a ATR-ului (api.nota_garantie), pentru garanția de pe pagina companiei
 CAMPURI_ATR = ("id", "numar", "data_atr", "titular", "cui", "judet", "mw", "etapa", "data_pif", "an_pif",
-               "tehnologie", "stare_teren", "stadiu_produs", "detectie_id")
+               "tehnologie", "stare_teren", "stadiu_produs", "detectie_id", "garantie_nota")
 
 
 def simplifica(inel: list, tol: float = 0.004) -> list:
