@@ -16,6 +16,14 @@ Template:
 
 ---
 
+## 2026-12-11 · Hand-in zip rebuilt at 458e29e (v1 frozen)
+- **Done:** all 18 outputs re-run from cache at clean `458e29e` (params `8072bacb406b`); check-run `data/check_runs/2026-12-11_458e29e.md` (stage 80%, modules 105 d, current stage 14/15, unchanged vs `7401eb8`). GIFs made for rascaeti and mihailesti; `data/handin/mwitness_pipeline_outputs_458e29e.zip` (92.6 MB): 17 outputs (all valid against CONTRACT.schema.json, same commit and params hash), 17 GIFs, check-run, CONTRACT + schema, CITESTE.txt. Older zips kept beside it.
+- **Why:** density back to quantile (P24) and the 2 fresh parks since the `7401eb8` zip.
+- **Left out:** `aricestii` (polygon is a pre-2022 park, not Engie's: its identity would import wrong); CITESTE.txt says so and that the check-run's 22.8% mean MWp includes its void row.
+- **Commit:** pipeline/handin-458e29e
+
+---
+
 ## 2026-12-11 · P27 · P16 retrain, step 2: matched multi-year / multi-season samples + red-edge / texture (rule before running)
 - **Why:** step 1 showed the offline summer-2026 set cannot see the cross-year / autumn shift. Design reviewed by the human (external review brief 2026-12-11): panels and not-panels sampled in the **same** windows, so season / year / haze cannot stand in for the class (the 2026-12-10 Apr–Oct trial took spring 2026 positives on parks not yet built).
 - **Build years (pre-check, `data/p16/built.json`, TZ-SAM 2025Q3 `constructed_before`, not our detector):** all 34 training parks matched; 27 built before 2018; the other 7 by 2022-12, 2023-12, 2024-03, 2024-09 (2), 2025-03 (2).
