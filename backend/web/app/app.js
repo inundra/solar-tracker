@@ -481,7 +481,15 @@ const SEMNALE = [ // ordinea cartonașelor și culoarea punctului
   ["construit", "var(--s-gata)"], ["anulat", "var(--ink)"],
 ];
 const culoareSemnal = Object.fromEntries(SEMNALE);
-let radarCerut = null, radarPagina = 50;
+// Grupuri de semnale din lista „Semnal” (valori „grup:<cheie>”); #radar-depasit și #radar-cfd le aleg direct.
+const GRUPURI_RADAR = {
+  depasit: { eticheta: "PIF depășit (toate)", f: r => r.semnal.startsWith("pif_depasit_") },
+  cfd: { eticheta: "cu dată țintă CfD", f: r => r.data_cfd != null },
+};
+// Tabelul arată primele 15 rânduri ale selecției; „+ N alte ATR-uri” mai adaugă câte 50. Orice filtru o ia de la 15.
+const RADAR_PRIMELE = 15, RADAR_PAS = 50;
+let radarCerut = null, radarPagina = RADAR_PRIMELE;
+const radarDeschise = new Set();   // id-urile ATR-urilor cu detaliile deschise
 // „o zi”, „19 zile”, „20 de zile”, „101 zile”
 const zile = n => n === 1 ? "o zi" : `${fmt(n)} ${n >= 20 && (n % 100 === 0 || n % 100 >= 20) ? "de " : ""}zile`;
 const zileIntre = (de, la) => Math.round((Date.parse(la) - Date.parse(de)) / 864e5);
@@ -509,13 +517,15 @@ function arataPalnie() {
   </div>`;
 }
 
-function paginaRadar() {
+// link = undefined (#radar), "depasit" (#radar-depasit) sau "cfd" (#radar-cfd)
+function paginaRadar(link) {
   palnieCerut ||= json("json/palnie.json").then(P => { D.palnie = P; }, () => { D.palnie = null; });
   palnieCerut.then(arataPalnie);
-  if (D.radar) return arataRadar();
-  radarCerut ||= json("json/radar.json").then(R => {
+  const h = location.hash;
+  if (!D.radar) radarCerut ||= json("json/radar.json").then(R => {
     // rândurile vin ca liste, în ordinea din `campuri`
     R.randuri = R.randuri.map(v => Object.fromEntries(R.campuri.map((k, i) => [k, v[i]])));
+    R.dupaId = new Map(R.randuri.map(r => [String(r.id), r]));
     initRadar(R);
     D.radar = R;   // abia după ce pagina s-a construit: dacă fișierul e incomplet, următoarea vizită îl cere din nou
   }).catch(err => {
@@ -524,7 +534,29 @@ function paginaRadar() {
       Rulați <code>python backend/src/exporta_demo.py</code>, apoi reîncărcați pagina. Restul paginilor merg normal.</div>`;
     throw err;
   });
-  radarCerut.then(() => { if (location.hash === "#radar") arataRadar(); }, () => {});
+  const gata = D.radar ? Promise.resolve() : radarCerut;
+  gata.then(() => { if (location.hash === h) deschideRadar(link); }, () => {});
+  // pe #radar-cfd, rândul deschis vine în ecran abia după ce s-au desenat și pâlnia, și tabelul (altfel pâlnia,
+  // venită mai târziu, l-ar împinge în jos)
+  if (link === "cfd") Promise.all([palnieCerut, gata]).then(() => {
+    if (location.hash === h) $("#radar-tabel tr.deschis")?.scrollIntoView({ block: "start" });
+  }, () => {});
+}
+
+// Un link direct pornește de la o selecție cunoscută: doar grupul lui în lista „Semnal”, celelalte filtre goale.
+// Pe #radar-cfd, primul rând își deschide singur detaliile, ca data CfD să se vadă fără clic.
+function deschideRadar(link) {
+  const grup = link && `grup:${link}`;
+  if (grup && [...$("#radar-semnal").options].some(o => o.value === grup)) {
+    for (const id of ["#radar-judet", "#radar-q", "#radar-mw"]) $(id).value = "";
+    if ($("#radar-firma-goala")) $("#radar-firma-goala").checked = false;
+    $("#radar-semnal").value = grup;
+    radarPagina = RADAR_PRIMELE;
+    radarDeschise.clear();
+    const prim = filtreazaRadar().rez[0];
+    if (link === "cfd" && prim) radarDeschise.add(String(prim.id));
+  }
+  arataRadar();
 }
 
 function initRadar(R) {
@@ -568,19 +600,26 @@ function initRadar(R) {
       <label>Județ<select id="radar-judet"><option value="">Toată țara</option>${jud.map(j =>
         `<option value="${esc(j.judet)}">${esc(j.nume)}</option>`).join("")}</select></label>
       <label>Companie sau CUI<input type="search" id="radar-q" placeholder="ex. Danube Solar sau 1590082"></label>
-      <label>Semnal<select id="radar-semnal"><option value="">Toate semnalele</option>${SEMNALE.map(([s]) =>
-        `<option value="${s}">${esc(R.etichete.semnal[s])}</option>`).join("")}</select></label>
+      <label>Semnal<select id="radar-semnal"><option value="">Toate semnalele</option>
+        <option value="grup:depasit">${esc(GRUPURI_RADAR.depasit.eticheta)}</option>
+        ${R.campuri.includes("data_cfd") ? `<option value="grup:cfd">${esc(GRUPURI_RADAR.cfd.eticheta)}</option>` : ""}
+        ${SEMNALE.map(([s]) => `<option value="${s}">${esc(R.etichete.semnal[s])}</option>`).join("")}</select></label>
       <label>MW minim<input type="text" id="radar-mw" inputmode="decimal" autocomplete="off" placeholder="peste 1 MW"></label>
       ${cuFirme ? `<label class="bifa"><input type="checkbox" id="radar-firma-goala"><span>${esc(ETICHETA_FIRMA_GOALA)}</span></label>` : ""}
     </div>
     <div class="comenzi"><p class="rezumat" id="radar-rezumat"></p><span class="spatiu"></span>
       <button class="btn sec" id="radar-csv">Descarcă CSV</button></div>
-    <div class="scroll"><table class="tabel stack" id="radar-tabel"><thead><tr><th>Titular</th><th>Județ</th><th class="n">MW</th>
-      <th>PIF estimat: lista și alte surse</th><th>Pe teren</th><th>Semnal</th><th>Regula ANRE</th></tr></thead><tbody></tbody></table></div>
+    <div class="scroll"><table class="tabel radar-tabel" id="radar-tabel"><thead><tr><th>Titular</th><th>Județ</th>
+      <th class="n">MW</th><th>Semnal</th><th><span class="vizual-ascuns">Detalii</span></th></tr></thead><tbody></tbody></table></div>
     <p id="radar-mai-mult"></p>`;
   for (const id of ["#radar-judet", "#radar-q", "#radar-semnal", "#radar-mw", "#radar-firma-goala"])
-    $(id)?.addEventListener("input", () => { radarPagina = 50; arataRadar(); });
+    $(id)?.addEventListener("input", () => { radarPagina = RADAR_PRIMELE; radarDeschise.clear(); arataRadar(); });
   $("#radar-csv").onclick = descarcaRadar;
+  // un clic pe rând sau pe „+” deschide detaliile; linkurile din rând (compania) merg mai departe
+  $("#radar-tabel tbody").addEventListener("click", e => {
+    const tr = e.target.closest("tr.rand");
+    if (tr && !e.target.closest("a")) comutaRadar(tr);
+  });
   // un radar.json exportat înainte de migrarea 006 nu are datele din alte surse: atunci propoziția nu apare
   if (R.campuri.includes("alte_surse")) {
     const n = R.randuri.filter(r => r.alte_surse?.length).length;
@@ -599,9 +638,11 @@ function filtreazaRadar() {
   const baza = D.radar.randuri.filter(r => (!j || r.judet === j) && +r.mw >= mwMin &&
     (!q || norm(r.titular).includes(q) || (r.cui && r.cui === cuiQ)));
   const faraSemnal = goala ? baza.filter(firmaGoala) : baza;
+  // un semnal sau un grup de semnale (GRUPURI_RADAR)
+  const potrivit = s.startsWith("grup:") ? GRUPURI_RADAR[s.slice(5)].f : r => r.semnal === s;
   // contorul firmelor: toate filtrele, mai puțin bifa firmei, ca să arate mereu cât din selecție e în grup
-  const pentruContor = s ? baza.filter(r => r.semnal === s) : baza;
-  return { faraSemnal, pentruContor, rez: s ? faraSemnal.filter(r => r.semnal === s) : faraSemnal };
+  const pentruContor = s ? baza.filter(potrivit) : baza;
+  return { faraSemnal, pentruContor, rez: s ? faraSemnal.filter(potrivit) : faraSemnal };
 }
 
 function peTerenRadar(r) {
@@ -639,14 +680,52 @@ function alteSurseRadar(r) {
       <a href="${esc(s.url)}" target="_blank" rel="noopener">sursă</a>${peste}</div>`;
   }).join("");
 }
-function pifRadar(r) {
-  const R = D.radar;
+function pifListaRadar(r) {
   const lista = r.pif_text ? `„${esc(r.pif_text)}”` : '<span class="mic">lipsește din listă</span>';
   const depasit = !r.zile_depasire ? "" : r.semnal === "pif_depasit_dar_cfd"
     ? `<div class="mic">PIF-ul din listă e depășit cu ${zile(r.zile_depasire)}</div>`
     : `<div class="mic">depășit cu ${zile(r.zile_depasire)}</div>`;
-  const conflict = r.conflict_surse ? `<div class="conflict-nota" title="Sursele de termen ale acestui ATR (PIF-ul estimat din listă, data CfD, data anunțată de firmă) nu sunt de acord dacă termenul a trecut: una e înainte de ${esc(zi(R.calculat_la))}, alta e în ziua aceea sau mai târziu. Punerea sub tensiune nu e un termen și nu intră în calcul.">sursele nu se potrivesc</div>` : "";
-  return lista + depasit + alteSurseRadar(r) + conflict;
+  return lista + depasit;
+}
+function conflictRadar(r) {
+  return r.conflict_surse ? `<div class="conflict-nota" title="Sursele de termen ale acestui ATR (PIF-ul estimat din listă, data CfD, data anunțată de firmă) nu sunt de acord dacă termenul a trecut: una e înainte de ${esc(zi(D.radar.calculat_la))}, alta e în ziua aceea sau mai târziu. Punerea sub tensiune nu e un termen și nu intră în calcul.">sursele nu se potrivesc</div>` : "";
+}
+
+// Rândul scurt: titularul (cu numărul ATR dedesubt), județul, MW, semnalul și butonul „+”. Restul stă în detalii.
+function randRadar(r) {
+  const id = esc(r.id), deschis = radarDeschise.has(String(r.id));
+  const numar = String(r.numar).startsWith("fara-numar-") ? "fără număr ATR în listă" : "ATR " + esc(r.numar);
+  return `<tr class="rand${r.conflict_surse ? " conflict" : ""}${deschis ? " deschis" : ""}" data-id="${id}">
+    <td class="c-nume">${r.cui ? `<a href="#companie-${esc(r.cui)}">${esc(titular(r.titular))}</a>` : esc(titular(r.titular))}
+      <div class="id-img">${numar}</div></td>
+    <td class="c-jud">${esc(numeJudet(r.judet))}</td>
+    <td class="c-mw n">${fmt(r.mw, 1)}</td>
+    <td class="c-semnal">${chipSemnal(r.semnal)}</td>
+    <td class="c-plus"><button type="button" class="plus" aria-expanded="${deschis}" aria-controls="radar-det-${id}"
+      aria-label="Detalii: ${esc(titular(r.titular))}, ${numar}">${deschis ? "−" : "+"}</button></td></tr>` +
+    (deschis ? detaliiRadar(r) : "");
+}
+function detaliiRadar(r) {
+  const R = D.radar;
+  const alte = alteSurseRadar(r) + conflictRadar(r);
+  return `<tr class="detalii${r.conflict_surse ? " conflict" : ""}" id="radar-det-${esc(r.id)}"><td colspan="5">
+    <dl class="fapte radar-det">
+      <dt>PIF în listă</dt><dd>${pifListaRadar(r)}</dd>
+      <dt>Alte surse</dt><dd>${alte || '<span class="mic">nu avem date din alte surse</span>'}</dd>
+      <dt>Pe teren</dt><dd>${peTerenRadar(r)}</dd>
+      <dt>Regula ANRE</dt><dd>${esc(R.etichete.regula[r.regula] || r.regula)}</dd>
+      ${R.campuri.includes("firma_stare") ? `<dt>Firma (ANAF)</dt>
+        <dd>${esc([linieFirma(r), garantieRand(r)].filter(Boolean).join(" · "))}</dd>` : ""}
+    </dl></td></tr>`;
+}
+// Deschide sau închide detaliile unui rând fără să refacă tabelul: butonul rămâne același, deci și focusul.
+function comutaRadar(tr) {
+  const id = tr.dataset.id, buton = tr.querySelector("button.plus"), deschis = radarDeschise.has(id);
+  if (deschis) { radarDeschise.delete(id); $(`#radar-det-${CSS.escape(id)}`)?.remove(); }
+  else { radarDeschise.add(id); tr.insertAdjacentHTML("afterend", detaliiRadar(D.radar.dupaId.get(id))); }
+  tr.classList.toggle("deschis", !deschis);
+  buton.setAttribute("aria-expanded", String(!deschis));
+  buton.textContent = deschis ? "+" : "−";
 }
 
 function arataRadar() {
@@ -686,21 +765,19 @@ function arataRadar() {
   $("#radar-rezumat").textContent = `${rez.length === 1 ? "1 ATR" : fmt(rez.length) + " ATR-uri"}, ${fmt(suma(rez))} MW.` +
     ` Semnale calculate pe ${zi(R.calculat_la)}.`;
   $("#radar-csv").disabled = !rez.length;
-  $("#radar-tabel tbody").innerHTML = rez.slice(0, radarPagina).map(r => `<tr${r.conflict_surse ? ' class="conflict"' : ""}>
-    <td>${r.cui ? `<a href="#companie-${esc(r.cui)}">${esc(titular(r.titular))}</a>` : esc(titular(r.titular))}
-      <div class="id-img">${String(r.numar).startsWith("fara-numar-") ? "fără număr ATR în listă" : "ATR " + esc(r.numar)}</div>
-      ${cuFirme ? `<div class="firma-linie">${esc([linieFirma(r), garantieRand(r)].filter(Boolean).join(" · "))}</div>` : ""}</td>
-    <td><a href="#atr-${esc(r.judet)}">${esc(numeJudet(r.judet))}</a></td>
-    <td class="n">${fmt(r.mw, 1)}</td>
-    <td>${pifRadar(r)}</td>
-    <td>${peTerenRadar(r)}</td>
-    <td>${chipSemnal(r.semnal)}</td>
-    <td>${esc(R.etichete.regula[r.regula] || r.regula)}</td></tr>`).join("") ||
-    `<tr><td colspan="7"><div class="gol-stare">Niciun ATR nu se potrivește. Încercați alt județ sau alt semnal.</div></td></tr>`;
-  eticheteazaTabel($("#radar-tabel"));
-  $("#radar-mai-mult").innerHTML = rez.length > radarPagina
-    ? `<button class="btn sec" id="radar-plus">Arată încă ${Math.min(100, rez.length - radarPagina)}</button> <span class="mic">din ${fmt(rez.length - radarPagina)} rămase</span>` : "";
-  $("#radar-plus")?.addEventListener("click", () => { radarPagina += 100; arataRadar(); });
+  // doar primele radarPagina rânduri; contoarele și rezumatul de mai sus numără toată selecția
+  $("#radar-tabel tbody").innerHTML = rez.slice(0, radarPagina).map(randRadar).join("") ||
+    `<tr><td colspan="5"><div class="gol-stare">Niciun ATR nu se potrivește. Încercați alt județ sau alt semnal.</div></td></tr>`;
+  const rest = rez.length - radarPagina;
+  $("#radar-mai-mult").innerHTML = rest > 0
+    ? `<button class="btn sec" id="radar-plus">+ ${rest === 1 ? "1 alt ATR" : `${fmt(rest)} ${deN(rest)}alte ATR-uri`}</button>` : "";
+  $("#radar-plus")?.addEventListener("click", () => {
+    const vechi = radarPagina;
+    radarPagina += RADAR_PAS;
+    arataRadar();
+    // butonul a fost refăcut: focusul trece pe primul rând nou, ca tastatura să continue de unde a rămas
+    $$("#radar-tabel tr.rand")[vechi]?.querySelector("button.plus").focus();
+  });
 }
 
 // Aceleași coloane și valori ca /api/radar.csv (backend/src/api.py, csv_radar): „;”, virgulă zecimală, BOM.
@@ -804,7 +881,7 @@ function ruta() {
     atrPagina = 50; paginaAtr(); return;
   }
   if (h === "despre") { arataVedere("despre"); paginaDespre(); return; }
-  if (h === "radar") { arataVedere("radar"); paginaRadar(); return; }
+  if ((m = h.match(/^radar(?:-(depasit|cfd))?$/))) { arataVedere("radar"); paginaRadar(m[1]); return; }
   arataVedere("harta");
   setTimeout(() => harta.invalidateSize(), 0);
   if ((m = h.match(/^judet-([A-Z]{1,2})$/))) selecteazaJudet(m[1]);

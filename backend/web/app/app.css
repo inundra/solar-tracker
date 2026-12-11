@@ -165,6 +165,21 @@ details>*:not(summary){margin-top:10px}
 .tabel tbody tr[data-i]:hover td{background:var(--alt)}
 .id-img{font-size:12px;color:var(--mut);overflow-wrap:anywhere}
 .scroll{overflow-x:auto}
+/* radar: rânduri scurte (titular, județ, MW, semnal, „+”); restul în rândul de detalii de dedesubt */
+.vizual-ascuns{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.radar-tabel td{vertical-align:middle}
+.radar-tabel tr.rand{cursor:pointer}
+.radar-tabel tr.rand:hover>td{background:var(--alt)}
+.radar-tabel tr.rand.deschis>td{border-bottom-color:transparent}
+.radar-tabel .c-plus{width:60px;text-align:right}
+.radar-tabel .etapa{padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--c) 18%,transparent)}
+.radar-tabel .etapa::before{flex:none}
+button.plus{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);
+  font:inherit;font-size:22px;line-height:1;cursor:pointer}
+button.plus:hover,button.plus[aria-expanded=true]{background:var(--alt)}
+button.plus:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.radar-tabel tr.detalii>td{padding:2px 8px 16px}
+.radar-det{margin:0;font-size:14px}
 
 /* ATR */
 .atr-filtre{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:14px}
@@ -205,3 +220,24 @@ details>*:not(summary){margin-top:10px}
   .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}
   .stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mut);font-size:12px}
   .stack td:empty{display:none}}
+/* radar pe telefon: fiecare rând e o grilă de trei linii (titular; județ și MW; semnalul), cu „+” în dreapta,
+   ca semnalul și butonul să rămână pe rând fără scroll orizontal */
+@media (max-width:600px){
+  .radar-tabel thead{display:none}
+  .radar-tabel tr.rand{display:grid;grid-template-columns:auto minmax(0,1fr) 44px;
+    grid-template-areas:"nume nume plus" "jud mw plus" "semnal semnal plus";gap:4px 12px;align-items:center;
+    padding:10px 6px;border-bottom:1px solid var(--line)}
+  .radar-tabel tr.rand.deschis{border-bottom-color:transparent}
+  .radar-tabel tr.rand>td{border:0;padding:0;background:none}
+  .radar-tabel tr.conflict{background:light-dark(#fdf1ec,#2b1a13);box-shadow:inset 3px 0 0 var(--r-alta-depasita)}
+  .radar-tabel tr.conflict>td:first-child{box-shadow:none}
+  .radar-tabel .c-nume{grid-area:nume}
+  .radar-tabel .c-jud{grid-area:jud}
+  .radar-tabel .c-mw{grid-area:mw;text-align:left}
+  .radar-tabel .c-mw::after{content:" MW"}
+  .radar-tabel .c-semnal{grid-area:semnal}
+  .radar-tabel .c-plus{grid-area:plus;width:auto}
+  .radar-tabel tr.detalii{display:block;padding:0 6px 12px;border-bottom:1px solid var(--line)}
+  .radar-tabel tr.detalii>td{display:block;border:0;padding:0;background:none}
+  .radar-det{grid-template-columns:minmax(0,1fr);gap:2px}
+  .radar-det dd{margin-bottom:8px}}
