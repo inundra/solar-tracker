@@ -37,6 +37,7 @@ Template:
 ## 2026-12-11 · ON3 · Density calibrated on every park with a reported MWp (rule before the leak-free run)
 - **Why:** P18 fix 2 was rejected on masks that cut the tile-edge parks (ON2). With fixed masks, LOO over the 10 parks with an estimate (scratch `mwp_eval.py`, already seen, so in-sample): current calibration mean |err| 33.5%, median 33.9%, inside 0/10, bias −23%; all MWp parks except Titu / Teiuș 32.9%, 34.9%, 3/10, −3%; all MWp parks 32.9%, 23.7%, 5/10, +8%.
 - **Rule:** calibration = every park with a reported MWp except those whose mask is known to miss panels (Titu ~60% caught, S2 check 2026-12-08; Teiuș tracker rows); i.e. add Giurgiu, Stâlpu 1, Stâlpu 2, Iepurești, Ghimpați, Călugăreni, Lazuri. Leak-free masks of the 7 in `without_isalnita/`, `without_titu/`, `without_vacaresti/`. Kept if check-run mean |MWp err| does not rise and coverage rises.
+- **Result (in-sample; `data/overnight/variants/ON3_allcalib.md`):** mean |MWp err| 31.5% → **30.3%**, inside 1/11 → **4/11** (Ișalnița +10%, Giurgiu +4%, Iepurești +7%, Lazuri −4%); stages unchanged. Worse: Văcărești +22 → +54%, Călugăreni +29 → +73% (sparse older layouts), better: Teiuș −46 → −34%, Stâlpu 1/2 −45/−43 → −38/−36%, Titu −54 → −43%. **Adopted.** Leak-free masks vary with the dropped hand park for Stâlpu 1 (24.9 / 17.0 / 14.4 ha) and Stâlpu 2 (36.0 / 30.3 / 22.8): the detector is unstable there.
 - **Commit:** pipeline/overnight
 
 ## 2026-12-11 · ON2 · Bug: panel mask dropped the second S2 tile of every date (rule before scoring)
