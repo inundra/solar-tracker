@@ -44,9 +44,16 @@ Semnal = Literal["", "anulat", "construit", "pif_depasit_dar_cfd", "pif_depasit_
                  "pif_depasit_teren_gol", "in_termen", "termen_alta_sursa", "alta_sursa_depasita", "fara_pif"]
 TERMEN, TERMEN_PRELUNGIT = "anre_15_2026_art_v", "anre_15_2026_art_v_prelungit"
 # Coloanele unui rând din radar (răspunsul JSON și pachetul demo).
+# Coloanele firmei (migrarea 007, date ANAF) sunt la final, ca un radar.json vechi să se citească la fel.
 CAMPURI_RADAR = ("id", "titular", "cui", "judet", "mw", "numar", "data_atr", "operator", "semnal", "zile_depasire",
                  "pif_text", "stare_pif", "data_pif", "regula", "etapa", "stare_teren", "sursa_teren", "parc_id",
-                 "detectie_id", "data_cfd", "mw_cfd", "alte_surse", "conflict_surse")
+                 "detectie_id", "data_cfd", "mw_cfd", "alte_surse", "conflict_surse",
+                 "firma_infiintata", "firma_salariati", "firma_cifra_afaceri", "an_bilant", "firma_stare",
+                 "garantie_ai_eur", "firma_active", "firma_den_caen")
+# Firmele din firme_anaf (migrarea 007), pentru /api/firme și json/firme.json.
+CAMPURI_FIRMA = ("cui", "gasit_registru", "denumire", "data_inregistrare", "cod_caen", "stare", "stare_text",
+                 "judet_sediu", "an_bilant", "cifra_afaceri", "salariati", "profit_net", "active", "caen_bilant",
+                 "den_caen", "descarcat_la")
 # Coloanele CSV-ului: codurile, plus texte de citit, ca fișierul trimis mai departe să nu piardă nuanțele.
 # Coloanele din alte surse (migrarea 006) sunt la final, ca vechile coloane să rămână pe aceleași poziții.
 CAMPURI_CSV = ("titular", "cui", "judet", "mw", "numar_atr", "data_atr", "operator", "semnal", "semnal_text",
@@ -339,7 +346,18 @@ def creeaza_app(dsn: str | None = None) -> FastAPI:
         c["atr"] = interogare(
             "SELECT id, numar, data_atr, judet, mw, etapa, data_pif, tehnologie, detectie_id, stare_teren, stadiu_produs"
             " FROM v_atr WHERE cui = %s ORDER BY mw DESC", (cui,))
+        # datele publice ANAF ale firmei (migrarea 007); None = nu am găsit date ANAF
+        anaf = interogare(f"SELECT {', '.join(CAMPURI_FIRMA)}, sursa FROM firme_anaf WHERE cui = %s", (cui,))
+        c["anaf"] = anaf[0] if anaf else None
+        # garanția la autorizația de înființare: 30 EUR/kW, pentru ATR-urile peste 1 MW
+        c["garantie_ai_eur"] = sum(a["mw"] for a in c["atr"] if a["mw"] > 1) * 30000
         return c
+
+    @app.get("/api/firme", summary="Firmele care dețin ATR-uri, cu datele publice ANAF (registrul TVA și ultimul bilanț)")
+    def firme():
+        randuri = interogare(f"SELECT {', '.join(CAMPURI_FIRMA)} FROM firme_anaf ORDER BY cui")
+        sursa = interogare("SELECT DISTINCT sursa FROM firme_anaf")
+        return {"sursa": sursa[0]["sursa"] if sursa else None, "total": len(randuri), "firme": randuri}
 
     def radar_din_baza(judet: str | None, cui: str | None, semnal: str | None, mw_min: float,
                        limit: int | None, offset: int) -> dict:
@@ -370,14 +388,13 @@ def creeaza_app(dsn: str | None = None) -> FastAPI:
         return {"termen": termene.get(TERMEN), "termen_prelungit": termene.get(TERMEN_PRELUNGIT), "calculat_la": azi,
                 "total": total["n"], "mw_total": total["mw"], "pe_semnal": pe_semnal, "rezultate": randuri}
 
-    @app.get("/api/palnie", summary="Pâlnia de la aviz la racordare: lista ATR (din bază), cifrele ANRE și racordările")
+    @app.get("/api/palnie", summary="Pâlnia de la aviz la racordare: cifrele ANRE (1 nov. 2026) și racordările din 2026")
     def palnie():
-        # treapta „din_baza” numără ATR-urile de la 1 MW, ca ANRE („mai mari sau egale cu 1 MW”)
+        # treptele vin toate din fișier; doar nota despre lista Guvernului se calculează din bază, cu ATR-urile
+        # de la 1 MW, ca ANRE („mai mari sau egale cu 1 MW”)
         p = json.loads(PALNIE.read_text(encoding="utf-8"))
         n = unul("SELECT count(*) AS proiecte, coalesce(sum(mw), 0) AS mw FROM atr WHERE mw >= 1", None, "")
-        for t in p["trepte"]:
-            if t.get("din_baza"):
-                t["mw"], t["proiecte"] = n["mw"], n["proiecte"]
+        p["lista_guvern"]["mw"], p["lista_guvern"]["proiecte"] = n["mw"], n["proiecte"]
         return p
 
     @app.get("/api/radar", summary="Radarul de termene ANRE: ATR-urile peste 1 MW, cu termenul, PIF-ul și ce e pe teren")

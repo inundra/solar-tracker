@@ -1,6 +1,6 @@
 # Schema bazei de date
 
-**Versiune:** 006 (10 decembrie 2026; 005 e rezervat pentru ramura `backend/harta-construit`) · Issue: #13, #16 · SQL: [`001_schema_initiala.sql`](sql/migrari/001_schema_initiala.sql), [`002_detect_first.sql`](sql/migrari/002_detect_first.sql), [`003_atr_pif.sql`](sql/migrari/003_atr_pif.sql), [`004_radar_termene.sql`](sql/migrari/004_radar_termene.sql), [`006_pif_alte_surse.sql`](sql/migrari/006_pif_alte_surse.sql)
+**Versiune:** 007 (11 decembrie 2026; 005 e rezervat pentru ramura `backend/harta-construit`) · Issue: #13, #16 · SQL: [`001_schema_initiala.sql`](sql/migrari/001_schema_initiala.sql), [`002_detect_first.sql`](sql/migrari/002_detect_first.sql), [`003_atr_pif.sql`](sql/migrari/003_atr_pif.sql), [`004_radar_termene.sql`](sql/migrari/004_radar_termene.sql), [`006_pif_alte_surse.sql`](sql/migrari/006_pif_alte_surse.sql), [`007_firme_anaf.sql`](sql/migrari/007_firme_anaf.sql)
 
 PostgreSQL 16 + PostGIS 3. Toate geometriile sunt în WGS84 (EPSG:4326). Formatul CSV-urilor de la Setul de adevăr e în [`validare/schema_csv.md`](../validare/schema_csv.md) (#14).
 
@@ -239,13 +239,38 @@ Un rând pe ATR cu `mw > 1`, construit peste `v_atr` (care nu se schimbă):
 | `data_cfd`, `mw_cfd` | (006) data țintă CfD (cea mai târzie, dacă sunt mai multe) și MW acoperiți (suma); NULL fără CfD |
 | `alte_surse` | (006) jsonb: lista datelor din alte surse legate de ATR, `{tip, data, precizie, mw, url, nota}`, după dată; `[]` când nu sunt |
 | `conflict_surse` | (006) bool: sursele de termen (PIF estimat din listă, data CfD, data anunțată de firmă) nu sunt de acord dacă termenul a trecut: una e înainte de azi, alta azi sau după |
+| `firma_infiintata`, `firma_salariati`, `firma_cifra_afaceri`, `an_bilant`, `firma_stare`, `firma_active`, `firma_den_caen` | (007) din `firme_anaf`, după CUI; NULL când n-avem date ANAF sau lista nu dă CUI-ul |
+| `garantie_ai_eur` | (007) `mw * 30000`: garanția de 30 EUR/kW cerută la autorizația de înființare (Ordinul ANRE 16/2026, după rezumatul CMS din 28.05.2026); există și fără date ANAF |
 
-Migrarea 006 reface vederea cu `CREATE OR REPLACE VIEW`: coloanele din 004 rămân în aceeași ordine, cele noi sunt la final.
+Migrările 006 și 007 refac vederea cu `CREATE OR REPLACE VIEW`: coloanele vechi rămân în aceeași ordine, cele noi sunt la final.
 
-**Atenție:** o migrare viitoare care reface `v_atr` (ca 003, cu `DROP VIEW`) trebuie să șteargă întâi `v_radar_termene` și s-o refacă în același fișier, în varianta din 006. Nu folosiți `CASCADE`: ar șterge radarul fără niciun mesaj.
+**Atenție:** o migrare viitoare care reface `v_atr` (ca 003, cu `DROP VIEW`) trebuie să șteargă întâi `v_radar_termene` și s-o refacă în același fișier, în varianta din 007. Nu folosiți `CASCADE`: ar șterge radarul fără niciun mesaj.
+
+## Firmele din spatele avizelor (migrarea 007)
+
+### `firme_anaf`
+
+Un rând pe CUI din `atr`, din datele publice ANAF: registrul TVA și ultimul bilanț găsit (2025, altfel 2024). Se încarcă din răspunsurile păstrate în `backend/date_brute/cache/anaf/<data interogării>/` cu `descarca_anaf.py importa` (pasul 6 din `incarca_tot.py`, fără internet); descărcarea e separată (`descarca_anaf.py descarca`). Fiecare import înlocuiește tot tabelul. Datele descriu firma care deține avizul, nu proiectul.
+
+| Coloană | Tip | Note |
+|---|---|---|
+| `cui` | text PK | |
+| `gasit_registru` | bool | false: ANAF a pus CUI-ul în `notFound` (CUI greșit în listă sau firmă necunoscută) |
+| `denumire`, `data_inregistrare`, `cod_caen` | text, date, text | din registrul TVA |
+| `stare` | text | `activa`, `inactiva` (inactivă fiscal), `dizolvata` („DIZOLVARE FARA LICHIDARE(FUZIUNE)”), `radiata` („RADIERE” sau data radierii) |
+| `stare_text` | text | cum o scrie ANAF |
+| `judet_sediu` | text | codul județului sediului social |
+| `an_bilant` | smallint | anul bilanțului folosit; NULL = n-am găsit bilanț nici pe 2025, nici pe 2024 |
+| `cifra_afaceri`, `profit_net`, `active` | numeric, lei | cifra de afaceri netă; profitul net minus pierderea netă (negativ = pierdere); active imobilizate + circulante |
+| `salariati` | integer | numărul mediu de salariați |
+| `caen_bilant`, `den_caen` | text | codul CAEN declarat în același bilanț și descrierea lui, cum o scrie ANAF; pot diferi de `cod_caen` din registru |
+| `descarcat_la` | date | data interogării |
+| `sursa` | text | serviciile web ANAF folosite |
+
+Indicatorii bilanțului se recunosc după text (`val_den_indicator`), nu după cod. Un bilanț lipsă sau un indicator care lipsește rămâne NULL, nu 0 (un CHECK cere ca fără `an_bilant` toate cifrele să fie NULL).
 
 ## Ce urmează
 
-Contractele CfD complete și tranzacțiile, legate de `companii` și `atr`, într-o migrare nouă (`007_...` sau mai departe). Datele țintă CfD sunt deja în `pif_alte_surse`.
+Contractele CfD complete și tranzacțiile, legate de `companii` și `atr`, într-o migrare nouă (`008_...` sau mai departe). Datele țintă CfD sunt deja în `pif_alte_surse`.
 
-Schema se schimbă doar printr-o migrare nouă (`007_...sql`; 005 e rezervat pentru `backend/harta-construit`); migrările deja aplicate nu se editează.
+Schema se schimbă doar printr-o migrare nouă (`008_...sql`; 005 e rezervat pentru `backend/harta-construit`); migrările deja aplicate nu se editează.

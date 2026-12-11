@@ -27,6 +27,7 @@ import migreaza  # noqa: E402
 
 DSN = os.environ.get("TEST_DATABASE_URL")
 PDF_ANRE = "https://anre.ro/wp-content/uploads/2026/12/Informare-proiecte-RES_1-noiembrie-2026.pdf"
+ANRE = ("atr_valabile", "contract", "contract_ac", "contract_ac_ai")   # treptele din raportul ANRE, în ordine
 
 
 class TestFisierul(unittest.TestCase):
@@ -39,17 +40,21 @@ class TestFisierul(unittest.TestCase):
 
     def test_treptele_in_ordine(self):
         self.assertEqual([t["cheie"] for t in self.p["trepte"]],
-                         ["atr_lista", "contract", "contract_ac_ai", "racordat_2026"])
+                         ["atr_valabile", "contract", "contract_ac", "contract_ac_ai", "racordat_2026"])
 
     def test_cifrele_din_pdf(self):
-        self.assertEqual((self.trepte["contract"]["mw"], self.trepte["contract"]["proiecte"]), (66046, 1076))
-        self.assertEqual((self.trepte["contract_ac_ai"]["mw"], self.trepte["contract_ac_ai"]["proiecte"]), (17289, 283))
-        alte = self.p["alte_cifre_anre"]
-        self.assertEqual((alte["atr_valabile"]["mw"], alte["atr_valabile"]["proiecte"]), (114210, 1634))
-        self.assertEqual((alte["contract_ac"]["mw"], alte["contract_ac"]["proiecte"]), (41200, 765))
-        for k in ("contract", "contract_ac_ai"):
-            self.assertEqual(self.trepte[k]["url"], PDF_ANRE)
-            self.assertEqual(self.trepte[k]["la_data"], "2026-11-01")
+        cifre = {k: (self.trepte[k]["mw"], self.trepte[k]["proiecte"]) for k in ANRE}
+        self.assertEqual(cifre, {"atr_valabile": (114210, 1634), "contract": (66046, 1076),
+                                 "contract_ac": (41200, 765), "contract_ac_ai": (17289, 283)})
+
+    def test_o_singura_sursa_pentru_treptele_anre(self):
+        # treptele ANRE vin din același PDF și din aceeași zi; doar ultima e de la Transelectrica
+        self.assertEqual([t["cheie"] for t in self.p["trepte"][:4]], list(ANRE))
+        for k in ANRE:
+            self.assertEqual((self.trepte[k]["url"], self.trepte[k]["la_data"]), (PDF_ANRE, "2026-11-01"), k)
+        self.assertNotIn("alte_cifre_anre", self.p)
+        mw = [t["mw"] for t in self.p["trepte"]]
+        self.assertEqual(mw, sorted(mw, reverse=True))   # o pâlnie: fiecare treaptă mai mică decât cea dinainte
 
     def test_racordat_2026(self):
         r = self.trepte["racordat_2026"]
@@ -64,11 +69,15 @@ class TestFisierul(unittest.TestCase):
             self.assertTrue(t["sursa"], t["cheie"])
             date.fromisoformat(t["la_data"])
 
-    def test_prima_treapta_vine_din_baza(self):
-        t = self.trepte["atr_lista"]
-        self.assertTrue(t["din_baza"])
-        self.assertIsNone(t["mw"])
-        self.assertIsNone(t["proiecte"])
+    def test_lista_guvernului_e_doar_nota(self):
+        # lista din aprilie e o selecție: nu e o treaptă, iar cifrele ei le pune /api/palnie din tabelul atr
+        self.assertFalse(any(t.get("din_baza") for t in self.p["trepte"]))
+        g = self.p["lista_guvern"]
+        self.assertTrue(g["din_baza"])
+        self.assertIsNone(g["mw"])
+        self.assertIsNone(g["proiecte"])
+        self.assertEqual(g["la_data"], "2026-04-25")
+        self.assertIn("gov.ro", g["url"])
 
     def test_termenul_ai(self):
         t = self.p["termen_ai"]
@@ -88,7 +97,7 @@ class TestApiSiExport(unittest.TestCase):
 
         cls.dosar = Path(tempfile.mkdtemp())
         exemplu = (SRC.parent / "date_brute" / "exemplu_atr.csv").read_text(encoding="utf-8")
-        # un ATR sub 1 MW, care nu intră în prima treaptă (ANRE numără „mai mari sau egale cu 1 MW”)
+        # un ATR sub 1 MW, care nu intră în nota despre lista Guvernului (ANRE numără „mai mari sau egale cu 1 MW”)
         exemplu += "3001,2024-02-01,Mic Solar SRL,55555555,Dolj,0.5,Distribuție Energie Oltenia,ATR,,,,exemplu inventat,\n"
         csv = cls.dosar / "atr.csv"
         csv.write_text(exemplu, encoding="utf-8")
@@ -106,13 +115,15 @@ class TestApiSiExport(unittest.TestCase):
     def tearDownClass(cls):
         shutil.rmtree(cls.dosar, ignore_errors=True)
 
-    def test_prima_treapta_din_baza(self):
+    def test_lista_guvernului_din_baza(self):
         p = self.client.get("/api/palnie").raise_for_status().json()
-        t = p["trepte"][0]
-        self.assertEqual(t["cheie"], "atr_lista")
-        self.assertEqual((t["proiecte"], float(t["mw"])), self.asteptat)
+        g = p["lista_guvern"]
+        self.assertEqual((g["proiecte"], float(g["mw"])), self.asteptat)
         self.assertEqual(self.asteptat[0], self.toate - 1)   # fără ATR-ul de 0,5 MW
-        self.assertEqual(p["trepte"][1]["mw"], 66046)        # restul vin din fișier, neschimbate
+        # treptele vin din fișier, neschimbate: prima e ANRE, nu lista Guvernului
+        fisier = json.loads(api.PALNIE.read_text(encoding="utf-8"))
+        self.assertEqual(p["trepte"], fisier["trepte"])
+        self.assertEqual(p["trepte"][0]["mw"], 114210)
 
     def test_exportul_scrie_palnie_json(self):
         import exporta_demo
@@ -121,7 +132,7 @@ class TestApiSiExport(unittest.TestCase):
         self.assertEqual(exporta_demo.main(dsn=DSN, iesire=iesire), 0)
         p = json.loads((iesire / "palnie.json").read_text(encoding="utf-8"))
         self.assertEqual(p, self.client.get("/api/palnie").json())
-        self.assertEqual(p["trepte"][0]["proiecte"], self.asteptat[0])
+        self.assertEqual(p["lista_guvern"]["proiecte"], self.asteptat[0])
 
 
 if __name__ == "__main__":

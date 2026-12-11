@@ -91,8 +91,9 @@ class TestFaraBaza(unittest.TestCase):
         # fiecare semnal din API are o etichetă, la fel fiecare tip de sursă
         self.assertEqual(set(api.ETICHETE_RADAR["semnal"]), set(api.SEMNALE))
         self.assertEqual(set(api.ETICHETE_RADAR["tip_sursa"]), importa_pif_alte_surse.TIPURI)
-        # coloanele vechi rămân pe aceleași poziții; cele din alte surse sunt la final
-        self.assertEqual(api.CAMPURI_RADAR[-4:], ("data_cfd", "mw_cfd", "alte_surse", "conflict_surse"))
+        # coloanele vechi rămân pe aceleași poziții; cele din alte surse (006) vin după cele din 004, iar cele ale
+        # firmei (007) după ele (test_anaf.py verifică ordinea completă)
+        self.assertEqual(api.CAMPURI_RADAR[19:23], ("data_cfd", "mw_cfd", "alte_surse", "conflict_surse"))
 
     def test_fisierul_real_de_alte_surse_e_valid(self):
         # fișierul din repo trece validarea, fără avertismente (lunile și trimestrele sunt la sfârșitul perioadei)

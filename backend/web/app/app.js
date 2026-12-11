@@ -334,6 +334,80 @@ $("#dialog-copiaza").onclick = async e => {
 };
 document.addEventListener("keydown", e => { if (e.key === "Escape") { inchideDialog(); $("#sugestii").hidden = true; } });
 
+/* ---------- firma din spatele avizului: date publice ANAF (migrarea 007) ----------
+   În radar vin pe fiecare rând (radar.json, coloanele firma_*); pentru pagina companiei, din json/firme.json.
+   Un pachet vechi nu le are: atunci nu apar nici linia, nici filtrul, nici blocul. Lipsa datelor nu e niciodată 0. */
+const GARANTIE_EUR_PE_MW = 30000;   // 30 EUR/kW, cerută la autorizația de înființare (Ordinul ANRE 16/2026)
+const TEXT_FIRME = "Multe proiecte reale sunt dezvoltate prin firme-vehicul fără angajați; aceste date descriu firma care deține avizul, nu proiectul. Garanția de 30 EUR/kW se cere la autorizația de înființare (Ordinul ANRE 16/2026, după rezumatul CMS din 28.05.2026).";
+const ETICHETA_FIRMA_GOALA = "firmă fără salariați și cu cifra de afaceri 0 în anul raportat";
+const FARA_ANAF = "nu am găsit date ANAF";
+const STARE_FIRMA = { activa: "activă", inactiva: "inactivă fiscal", dizolvata: "dizolvată prin fuziune", radiata: "radiată" };
+// „1 salariat”, „19 salariați”, „20 de salariați”; „1 ATR”, „20 de ATR-uri”
+const deN = n => n >= 20 && (n % 100 === 0 || n % 100 >= 20) ? "de " : "";
+const salariati = n => n === 1 ? "1 salariat" : `${fmt(n)} ${deN(n)}salariați`;
+const nrAtr = n => n === 1 ? "1 ATR" : `${fmt(n)} ${deN(n)}ATR-uri`;
+const lei = x => Math.abs(x) >= 1e6 ? `${fmt(x / 1e6, 1)} mil. lei` : `${fmt(x)} lei`;
+const eur = x => x >= 1e6 ? `~${fmt(x / 1e6, 1)} mil. EUR` : `~${fmt(x)} EUR`;
+// Contorul: doar cifrele raportate cu 0. Fără bilanț (ANAF dă denumirea și indicatorii goi) ele sunt null, deci firma
+// nu intră aici, ci la „nu am găsit date ANAF”. Aceeași regulă în SQL: descarca_anaf.SQL_CONTOR (testată în test_anaf.py).
+const firmaGoala = r => r.firma_salariati === 0 && r.firma_cifra_afaceri != null && +r.firma_cifra_afaceri === 0;
+const faraDateAnaf = r => !r.firma_stare && r.an_bilant == null;
+// „firmă înființată în 2023 · activitate declarată: Producția de energie electrică · 0 salariați ·
+//  cifră de afaceri 2025: 0 lei · active: 408,2 mil. lei · garanție la AI: ~22,5 mil. EUR”
+function linieFirma(r) {
+  const p = [];
+  if (!r.cui) p.push(`${FARA_ANAF} (lista nu dă CUI-ul)`);
+  else if (faraDateAnaf(r)) p.push(FARA_ANAF);
+  else {
+    if (r.firma_infiintata) p.push(`firmă înființată în ${String(r.firma_infiintata).slice(0, 4)}`);
+    if (r.firma_stare === "radiata") p.push("firmă radiată");
+    if (r.firma_stare === "dizolvata") p.push("firmă dizolvată prin fuziune");
+    if (r.firma_stare === "inactiva") p.push("firmă inactivă fiscal");
+    if (r.an_bilant == null) p.push(`bilanț 2025 sau 2024: ${FARA_ANAF}`);
+    else {
+      if (r.firma_den_caen) p.push(`activitate declarată: ${r.firma_den_caen}`);
+      p.push(r.firma_salariati == null ? "salariați: nu apar în bilanț" : salariati(r.firma_salariati));
+      p.push(`cifră de afaceri ${r.an_bilant}: ${r.firma_cifra_afaceri == null ? "nu apare în bilanț" : lei(r.firma_cifra_afaceri)}`);
+      if (r.firma_active != null) p.push(`active: ${lei(r.firma_active)}`);
+    }
+  }
+  if (r.garantie_ai_eur != null) p.push(`garanție la AI: ${eur(r.garantie_ai_eur)}`);
+  return p.join(" · ");
+}
+
+let firmeCerut = null;
+function incarcaFirme() {
+  // D.firme: undefined = încă nu știm, null = pachet fără firme.json, altfel {campuri, firme: {cui: [...]}}
+  return firmeCerut ||= json("json/firme.json").then(F => { D.firme = F; }, () => { D.firme = null; });
+}
+function blocFirma(cui, atrs) {
+  if (D.firme === undefined) {
+    const h = location.hash;
+    incarcaFirme().then(() => { if (location.hash === h) paginaAtr(); });
+    return `<p class="mic">Se încarcă datele ANAF…</p>`;
+  }
+  if (!D.firme) return "";
+  const v = D.firme.firme[cui], f = v ? Object.fromEntries(D.firme.campuri.map((k, i) => [k, v[i]])) : null;
+  const mw = atrs.filter(a => +a.mw > 1).reduce((s, a) => s + (+a.mw || 0), 0);
+  const r = { cui, garantie_ai_eur: mw ? mw * GARANTIE_EUR_PE_MW : null };
+  if (f) Object.assign(r, { firma_infiintata: f.data_inregistrare, firma_salariati: f.salariati,
+    firma_cifra_afaceri: f.cifra_afaceri, an_bilant: f.an_bilant, firma_stare: f.stare, firma_active: f.active,
+    firma_den_caen: f.den_caen });
+  // registrul TVA și bilanțul pot da coduri CAEN diferite: fiecare cu sursa lui
+  const caen = [f?.cod_caen && `${esc(f.cod_caen)} în registrul TVA`,
+    f?.caen_bilant && `${esc(f.caen_bilant)} în bilanțul ${esc(f.an_bilant)}`].filter(Boolean).join("; ");
+  const fapte = f && !faraDateAnaf(r) ? `<dl class="fapte">
+      ${f.denumire ? `<dt>Denumire ANAF</dt><dd>${esc(f.denumire)}</dd>` : ""}
+      ${f.stare ? `<dt>Stare</dt><dd>${esc(STARE_FIRMA[f.stare] || f.stare)}${f.stare_text ? ` <span class="mic">(la ANAF: „${esc(f.stare_text)}”)</span>` : ""}</dd>` : ""}
+      ${f.judet_sediu ? `<dt>Sediul social</dt><dd>${esc(numeJudet(f.judet_sediu))}</dd>` : ""}
+      ${caen ? `<dt>Cod CAEN</dt><dd>${caen}</dd>` : ""}
+      ${f.an_bilant != null && f.profit_net != null ? `<dt>Rezultat net ${f.an_bilant}</dt><dd>${f.profit_net < 0 ? "pierdere " + lei(-f.profit_net) : "profit " + lei(f.profit_net)}</dd>` : ""}
+    </dl>` : "";
+  return `<div class="firma-anaf"><h3>Firma, după datele publice ANAF${f ? ` (${esc(zi(f.descarcat_la))})` : ""}</h3>
+    <p class="firma-linie">${esc(linieFirma(r))}${mw ? ` <span class="mic">(pentru ATR-urile peste 1 MW, ${fmt(mw, 1)} MW)</span>` : ""}</p>
+    ${fapte}<p class="mic onest">${esc(TEXT_FIRME)}</p></div>`;
+}
+
 /* ---------- companii și ATR ---------- */
 let atrPagina = 50;
 function initAtr() {
@@ -363,7 +437,8 @@ function paginaAtr() {
     $("#atr-companie").innerHTML = `<div class="companie"><h2>${esc(a0.titular)}</h2>
       <dl class="fapte"><dt>CUI</dt><dd>${esc(a0.cui)}</dd><dt>ATR-uri</dt><dd>${rez.length}, cu ${fmt(mw, 1)} MW în total</dd>
       <dt>Județe</dt><dd>${jud.map(esc).join(", ")}</dd>
-      <dt>Verificat</dt><dd>${legate ? `${legate} ${legate === 1 ? "ATR are" : "ATR-uri au"} un parc pe care l-am văzut din satelit` : "niciun parc verificat încă"}</dd></dl></div>`;
+      <dt>Verificat</dt><dd>${legate ? `${legate} ${legate === 1 ? "ATR are" : "ATR-uri au"} un parc pe care l-am văzut din satelit` : "niciun parc verificat încă"}</dd></dl>
+      ${blocFirma(a0.cui, rez)}</div>`;
   } else $("#atr-companie").innerHTML = "";
   $("#atr-tabel tbody").innerHTML = rez.slice(0, atrPagina).map(a => `<tr>
     <td>${a.cui ? `<a href="#companie-${esc(a.cui)}">${esc(a.titular)}</a>` : esc(a.titular)}</td>
@@ -394,23 +469,23 @@ function aziLocal() { const d = new Date(); return `${d.getFullYear()}-${String(
 const chipSemnal = s => `<span class="etapa" style="--c:${culoareSemnal[s]};white-space:normal">${esc(D.radar.etichete.semnal[s] || s)}</span>`;
 
 /* Pâlnia de deasupra radarului: json/palnie.json (/api/palnie). Se încarcă separat de radar.json: dacă lipsește
-   (un pachet vechi), pâlnia nu apare și radarul merge la fel. Fiecare bară are sursa și data ei. */
+   (un pachet vechi), pâlnia nu apare și radarul merge la fel. Fiecare bară are sursa și data ei: primele patru vin
+   din același raport ANRE, ultima de la Transelectrica. Lista Guvernului (o selecție) e doar o notă sub bare. */
 let palnieCerut = null;
 function arataPalnie() {
   const P = D.palnie, el = $("#radar-palnie");
   if (!P?.trepte?.length) { el.innerHTML = ""; return; }
   const max = Math.max(...P.trepte.map(t => +t.mw || 0)) || 1;
-  const a = P.alte_cifre_anre, t = P.termen_ai;
+  const g = P.lista_guvern, t = P.termen_ai;
   el.innerHTML = `<div class="palnie"><h2>De la aviz la racordare: proiectele regenerabile de la 1 MW</h2>
     ${P.trepte.map(s => `<div class="palnie-rand">
       <div class="palnie-cap"><b>${fmt(s.mw)} MW</b>${s.proiecte != null ? `<b>${fmt(s.proiecte)} ${s.proiecte === 1 ? "proiect" : "proiecte"}</b>` : ""}<span>${esc(s.eticheta)}</span></div>
       <div class="palnie-bara"><i style="width:${Math.max(0.6, 100 * (+s.mw || 0) / max).toFixed(1)}%"></i></div>
       <div class="mic">Sursa: <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.sursa)}</a> · situația la ${esc(zi(s.la_data))}${s.nota ? `. ${esc(s.nota)}` : ""}</div>
     </div>`).join("")}
+    ${g?.mw != null ? `<p class="mic">Lista publicată de Guvern în aprilie: ${fmt(g.mw / 1000, 1)} GW, o selecție
+      (<a href="${esc(g.url)}" target="_blank" rel="noopener">gov.ro, ${esc(zi(g.la_data))}</a>).</p>` : ""}
     ${t ? `<p class="palnie-termen">${esc(t.text)} <a href="${esc(t.url)}" target="_blank" rel="noopener">Textul ordinului</a>.</p>` : ""}
-    ${a ? `<p class="mic">Treptele vin din surse și zile diferite, deci nu sunt un singur set de date. La ${esc(zi(a.la_data))}, ANRE
-      numără ${fmt(a.atr_valabile.proiecte)} de proiecte cu ATR valabil (${fmt(a.atr_valabile.mw)} MW), mai multe decât lista Guvernului din aprilie;
-      dintre cele cu contract, ${fmt(a.contract_ac.proiecte)} (${fmt(a.contract_ac.mw)} MW) au și autorizație de construire.</p>` : ""}
   </div>`;
 }
 
@@ -434,6 +509,8 @@ function paginaRadar() {
 
 function initRadar(R) {
   const t = R.termen, p = R.termen_prelungit;
+  // un radar.json exportat înainte de migrarea 007 nu are firma: atunci nu apar contorul, filtrul și linia firmei
+  const cuFirme = R.campuri.includes("firma_stare");
   const jud = D.judete.features.map(f => f.properties).sort((a, b) => a.nume.localeCompare(b.nume, "ro"));
   $("#radar-continut").innerHTML = `
     <div class="companie" id="radar-termen">${t ? `<h2>Termen estimat, neconfirmat: ${esc(zi(t.data))}</h2>
@@ -464,6 +541,9 @@ function initRadar(R) {
     <p id="radar-vechi" hidden></p>
     <div class="cifre" id="radar-cifre"></div>
     <p class="mic" id="radar-alte-surse" hidden></p>
+    ${cuFirme ? `<div class="companie firme-cutie">
+      <div class="cifra"><b id="radar-firme-n"></b><span id="radar-firme-text"></span></div>
+      <p class="onest">${esc(TEXT_FIRME)}</p></div>` : ""}
     <div class="atr-filtre">
       <label>Județ<select id="radar-judet"><option value="">Toată țara</option>${jud.map(j =>
         `<option value="${esc(j.judet)}">${esc(j.nume)}</option>`).join("")}</select></label>
@@ -471,13 +551,15 @@ function initRadar(R) {
       <label>Semnal<select id="radar-semnal"><option value="">Toate semnalele</option>${SEMNALE.map(([s]) =>
         `<option value="${s}">${esc(R.etichete.semnal[s])}</option>`).join("")}</select></label>
       <label>MW minim<input type="text" id="radar-mw" inputmode="decimal" autocomplete="off" placeholder="peste 1 MW"></label>
+      ${cuFirme ? `<label class="bifa"><input type="checkbox" id="radar-firma-goala"><span>${esc(ETICHETA_FIRMA_GOALA)}</span></label>` : ""}
     </div>
     <div class="comenzi"><p class="rezumat" id="radar-rezumat"></p><span class="spatiu"></span>
       <button class="btn sec" id="radar-csv">Descarcă CSV</button></div>
     <div class="scroll"><table class="tabel stack" id="radar-tabel"><thead><tr><th>Titular</th><th>Județ</th><th class="n">MW</th>
       <th>PIF estimat: lista și alte surse</th><th>Pe teren</th><th>Semnal</th><th>Regula ANRE</th></tr></thead><tbody></tbody></table></div>
     <p id="radar-mai-mult"></p>`;
-  for (const id of ["#radar-judet", "#radar-q", "#radar-semnal", "#radar-mw"]) $(id).addEventListener("input", () => { radarPagina = 50; arataRadar(); });
+  for (const id of ["#radar-judet", "#radar-q", "#radar-semnal", "#radar-mw", "#radar-firma-goala"])
+    $(id)?.addEventListener("input", () => { radarPagina = 50; arataRadar(); });
   $("#radar-csv").onclick = descarcaRadar;
   // un radar.json exportat înainte de migrarea 006 nu are datele din alte surse: atunci propoziția nu apare
   if (R.campuri.includes("alte_surse")) {
@@ -492,10 +574,14 @@ function filtreazaRadar() {
   const q = norm($("#radar-q").value.trim()), cuiQ = q.replace(/^ro\s*/, "");
   const j = $("#radar-judet").value, s = $("#radar-semnal").value;
   const mwMin = parseFloat($("#radar-mw").value.replace(",", ".")) || 0;
-  // totalurile pe semnal țin cont de județ, companie și MW, dar nu de semnalul ales (la fel ca /api/radar)
-  const faraSemnal = D.radar.randuri.filter(r => (!j || r.judet === j) && +r.mw >= mwMin &&
+  const goala = $("#radar-firma-goala")?.checked;
+  // totalurile pe semnal țin cont de județ, companie, MW și filtrul firmei, dar nu de semnalul ales (ca /api/radar)
+  const baza = D.radar.randuri.filter(r => (!j || r.judet === j) && +r.mw >= mwMin &&
     (!q || norm(r.titular).includes(q) || (r.cui && r.cui === cuiQ)));
-  return { faraSemnal, rez: s ? faraSemnal.filter(r => r.semnal === s) : faraSemnal };
+  const faraSemnal = goala ? baza.filter(firmaGoala) : baza;
+  // contorul firmelor: toate filtrele, mai puțin bifa firmei, ca să arate mereu cât din selecție e în grup
+  const pentruContor = s ? baza.filter(r => r.semnal === s) : baza;
+  return { faraSemnal, pentruContor, rez: s ? faraSemnal.filter(r => r.semnal === s) : faraSemnal };
 }
 
 function peTerenRadar(r) {
@@ -558,8 +644,17 @@ function arataRadar() {
   if (!vechi.hidden) vechi.innerHTML = `<b>Semnalele sunt calculate pe ${esc(zi(R.calculat_la))}, nu azi.</b>
     De atunci, unele PIF-uri „în viitor” pot fi trecute, iar zilele de depășire au crescut.
     Pentru cifrele de azi rulați <code>python backend/src/exporta_demo.py</code>.`;
-  const { faraSemnal, rez } = filtreazaRadar();
+  const { faraSemnal, pentruContor, rez } = filtreazaRadar();
   const suma = xs => xs.reduce((s, r) => s + (+r.mw || 0), 0);
+  const cuFirme = R.campuri.includes("firma_stare");
+  if (cuFirme) {
+    // fără bilanț = nu știm salariații și cifra de afaceri: nu intră în contor, se numără separat
+    const grup = pentruContor.filter(firmaGoala), fara = pentruContor.filter(r => r.an_bilant == null).length;
+    $("#radar-firme-n").textContent = `${nrAtr(grup.length)} · ${fmt(suma(grup))} MW`;
+    $("#radar-firme-text").textContent = `din ${nrAtr(pentruContor.length)} (${fmt(suma(pentruContor))} MW) selectate sunt la o ` +
+      `${ETICHETA_FIRMA_GOALA} (ultimul bilanț găsit: 2025, altfel 2024). ` +
+      (fara ? `La ${nrAtr(fara)} ${FARA_ANAF} pentru 2025 sau 2024.` : "");
+  }
   $("#radar-cifre").innerHTML = SEMNALE.map(([s]) => {
     const xs = faraSemnal.filter(r => r.semnal === s);
     return `<div class="cifra"><b>${fmt(xs.length)}</b><span>${esc(R.etichete.semnal[s])} · ${fmt(suma(xs))} MW</span></div>`;
@@ -569,7 +664,8 @@ function arataRadar() {
   $("#radar-csv").disabled = !rez.length;
   $("#radar-tabel tbody").innerHTML = rez.slice(0, radarPagina).map(r => `<tr${r.conflict_surse ? ' class="conflict"' : ""}>
     <td>${r.cui ? `<a href="#companie-${esc(r.cui)}">${esc(titular(r.titular))}</a>` : esc(titular(r.titular))}
-      <div class="id-img">${String(r.numar).startsWith("fara-numar-") ? "fără număr ATR în listă" : "ATR " + esc(r.numar)}</div></td>
+      <div class="id-img">${String(r.numar).startsWith("fara-numar-") ? "fără număr ATR în listă" : "ATR " + esc(r.numar)}</div>
+      ${cuFirme ? `<div class="firma-linie">${esc(linieFirma(r))}</div>` : ""}</td>
     <td><a href="#atr-${esc(r.judet)}">${esc(numeJudet(r.judet))}</a></td>
     <td class="n">${fmt(r.mw, 1)}</td>
     <td>${pifRadar(r)}</td>

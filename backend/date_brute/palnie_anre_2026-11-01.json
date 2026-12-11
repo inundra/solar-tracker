@@ -1,22 +1,30 @@
 {
-  "descriere": "Pâlnia de la aviz la racordare, pentru proiectele regenerabile de cel puțin 1 MW. Prima treaptă (lista Guvernului) se calculează din tabelul atr; celelalte sunt cifrele publicate, cu sursa și data lor. Treptele vin din surse și din zile diferite: nu sunt un singur set de date.",
+  "descriere": "Pâlnia de la aviz la racordare, pentru proiectele regenerabile de cel puțin 1 MW. Primele patru trepte vin din aceeași sursă și din aceeași zi: informarea ANRE despre proiectele regenerabile de la 1 MW, cu situația la 1 noiembrie 2026. Ultima treaptă e de la Transelectrica (20 august 2026) și numără toate tehnologiile. Lista publicată de Guvern în aprilie e o selecție: nu e o treaptă, apare doar într-o notă sub bare, calculată din tabelul atr.",
   "verificat_la": "2026-12-11",
   "trepte": [
     {
-      "cheie": "atr_lista",
-      "eticheta": "ATR-uri în lista Guvernului (datele noastre, de la 1 MW)",
-      "mw": null,
-      "proiecte": null,
-      "din_baza": true,
-      "la_data": "2026-04-25",
-      "sursa": "Lista titularilor care dețin ATR, gov.ro (date Transelectrica)",
-      "url": "https://gov.ro/fisiere/stiri_fisiere/Lista_titularilor_care_detin_ATR.pdf"
+      "cheie": "atr_valabile",
+      "eticheta": "cu aviz tehnic de racordare (ATR) valabil",
+      "mw": 114210,
+      "proiecte": 1634,
+      "la_data": "2026-11-01",
+      "sursa": "ANRE, informarea despre proiectele regenerabile de la 1 MW, la 1 noiembrie 2026",
+      "url": "https://anre.ro/wp-content/uploads/2026/12/Informare-proiecte-RES_1-noiembrie-2026.pdf"
     },
     {
       "cheie": "contract",
       "eticheta": "cu contract de racordare",
       "mw": 66046,
       "proiecte": 1076,
+      "la_data": "2026-11-01",
+      "sursa": "ANRE, informarea despre proiectele regenerabile de la 1 MW, la 1 noiembrie 2026",
+      "url": "https://anre.ro/wp-content/uploads/2026/12/Informare-proiecte-RES_1-noiembrie-2026.pdf"
+    },
+    {
+      "cheie": "contract_ac",
+      "eticheta": "cu contract și autorizație de construire",
+      "mw": 41200,
+      "proiecte": 765,
       "la_data": "2026-11-01",
       "sursa": "ANRE, informarea despre proiectele regenerabile de la 1 MW, la 1 noiembrie 2026",
       "url": "https://anre.ro/wp-content/uploads/2026/12/Informare-proiecte-RES_1-noiembrie-2026.pdf"
@@ -42,11 +50,14 @@
       "nota": "Toate tehnologiile, în rețeaua de transport și în cea de distribuție: 1.331 MW fotovoltaic, 663 MW stocare, 496 MW eolian, restul hidrocarburi și biogaz."
     }
   ],
-  "alte_cifre_anre": {
-    "la_data": "2026-11-01",
-    "url": "https://anre.ro/wp-content/uploads/2026/12/Informare-proiecte-RES_1-noiembrie-2026.pdf",
-    "atr_valabile": {"mw": 114210, "proiecte": 1634},
-    "contract_ac": {"mw": 41200, "proiecte": 765}
+  "lista_guvern": {
+    "eticheta": "lista publicată de Guvern în aprilie",
+    "mw": null,
+    "proiecte": null,
+    "din_baza": true,
+    "la_data": "2026-04-25",
+    "sursa": "Lista titularilor care dețin ATR, gov.ro (date Transelectrica)",
+    "url": "https://gov.ro/fisiere/stiri_fisiere/Lista_titularilor_care_detin_ATR.pdf"
   },
   "termen_ai": {
     "data": "2027-05-25",

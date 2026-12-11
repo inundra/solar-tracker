@@ -1,0 +1,546 @@
+{
+ "found": [
+  {
+   "date_generale": {
+    "data": "2026-12-11",
+    "cui": 42378010,
+    "denumire": "WEST POWER INVESTMENTS S.R.L.",
+    "adresa": "MUNICIPIUL BUCUREŞTI, SECTOR 1, PŢA CHARLES DE GAULLE, NR.15, CHARLES DE GAULLE PLAZA, ET.16",
+    "telefon": "0744628669",
+    "fax": "",
+    "codPostal": "11857",
+    "act": "",
+    "stare_inregistrare": "TRANSFER(SOSIRE) din data 24.02.2023",
+    "data_inreg_Reg_RO_e_Factura": "",
+    "organFiscalCompetent": "Administraţia Sector 1 a Finanţelor Publice",
+    "forma_de_proprietate": "PROPR.PRIVATA-CAPITAL PRIVAT STRAIN",
+    "forma_organizare": "PERSOANA JURIDICA",
+    "forma_juridica": "SOCIETATE COMERCIALĂ CU RĂSPUNDERE LIMITATĂ",
+    "statusRO_e_Factura": false,
+    "data_inregistrare": "2020-03-09",
+    "nrRegCom": "J2023003837406",
+    "cod_CAEN": "3512",
+    "iban": ""
+   },
+   "inregistrare_scop_Tva": {
+    "scpTVA": true,
+    "perioade_TVA": [
+     {
+      "data_inceput_ScpTVA": "2020-08-05",
+      "data_sfarsit_ScpTVA": "",
+      "data_anul_imp_ScpTVA": "",
+      "mesaj_ScpTVA": ""
+     }
+    ]
+   },
+   "inregistrare_RTVAI": {
+    "dataActualizareTvaInc": "2021-02-04",
+    "dataPublicareTvaInc": "2021-02-05",
+    "dataSfarsitTvaInc": "2021-04-01",
+    "tipActTvaInc": "Radiere",
+    "statusTvaIncasare": false,
+    "dataInceputTvaInc": "2020-08-05"
+   },
+   "stare_inactiv": {
+    "dataInactivare": "",
+    "dataReactivare": "",
+    "dataPublicare": "",
+    "dataRadiere": "",
+    "statusInactivi": false
+   },
+   "inregistrare_SplitTVA": {
+    "statusSplitTVA": false,
+    "dataInceputSplitTVA": "",
+    "dataAnulareSplitTVA": ""
+   },
+   "adresa_sediu_social": {
+    "sdenumire_Localitate": "Sector 1 Mun. Bucureşti",
+    "sdenumire_Strada": "Pţa. Charles De Gaulle",
+    "snumar_Strada": "15",
+    "scod_Localitate": "1",
+    "sdenumire_Judet": "MUNICIPIUL BUCUREŞTI",
+    "scod_Judet": "40",
+    "scod_JudetAuto": "B",
+    "sdetalii_Adresa": "CHARLES DE GAULLE PLAZA",
+    "scod_Postal": "11857",
+    "stara": ""
+   },
+   "adresa_domiciliu_fiscal": {
+    "ddenumire_Localitate": "Sector 1 Mun. Bucureşti",
+    "ddenumire_Strada": "Pţa. Charles De Gaulle",
+    "dnumar_Strada": "15",
+    "dcod_Localitate": "1",
+    "ddenumire_Judet": "MUNICIPIUL BUCUREŞTI",
+    "dcod_Judet": "40",
+    "dcod_JudetAuto": "B",
+    "ddetalii_Adresa": "CHARLES DE GAULLE PLAZA",
+    "dcod_Postal": "11857",
+    "dtara": ""
+   }
+  },
+  {
+   "date_generale": {
+    "data": "2026-12-11",
+    "cui": 48216522,
+    "denumire": "WORLDWIDE SOLAR ENERGY S.R.L.",
+    "adresa": "MUNICIPIUL BUCUREŞTI, SECTOR 3, BLD NICOLAE GRIGORESCU, NR.133, PARTER. CAM. 1. BIROUL NR. 1",
+    "telefon": "0726373175",
+    "fax": "",
+    "codPostal": "",
+    "act": "",
+    "stare_inregistrare": "INREGISTRAT din data 23.05.2023",
+    "data_inreg_Reg_RO_e_Factura": "",
+    "organFiscalCompetent": "Administraţia Sector 3 a Finanţelor Publice",
+    "forma_de_proprietate": "PROPR.PRIVATA-CAPITAL PRIVAT AUTOHTON",
+    "forma_organizare": "PERSOANA JURIDICA",
+    "forma_juridica": "SOCIETATE COMERCIALĂ CU RĂSPUNDERE LIMITATĂ",
+    "data_inregistrare": "2023-05-23",
+    "statusRO_e_Factura": false,
+    "nrRegCom": "J2023009626408",
+    "cod_CAEN": "3512",
+    "iban": ""
+   },
+   "inregistrare_scop_Tva": {
+    "scpTVA": true,
+    "perioade_TVA": [
+     {
+      "data_inceput_ScpTVA": "2023-09-01",
+      "data_sfarsit_ScpTVA": "",
+      "data_anul_imp_ScpTVA": "",
+      "mesaj_ScpTVA": ""
+     }
+    ]
+   },
+   "inregistrare_RTVAI": {
+    "dataActualizareTvaInc": "",
+    "dataPublicareTvaInc": "",
+    "dataInceputTvaInc": "",
+    "dataSfarsitTvaInc": "",
+    "tipActTvaInc": "",
+    "statusTvaIncasare": false
+   },
+   "stare_inactiv": {
+    "dataInactivare": "",
+    "dataReactivare": "",
+    "dataPublicare": "",
+    "dataRadiere": "",
+    "statusInactivi": false
+   },
+   "inregistrare_SplitTVA": {
+    "dataInceputSplitTVA": "",
+    "dataAnulareSplitTVA": "",
+    "statusSplitTVA": false
+   },
+   "adresa_sediu_social": {
+    "sdenumire_Localitate": "Sector 3 Mun. Bucureşti",
+    "sdenumire_Strada": "Bld. Nicolae Grigorescu",
+    "snumar_Strada": "133",
+    "scod_Localitate": "3",
+    "sdenumire_Judet": "MUNICIPIUL BUCUREŞTI",
+    "scod_Judet": "40",
+    "scod_JudetAuto": "B",
+    "sdetalii_Adresa": "PARTER. CAM. 1. BIROUL NR. 1",
+    "scod_Postal": "",
+    "stara": ""
+   },
+   "adresa_domiciliu_fiscal": {
+    "ddenumire_Strada": "Bld. Nicolae Grigorescu",
+    "dnumar_Strada": "133",
+    "dcod_Localitate": "3",
+    "ddenumire_Judet": "MUNICIPIUL BUCUREŞTI",
+    "dcod_Judet": "40",
+    "dcod_JudetAuto": "B",
+    "ddetalii_Adresa": "PARTER. CAM. 1. BIROUL NR. 1",
+    "dcod_Postal": "",
+    "ddenumire_Localitate": "Sector 3 Mun. Bucureşti",
+    "dtara": ""
+   }
+  },
+  {
+   "date_generale": {
+    "data": "2026-12-11",
+    "cui": 32335748,
+    "denumire": "BETA HYDRO ENERGIE SRL",
+    "adresa": "JUD. BIHOR, ORŞ. ALEŞD, STR. PÂRÂULUI, NR.17, CAM.5, ET.1",
+    "telefon": "0256227422",
+    "fax": "",
+    "codPostal": "415100",
+    "act": "",
+    "stare_inregistrare": "INREGISTRAT din data 09.10.2013",
+    "data_inreg_Reg_RO_e_Factura": "",
+    "organFiscalCompetent": "Unitatea Fiscală Orăşenească Aleşd",
+    "forma_de_proprietate": "PROPR.PRIVATA-CAPITAL PRIVAT AUTOHTON SI STRAIN",
+    "forma_organizare": "PERSOANA JURIDICA",
+    "forma_juridica": "SOCIETATE COMERCIALĂ CU RĂSPUNDERE LIMITATĂ",
+    "data_inregistrare": "2013-10-09",
+    "statusRO_e_Factura": false,
+    "nrRegCom": "J05/1626/2013",
+    "cod_CAEN": "4291",
+    "iban": ""
+   },
+   "inregistrare_scop_Tva": {
+    "scpTVA": true,
+    "perioade_TVA": [
+     {
+      "data_inceput_ScpTVA": "2013-10-23",
+      "data_sfarsit_ScpTVA": "",
+      "data_anul_imp_ScpTVA": "",
+      "mesaj_ScpTVA": ""
+     }
+    ]
+   },
+   "inregistrare_RTVAI": {
+    "dataActualizareTvaInc": "2013-11-13",
+    "dataPublicareTvaInc": "2013-11-14",
+    "dataInceputTvaInc": "2013-10-23",
+    "dataSfarsitTvaInc": "",
+    "tipActTvaInc": "Inregistrare",
+    "statusTvaIncasare": true
+   },
+   "stare_inactiv": {
+    "dataInactivare": "",
+    "dataReactivare": "",
+    "dataPublicare": "",
+    "dataRadiere": "",
+    "statusInactivi": false
+   },
+   "inregistrare_SplitTVA": {
+    "statusSplitTVA": false,
+    "dataInceputSplitTVA": "",
+    "dataAnulareSplitTVA": ""
+   },
+   "adresa_sediu_social": {
+    "sdenumire_Localitate": "Orş. Aleşd",
+    "sdenumire_Judet": "BIHOR",
+    "scod_Judet": "5",
+    "scod_JudetAuto": "BH",
+    "sdetalii_Adresa": "cam.5",
+    "scod_Postal": "415100",
+    "sdenumire_Strada": "Str. Pârâului",
+    "snumar_Strada": "17",
+    "scod_Localitate": "8",
+    "stara": ""
+   },
+   "adresa_domiciliu_fiscal": {
+    "ddenumire_Localitate": "Orş. Aleşd",
+    "ddenumire_Strada": "Str. Pârâului",
+    "dnumar_Strada": "17",
+    "dcod_Localitate": "8",
+    "ddenumire_Judet": "BIHOR",
+    "dcod_Judet": "5",
+    "dcod_JudetAuto": "BH",
+    "ddetalii_Adresa": "cam.5",
+    "dcod_Postal": "415100",
+    "dtara": ""
+   }
+  },
+  {
+   "date_generale": {
+    "data": "2026-12-11",
+    "cui": 48987667,
+    "denumire": "KRAFTPAX S.R.L.",
+    "adresa": "MUNICIPIUL BUCUREŞTI, SECTOR 3, DRM GURA PUTNEI, NR.45H,  CAMERA 1, ET.1, AP.5",
+    "telefon": "0728070420",
+    "fax": "",
+    "codPostal": "32603",
+    "act": "",
+    "stare_inregistrare": "RADIERE din data 27.01.2026",
+    "data_inreg_Reg_RO_e_Factura": "",
+    "organFiscalCompetent": "Administraţia Sector 3 a Finanţelor Publice",
+    "forma_de_proprietate": "PROPR.PRIVATA-CAPITAL PRIVAT STRAIN",
+    "forma_organizare": "PERSOANA JURIDICA",
+    "forma_juridica": "SOCIETATE COMERCIALĂ CU RĂSPUNDERE LIMITATĂ",
+    "statusRO_e_Factura": false,
+    "data_inregistrare": "2023-10-23",
+    "nrRegCom": "J2023019922408",
+    "cod_CAEN": "3512",
+    "iban": ""
+   },
+   "inregistrare_scop_Tva": {
+    "scpTVA": false,
+    "perioade_TVA": [
+     {
+      "data_inceput_ScpTVA": "2023-12-01",
+      "data_sfarsit_ScpTVA": "2026-01-27",
+      "data_anul_imp_ScpTVA": "2026-01-28",
+      "mesaj_ScpTVA": "Anularea înregistrarii în scopuri de TVA a fost efectuata la cererea persoanei impozabile, potrivit dispozitiilor  din Legea nr.227/2015 privind Codul fiscal, cu modificarile si completarile ulterioare"
+     }
+    ]
+   },
+   "inregistrare_RTVAI": {
+    "dataActualizareTvaInc": "",
+    "dataPublicareTvaInc": "",
+    "dataSfarsitTvaInc": "",
+    "tipActTvaInc": "",
+    "statusTvaIncasare": false,
+    "dataInceputTvaInc": ""
+   },
+   "stare_inactiv": {
+    "dataInactivare": "",
+    "dataReactivare": "",
+    "dataPublicare": "",
+    "dataRadiere": "",
+    "statusInactivi": false
+   },
+   "inregistrare_SplitTVA": {
+    "statusSplitTVA": false,
+    "dataInceputSplitTVA": "",
+    "dataAnulareSplitTVA": ""
+   },
+   "adresa_sediu_social": {
+    "sdenumire_Localitate": "Sector 3 Mun. Bucureşti",
+    "sdenumire_Strada": "Drm. Gura Putnei",
+    "snumar_Strada": "45H",
+    "scod_Localitate": "3",
+    "sdenumire_Judet": "MUNICIPIUL BUCUREŞTI",
+    "scod_Judet": "40",
+    "scod_JudetAuto": "B",
+    "sdetalii_Adresa": " CAMERA 1",
+    "scod_Postal": "32603",
+    "stara": ""
+   },
+   "adresa_domiciliu_fiscal": {
+    "ddenumire_Localitate": "Sector 3 Mun. Bucureşti",
+    "ddenumire_Strada": "Drm. Gura Putnei",
+    "dnumar_Strada": "45H",
+    "dcod_Localitate": "3",
+    "ddenumire_Judet": "MUNICIPIUL BUCUREŞTI",
+    "dcod_Judet": "40",
+    "dcod_JudetAuto": "B",
+    "ddetalii_Adresa": " CAMERA 1",
+    "dcod_Postal": "32603",
+    "dtara": ""
+   }
+  },
+  {
+   "date_generale": {
+    "data": "2026-12-11",
+    "cui": 43498040,
+    "denumire": "SUN CHALLENGE S.R.L.",
+    "adresa": "MUNICIPIUL BUCUREŞTI, SECTOR 3, BLD MIRCEA VODĂ, NR.30, SPAŢIUL NR. 14, ET.1",
+    "telefon": "0722224587",
+    "fax": "",
+    "codPostal": "",
+    "act": "",
+    "stare_inregistrare": "DIZOLVARE FARA LICHIDARE(FUZIUNE) din data 31.12.2025",
+    "data_inreg_Reg_RO_e_Factura": "",
+    "organFiscalCompetent": "Direcţia Generală de Administrare a Marilor Contribuabili",
+    "forma_de_proprietate": "PROPR.PRIVATA-CAPITAL PRIVAT AUTOHTON",
+    "forma_organizare": "PERSOANA JURIDICA",
+    "forma_juridica": "SOCIETATE COMERCIALĂ CU RĂSPUNDERE LIMITATĂ",
+    "statusRO_e_Factura": false,
+    "data_inregistrare": "2020-12-28",
+    "nrRegCom": "J2020017969404",
+    "cod_CAEN": "3512",
+    "iban": ""
+   },
+   "inregistrare_scop_Tva": {
+    "scpTVA": false,
+    "perioade_TVA": [
+     {
+      "data_inceput_ScpTVA": "2021-04-01",
+      "data_sfarsit_ScpTVA": "2025-12-31",
+      "data_anul_imp_ScpTVA": "2025-12-31",
+      "mesaj_ScpTVA": "Anularea înregistrarii în scopuri de TVA a fost efectuata la cererea persoanei impozabile, potrivit dispozitiilor  din Legea nr.227/2015 privind Codul fiscal, cu modificarile si completarile ulterioare"
+     }
+    ]
+   },
+   "inregistrare_RTVAI": {
+    "dataActualizareTvaInc": "",
+    "dataPublicareTvaInc": "",
+    "dataSfarsitTvaInc": "",
+    "tipActTvaInc": "",
+    "statusTvaIncasare": false,
+    "dataInceputTvaInc": ""
+   },
+   "stare_inactiv": {
+    "dataInactivare": "",
+    "dataReactivare": "",
+    "dataPublicare": "",
+    "dataRadiere": "",
+    "statusInactivi": false
+   },
+   "inregistrare_SplitTVA": {
+    "statusSplitTVA": false,
+    "dataInceputSplitTVA": "",
+    "dataAnulareSplitTVA": ""
+   },
+   "adresa_sediu_social": {
+    "sdenumire_Localitate": "Sector 3 Mun. Bucureşti",
+    "sdenumire_Strada": "Bld. Mircea Vodă",
+    "snumar_Strada": "30",
+    "scod_Localitate": "3",
+    "sdenumire_Judet": "MUNICIPIUL BUCUREŞTI",
+    "scod_Judet": "40",
+    "scod_JudetAuto": "B",
+    "sdetalii_Adresa": "SPAŢIUL NR. 14",
+    "scod_Postal": "",
+    "stara": ""
+   },
+   "adresa_domiciliu_fiscal": {
+    "ddenumire_Localitate": "Sector 3 Mun. Bucureşti",
+    "ddenumire_Strada": "Bld. Mircea Vodă",
+    "dnumar_Strada": "30",
+    "dcod_Localitate": "3",
+    "ddenumire_Judet": "MUNICIPIUL BUCUREŞTI",
+    "dcod_Judet": "40",
+    "dcod_JudetAuto": "B",
+    "ddetalii_Adresa": "SPAŢIUL NR. 14",
+    "dcod_Postal": "",
+    "dtara": ""
+   }
+  },
+  {
+   "date_generale": {
+    "data": "2026-12-11",
+    "cui": 45876680,
+    "denumire": "ALPHA SOLAR CORPORATE S.R.L.",
+    "adresa": "MUNICIPIUL BUCUREŞTI, SECTOR 1, STR BANUL ANTONACHE, NR.40-44, ET.1, AP.BIROUL 1.8",
+    "telefon": "",
+    "fax": "",
+    "codPostal": "11665",
+    "act": "",
+    "stare_inregistrare": "INREGISTRAT din data 30.03.2022",
+    "data_inreg_Reg_RO_e_Factura": "2024-05-01",
+    "organFiscalCompetent": "Administraţia Sector 1 a Finanţelor Publice",
+    "forma_de_proprietate": "PROPR.PRIVATA-CAPITAL PRIVAT AUTOHTON",
+    "forma_organizare": "PERSOANA JURIDICA",
+    "forma_juridica": "SOCIETATE COMERCIALĂ CU RĂSPUNDERE LIMITATĂ",
+    "data_inregistrare": "2022-03-30",
+    "statusRO_e_Factura": true,
+    "nrRegCom": "J2022005942404",
+    "cod_CAEN": "3512",
+    "iban": ""
+   },
+   "inregistrare_scop_Tva": {
+    "scpTVA": false,
+    "perioade_TVA": []
+   },
+   "inregistrare_RTVAI": {
+    "dataActualizareTvaInc": "",
+    "dataPublicareTvaInc": "",
+    "dataInceputTvaInc": "",
+    "dataSfarsitTvaInc": "",
+    "tipActTvaInc": "",
+    "statusTvaIncasare": false
+   },
+   "stare_inactiv": {
+    "dataInactivare": "2026-11-12",
+    "dataReactivare": "",
+    "dataPublicare": "2026-11-12",
+    "dataRadiere": "",
+    "statusInactivi": true
+   },
+   "inregistrare_SplitTVA": {
+    "statusSplitTVA": false,
+    "dataInceputSplitTVA": "",
+    "dataAnulareSplitTVA": ""
+   },
+   "adresa_sediu_social": {
+    "sdenumire_Localitate": "Sector 1 Mun. Bucureşti",
+    "sdenumire_Judet": "MUNICIPIUL BUCUREŞTI",
+    "scod_Judet": "40",
+    "scod_JudetAuto": "B",
+    "sdetalii_Adresa": "",
+    "scod_Postal": "11665",
+    "sdenumire_Strada": "Str. Banul Antonache",
+    "snumar_Strada": "40-44",
+    "scod_Localitate": "1",
+    "stara": ""
+   },
+   "adresa_domiciliu_fiscal": {
+    "ddenumire_Localitate": "Sector 1 Mun. Bucureşti",
+    "ddenumire_Strada": "Str. Banul Antonache",
+    "dnumar_Strada": "40-44",
+    "dcod_Localitate": "1",
+    "ddenumire_Judet": "MUNICIPIUL BUCUREŞTI",
+    "dcod_Judet": "40",
+    "dcod_JudetAuto": "B",
+    "ddetalii_Adresa": "",
+    "dcod_Postal": "11665",
+    "dtara": ""
+   }
+  },
+  {
+   "date_generale": {
+    "data": "2026-12-11",
+    "cui": 45294089,
+    "denumire": "AOT ENERGY S.R.L.",
+    "adresa": "MUNICIPIUL BUCUREŞTI, SECTOR 1, CAL FLOREASCA, NR.246C, ET.20",
+    "telefon": "",
+    "fax": "",
+    "codPostal": "",
+    "act": "",
+    "stare_inregistrare": "INREGISTRAT din data 02.12.2021",
+    "data_inreg_Reg_RO_e_Factura": "",
+    "organFiscalCompetent": "Direcţia Generală a Finanţelor Publice Municipiul Bucureşti",
+    "forma_de_proprietate": "PROPR.PRIVATA-CAPITAL PRIVAT STRAIN",
+    "forma_organizare": "PERSOANA JURIDICA",
+    "forma_juridica": "SOCIETATE COMERCIALĂ CU RĂSPUNDERE LIMITATĂ",
+    "data_inregistrare": "2021-12-02",
+    "statusRO_e_Factura": false,
+    "nrRegCom": "J2021021017404",
+    "cod_CAEN": "3511",
+    "iban": ""
+   },
+   "inregistrare_scop_Tva": {
+    "scpTVA": true,
+    "perioade_TVA": [
+     {
+      "data_inceput_ScpTVA": "2022-01-01",
+      "data_sfarsit_ScpTVA": "",
+      "data_anul_imp_ScpTVA": "",
+      "mesaj_ScpTVA": ""
+     }
+    ]
+   },
+   "inregistrare_RTVAI": {
+    "dataActualizareTvaInc": "",
+    "dataPublicareTvaInc": "",
+    "dataInceputTvaInc": "",
+    "dataSfarsitTvaInc": "",
+    "tipActTvaInc": "",
+    "statusTvaIncasare": false
+   },
+   "stare_inactiv": {
+    "dataInactivare": "",
+    "dataReactivare": "",
+    "dataPublicare": "",
+    "dataRadiere": "",
+    "statusInactivi": false
+   },
+   "inregistrare_SplitTVA": {
+    "statusSplitTVA": false,
+    "dataInceputSplitTVA": "",
+    "dataAnulareSplitTVA": ""
+   },
+   "adresa_sediu_social": {
+    "sdenumire_Localitate": "Sector 1 Mun. Bucureşti",
+    "sdenumire_Judet": "MUNICIPIUL BUCUREŞTI",
+    "scod_Judet": "40",
+    "scod_JudetAuto": "B",
+    "sdetalii_Adresa": "",
+    "scod_Postal": "",
+    "sdenumire_Strada": "Cal. Floreasca",
+    "snumar_Strada": "246C",
+    "scod_Localitate": "1",
+    "stara": ""
+   },
+   "adresa_domiciliu_fiscal": {
+    "ddenumire_Localitate": "Sector 1 Mun. Bucureşti",
+    "ddenumire_Strada": "Cal. Floreasca",
+    "dnumar_Strada": "246C",
+    "dcod_Localitate": "1",
+    "ddenumire_Judet": "MUNICIPIUL BUCUREŞTI",
+    "dcod_Judet": "40",
+    "dcod_JudetAuto": "B",
+    "ddetalii_Adresa": "",
+    "dcod_Postal": "",
+    "dtara": ""
+   }
+  }
+ ],
+ "notFound": [
+  477777934
+ ]
+}

@@ -149,6 +149,17 @@ details>*:not(summary){margin-top:10px}
 .palnie-bara{margin:5px 0 3px}
 .palnie-bara i{display:block;height:14px;border-radius:3px;background:var(--amber)}
 .palnie-termen{font-weight:600;max-width:75ch}
+/* firma din spatele avizului (date ANAF): linia de sub titular, contorul cu textul de lângă el, blocul companiei */
+.firma-linie{font-size:13px;color:var(--mut);margin-top:3px;max-width:60ch}
+.firme-cutie{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-start}
+.firme-cutie .cifra{flex:1 1 300px}
+.firme-cutie .onest{flex:1 1 340px;margin:0;font-size:14px}
+.atr-filtre label.bifa{display:flex;align-items:center;gap:10px;align-self:flex-end;min-height:44px;color:var(--ink);cursor:pointer}
+.atr-filtre label.bifa input{min-height:0;width:20px;height:20px;margin:0;flex:none}
+.firma-anaf{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+.firma-anaf h3{margin:0 0 6px;font-size:16px}
+.firma-anaf .firma-linie{font-size:15px;color:var(--ink)}
+.onest{max-width:75ch}
 .conflict-nota{font-size:13px;font-weight:600;margin-top:4px;cursor:help;text-decoration:underline dotted}
 .tabel tbody tr[data-i]{cursor:pointer}
 .tabel tbody tr[data-i]:hover td{background:var(--alt)}

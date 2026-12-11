@@ -8,7 +8,8 @@ Interfața (backend/web/app/index.html) citește doar aceste fișiere JSON, deci
 Răspunsurile sunt luate chiar din API (FastAPI TestClient), ca pachetul să fie identic cu ce dă serverul.
 Imaginile Sentinel-2 vin din backend/date_brute/cache/imagini/ (făcute de imagini_sentinel.py) și se pun
 în pachet ca data: URI, câte un fișier pe parc. radar.json (radarul de termene ANRE) are rândurile ca liste,
-în ordinea din `campuri`, ca fișierul să rămână mic. palnie.json e pâlnia de deasupra radarului (/api/palnie).
+în ordinea din `campuri`, ca fișierul să rămână mic. palnie.json e pâlnia de deasupra radarului (/api/palnie); firme.json are datele
+publice ANAF ale firmelor care dețin ATR-uri (/api/firme, migrarea 007), pentru pagina companiei.
 
     python backend/src/exporta_demo.py
 """
@@ -24,7 +25,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fastapi.testclient import TestClient  # noqa: E402
 
-from api import CAMPURI_CSV, CAMPURI_RADAR, ETICHETE_RADAR, creeaza_app  # noqa: E402
+from api import CAMPURI_CSV, CAMPURI_FIRMA, CAMPURI_RADAR, ETICHETE_RADAR, creeaza_app  # noqa: E402
 from db import BACKEND  # noqa: E402
 
 IESIRE = BACKEND / "web" / "app" / "json"
@@ -91,6 +92,14 @@ def radar(get) -> dict:
     }
 
 
+def firme(get) -> dict:
+    """Firmele cu datele ANAF (/api/firme), pe CUI, cu valorile ca liste în ordinea din `campuri`."""
+    f = get("/api/firme")
+    campuri = [k for k in CAMPURI_FIRMA if k != "cui"]
+    return {"sursa": f["sursa"], "total": f["total"], "campuri": campuri,
+            "firme": {r["cui"]: [r[k] for k in campuri] for r in f["firme"]}}
+
+
 def main(dsn: str | None = None, iesire: Path = IESIRE) -> int:
     """Scrie pachetul în `iesire` (implicit backend/web/app/json/), din baza `dsn` (implicit DATABASE_URL)."""
     api = TestClient(creeaza_app(dsn))
@@ -131,6 +140,7 @@ def main(dsn: str | None = None, iesire: Path = IESIRE) -> int:
     scrie("atr.json", [{k: a[k] for k in CAMPURI_ATR} for a in toate_atr], iesire)
     scrie("radar.json", radar(get), iesire)
     scrie("palnie.json", get("/api/palnie"), iesire)
+    scrie("firme.json", firme(get), iesire)
     print(f"OK: pachetul demo e în {iesire}")
     return 0
 
