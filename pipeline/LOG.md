@@ -16,6 +16,14 @@ Template:
 
 ---
 
+## 2026-12-11 · P19 · S1 same-month YoY gate on optical clearings (rule before scoring)
+- **Why:** Tismana 1 (−430 d) and Rovinari (−228 d) clear in the dry 2024 summer; S1 `vh_db − vv_db` Jun–Aug medians stay flat in 2024 and drop only in 2026 (Tismana 1 −6.16 / −6.16 / −6.82 dB 2023 / 2024 / 2026). The optical signal is fooled by drought; the radar cross-pol ratio (vegetation volume scattering) is not.
+- **Rule:** per S1 pass, `delta` = (vh_db − vv_db) − median of the same calendar month in earlier years. An optical clearing hit at date t is vetoed when the median `delta` of the S1 passes in (t − `window_days`, t + `window_days`] is above −`s1.clear_drop_db` (0.4 dB, from the idea, not tuned); runs are then built from the remaining hits (per hit, not per run: a drought run that runs straight into the works keeps its later, S1-confirmed part). Fewer than `confirm_n` passes with a baseline (first year, gaps) → no verdict, the optical run stands. Gate only, never a trigger (cropland moves without works). Look-ahead of `window_days` past the confirming obs, as `lasting` already looks ahead.
+- **Score:** all 15 parks from the caches + `/check-run` vs baseline `7401eb8` (stage 80%, |clearing| 189 d, current stage 14/15). Adopt if mean |clearing err| falls, mean stage acc does not fall, current stage stays ≥ 14/15. In-sample.
+- **Result: rejected** (`data/check_runs/2026-12-11_1b79ee8-dirty.md`): stage acc 80 → **77%**, |clearing| 189 → 145 d (flattered: two parks lost their clearing and drop out of the mean), current stage 14/15. Clearing err: Rovinari −228 → **+4**, Giurgiu −200 → +20, Tismana 1 −430 → +167, Stâlpu 2 −285 → −270, but Tismana 2 −73 → +197, Teiuș −198 → +130, and **Ișalnița +58 / Titu +2 → no clearing** (stage acc 85 → 44%, 88 → 65%). On those cropland-to-panel parks the cross-pol ratio does not fall below earlier years when the fields are cleared, so the gate vetoes the real works. Stage acc up on Tismana 1 59 → 88%, Rovinari 84 → 97%, Giurgiu 71 → 85%. Not tuned further: any rescue (e.g. gate only where modules are absent) would be picked after seeing these numbers.
+- **Not checked / risks:** S1 ratio on Ișalnița / Titu around their GT clearing not inspected; one orbit per park as cached.
+- **Commit:** pipeline/p19-s1-clearing
+
 ## 2026-12-11 · Hand-in · Overnight merged into main, zip rebuilt
 - **Done:** `pipeline/overnight` fast-forwarded into main and pushed (human approved); `data/handin/mwitness_pipeline_outputs_7401eb8.zip` (15 outputs, 15 GIFs, check-run, CONTRACT + schema, CITESTE.txt; 80 MB). Old `35c8071` zip kept beside it.
 - **Why:** MWp 42.1% → 24.3%, inside 1 → 5 of 11, stages and dates unchanged.
