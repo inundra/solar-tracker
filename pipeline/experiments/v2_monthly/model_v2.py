@@ -20,7 +20,7 @@ STAGES = ["neînceput", "în construcție", "construit"]
 
 # Fixed before any scoring (see LOG entry P28). Not tuned on ground truth.
 PARAMS = {
-    "trees": 300,
+    "trees": 200,
     "min_samples_leaf": 3,
     "seed": 42,
     "advance_p": 0.10,     # per-month prior probability of moving to the next stage (dev grid on training labels)
@@ -114,7 +114,12 @@ def proba(rf, m: pd.DataFrame, cols: list[str]) -> np.ndarray:
 
 
 def decode(p: np.ndarray) -> np.ndarray:
-    """Viterbi with forward-only transitions: a park never goes back to an earlier stage."""
+    """Viterbi with forward-only transitions: a park never goes back to an earlier stage.
+    PARAMS["min_build_months"] = D: a park stays at least D months in `în construcție` before `construit`
+    (explicit-duration chain 1_1 -> ... -> 1_D), unless it skips 0 -> 2 directly."""
+    D = int(PARAMS.get("min_build_months", 1))
+    if D > 1:
+        return _decode_dur(p, D)
     a, s = PARAMS["advance_p"], PARAMS["skip_p"]
     T = np.array([[1 - a - s, a, s], [0, 1 - a, a], [0, 0, 1]])
     lT = np.log(np.where(T > 0, T, 1e-300))
@@ -160,3 +165,31 @@ def lopo(sites: list[str], labels: dict) -> dict[str, pd.DataFrame]:
                             "n_obs": tables[s]["n_obs"].values, "y": tables[s]["y"].values}, index=tables[s].index)
         res[s] = out
     return res
+
+
+def _decode_dur(p: np.ndarray, D: int) -> np.ndarray:
+    a, s = PARAMS["advance_p"], PARAMS["skip_p"]
+    K = D + 2                       # 0, 1_1..1_D, 2
+    T = np.zeros((K, K))
+    T[0, 0], T[0, 1], T[0, K - 1] = 1 - a - s, a, s
+    for i in range(1, D):
+        T[i, i + 1] = 1.0
+    T[D, D], T[D, K - 1] = 1 - a, a
+    T[K - 1, K - 1] = 1.0
+    lT = np.log(np.where(T > 0, T, 1e-300))
+    cls = np.array([0] + [1] * D + [2])
+    lp = np.log(p)[:, cls]
+    n = len(p)
+    start = np.full(K, -1e300)
+    start[0], start[1], start[D], start[K - 1] = np.log(0.6), np.log(0.15), np.log(0.15), np.log(0.1)
+    dp = np.zeros((n, K)); bp = np.zeros((n, K), int)
+    dp[0] = start + lp[0]
+    for t in range(1, n):
+        sc = dp[t - 1][:, None] + lT
+        bp[t] = sc.argmax(0)
+        dp[t] = sc.max(0) + lp[t]
+    path = np.zeros(n, int)
+    path[-1] = dp[-1].argmax()
+    for t in range(n - 1, 0, -1):
+        path[t - 1] = bp[t, path[t]]
+    return cls[path]

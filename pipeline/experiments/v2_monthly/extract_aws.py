@@ -122,6 +122,8 @@ def run(site_id, s):
     epsg = 32600 + int(zone)
     tr = Transformer.from_crs(4326, epsg, always_xy=True).transform
     g = shp_transform(tr, geom)
+    if s.get("buffer_m"):
+        g = g.buffer(s["buffer_m"])  # panel outlines -> fence + buffer, like config/sites.yaml
     ring = g.buffer(RING_M[1]).difference(g.buffer(RING_M[0]))
     minx, miny, maxx, maxy = g.buffer(RING_M[1] + 50).bounds
     minx, miny = np.floor(minx / 10) * 10, np.floor(miny / 10) * 10
@@ -160,8 +162,21 @@ def run(site_id, s):
     print(site_id, "done", len(df), "rows,", int(df["kept"].sum()), "clear", flush=True)
 
 
+def extra_sites(folder):
+    """Fresh test parks: <folder>/<PARC-ID>.geojson panel outlines (backend contururi), buffered 200 m."""
+    import json
+    out = {}
+    for f in sorted(Path(folder).glob("*.geojson")):
+        d = json.load(open(f, encoding="utf-8"))
+        geom = d["features"][0]["geometry"] if "features" in d else d["geometry"]
+        out["x_" + f.stem.replace("-", "").lower()] = {"geometry": geom, "buffer_m": 200}
+    return out
+
+
 if __name__ == "__main__":
     S = sites()
+    if os.environ.get("V2_EXTRA"):
+        S.update(extra_sites(os.environ["V2_EXTRA"]))
     for sid in sys.argv[1:]:
         if (OUT / f"{sid}.csv").exists():
             print(sid, "cached")
