@@ -22,6 +22,13 @@ const zi = s => { if (!s) return "–"; const [a, l, z] = String(s).slice(0, 10)
 const etapa = st => ETAPE[st] ? `<span class="etapa" style="--c:${ETAPE[st].c}">${esc(ETAPE[st].nume)}</span>` : "";
 // unele nume din PDF-ul Guvernului sunt tăiate la mijloc de paranteză
 const titular = t => { t = String(t || ""); return (t.split("(").length > t.split(")").length) ? t + "…)" : t; };
+// lista Guvernului e un PDF: la ~40 de titulari, numărul și data actualizării ATR-ului au intrat în coloana cu numele
+const curataTitular = t => {
+  t = String(t || "");
+  if (/\([^)]*$/.test(t)) t = t.replace(/\s*\([^)]*$/, "");   // paranteză tăiată la capăt de rând
+  if (!/^(\d|ATR|nr\.|\(|\/)|actualiz/.test(t)) return t;
+  return t.replace(/^.*(?:\(actualizare\)|\d{1,2}\.\d{2}\.\d{3,4}\)?|\d{1,2}\.\d{4}\)?|\d+\))\s+/, "").replace(/^S\.?\s+(?=[A-Z])/, "");
+};
 const numeScurt = n => String(n || "").replace(/^parc(ul)? (fotovoltaic|solar)\s*/i, "") || n;
 
 const D = { model: null, rezumat: null, judete: null, parcuri: [], atr: [], imagini: {}, parcDupaAtr: {} };
@@ -385,7 +392,7 @@ async function fisaParc(id) {
           ${prima("gata") ? `<dt>Construit din</dt><dd>${luna(prima("gata"))}</dd>` : ""}
           <dt>Stadiu acum</dt><dd>${esc(PRODUS[p.stadiu_produs] || p.stadiu_produs || "–")}, verificat pe ${zi(p.data_verificare)}</dd>
           <dt>ATR</dt><dd>${a ? `nr. ${esc(a.numar)}, ${fmt(a.mw, 1)} MW, pe numele ${esc(titular(a.titular))}`
-            : `nelegat încă. <a href="#atr-${esc(p.judet)}">ATR-urile din județ</a>`}</dd>
+            : `nelegat încă. <a href="#atr-${esc(p.judet)}">ATR-urile din județ</a>${atrPosibile(p).length ? `<br><span class="mic">Posibil, după numele din titular (de confirmat de un om): ${atrPosibile(p).map(x => `<a href="#companie-${esc(x.cui)}">${esc(x.titular)}</a>, ${fmt(x.mw, 1)} MW`).join("; ")}</span>` : ""}`}</dd>
         </dl>
         ${sectiuneModel(p)}
         <p><button class="btn" id="btn-raport">Raportul de dovezi</button></p>
@@ -407,6 +414,13 @@ async function fisaParc(id) {
   vizor = construiesteVizor(p, im);
 }
 
+// ATR-uri din același județ al căror titular conține numele locului parcului (ex. „Tismana 1”): doar propuneri
+function atrPosibile(p) {
+  const loc = norm(numeScurt(p.nume).replace(/^centrala fotovoltaic[aă]\s*/i, "").replace(/\(.*\)/, "").trim());
+  if (loc.length < 4) return [];
+  const re = new RegExp("\\b" + loc.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b");
+  return D.atr.filter(a => a.judet === p.judet && a.cui && re.test(norm(a.titular))).slice(0, 3);
+}
 /* ce spune modelul (pipeline v1): cifrele rulării de verificare, nu etichetele echipei */
 const zile = z => `${z > 0 ? "+" : z < 0 ? "−" : ""}${fmt(Math.abs(z))} ${Math.abs(z) === 1 ? "zi" : "zile"}`;
 const proc = x => `${x > 0 ? "+" : x < 0 ? "−" : ""}${fmt(Math.abs(x), 1)}%`;
@@ -769,6 +783,8 @@ function ruta() {
     return;
   }
   // ATR-urile legate în setul de adevăr (validare/parcuri.csv)
+  for (const a of D.atr) a.titular = curataTitular(a.titular);
+  for (const p of D.parcuri) if (p.atr) p.atr.titular = curataTitular(p.atr.titular);
   for (const p of D.parcuri) if (p.atr?.id != null) D.parcDupaAtr[p.atr.id] = p;
   initHarta(); panouFiltre(); initAtr();
   window.addEventListener("hashchange", ruta);
