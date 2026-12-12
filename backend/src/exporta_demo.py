@@ -120,9 +120,13 @@ def main(dsn: str | None = None, iesire: Path = IESIRE) -> int:
         p = get(f"/api/parcuri/{pid}")
         p["raport"] = api.get(f"/api/parcuri/{pid}/raport").text
         parcuri.append(p)
-        img = imagini_parc(pid)
+        # fără locul exact (doar centrul comunei), decupajul ar arăta satul, nu parcul: nu-l punem
+        p["loc_aproximativ"] = (p.get("note") or "").startswith("Coordonate aproximative")
+        img = None if p["loc_aproximativ"] else imagini_parc(pid)
         if img:
             scrie(f"imagini/{pid}.json", img, iesire)
+        elif p["loc_aproximativ"]:
+            (iesire / "imagini" / f"{pid}.json").unlink(missing_ok=True)
 
     detectii = get("/api/detectii")
     rezumat = {

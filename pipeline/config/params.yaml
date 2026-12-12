@@ -8,6 +8,7 @@ s2:
   clear_threshold: 0.60     # Cloud Score+ cs_cdf, from project README
   min_clear_frac: 0.80      # share of AOI pixels clear for a scene to count
   scale_m: 10
+  fetch_months: 12          # extract: one getInfo per this many months; use 1 with stage.panel_source p16 (4-class + P16 RF exceeded EE memory on a year at Isalnita, 3 months at Titu)
 
 s1:
   instrument_mode: IW
@@ -19,6 +20,7 @@ s1:
 stage:
   veg_drop: 0.40            # RELATIVE drop: veg <= (1 - veg_drop) x same-month median of earlier years (decided 2026-12-01)
   bare_min: 0.25            # was 0.50: unreachable while fractions cover fence + ~200 m buffer (decided 2026-12-01; tune in P11)
+  zone_min_ha: 10           # change zone smaller than this -> whole outline (P18: recent parks got 0.2-6.5 ha zones; 7 tuned parks all >= 16 ha; decided 2026-12-11)
   panel_min: 0.10           # was 0.20: Titu's built 2026 leaf-on median is 0.12; max no-panel peak-season median 0.091 (P12d, in-sample, decided 2026-12-09)
   built_frac: 0.90          # of final panel plateau
   plateau_growth: 0.15      # plateau is final only if its last window_days median grew <= this share over the window before (0.10 until 2026-12-09: Văcărești autumn swing +12%, in-sample)
@@ -27,23 +29,48 @@ stage:
   min_obs_window: 2         # fewer clear S2 obs than this in the window → candidate for nesigur
   peak_months: [5, 6, 7, 8] # a clearing counts only if vegetation stays down through the next one of these (crop rotation, decided 2026-12-09)
   max_lead_days: 548        # a clearing more than this before the modules date is farming, not works (18 months, prior; P12 Titu, 2026-12-09)
+  panel_source: rf4         # rf4 = frac_panel of the 4-class RF; p16 = frac_p16 of the P16 detector (P16 step 10 test)
 
 mwp:
   density_mwp_per_ha: null  # not set by hand: src/mwp.py fits it per park from the OTHER parks' reported_mwp (P8)
   dc_ac_ratio: [1.10, 1.40]
   area_months: [4, 5, 6, 7, 8, 9, 10]  # panel area only from leaf-on scenes: Nov-Mar scenes misread panels (P12, decided 2026-12-08)
   target_rel_error: 0.08    # ±8% goal from README; also widens each end of the density interval
+  density_model: quantile   # quantile = density_quantiles of the other parks' MWp/ha; log_area = fit a + b ln(mask ha) (P21a)
   density_quantiles: [0.25, 0.75]  # density interval = these quantiles of the other parks' MWp/ha, not min-max (decided 2026-12-08)
+  area_mask: p16            # p16 = OSM + hand detector masks (data/p16/panelmask, decided 2026-12-10, P16 step 7); rf4 = 4-class masks (data/panelmask)
 
 panel_mask:                 # src/panelmask.py: per-pixel vote over a year of clear leaf-on scenes (step 1a, 2026-12-08)
   months_back: 12
   min_share: 0.5            # pixel is panel if classed panel in >= this share of its clear scenes; tune leave-one-park-out
   min_obs: 6                # clear scenes a pixel (and the window) needs
+  from_modules: true        # P12e: `osmpanels mask` window starts at the stage modules date (P16 step 11 test; OSM test parks have no stage series)
 
 classifier:
   trees: 200
   classes: [panel, bare, vegetation, other]
   bands: [B2, B3, B4, B8, B11, B12]   # S2 reflectance inputs; ndvi, ndbi, bsi are always added (P6)
+  ratios: []                # band ratios from s2.RATIOS added to the features; empty = as frozen at 8d89bfc (P16 tests them)
+
+osm_panels:                 # P16: binary panel detector trained on OSM solar parks (src/osmpanels.py); not used in outputs yet
+  n_parks: 36               # chosen with `seed` from the shortlist
+  min_ha: 10                # smaller parks have few pure 10 m panel pixels once the edge is dropped
+  max_ha: 300
+  min_km_from_sites: 5      # centroid distance to every park in sites.yaml (scored + CALIB): none of them is trained on
+  scenes: ["2026-06-01", "2026-09-01"]   # leaf-on summer closest to the OSM snapshot (Dec 2026), so mapped parks are built
+                            # (Apr-Oct x both orbits tried 2026-12-10: worse on our parks, more false panels; see LOG)
+  n_scenes: 3               # least cloudy scenes per park
+  min_clear_frac: 0.95      # Cloud Score+ clear share of the park + ring for a scene to be sampled
+  inner_buffer_m: -20       # positives: inside the outline, 2 pixels off its edge (mixed pixels)
+  ring_m: [100, 600]        # negatives: this ring around the outline, other OSM solar polygons removed
+  neighbour_km: 3           # OSM solar polygons this close to a chosen park are kept out of its ring
+  points: 150               # random points per class per park (sampled on each scene)
+  drop: [osm-w1530761807, osm-w1395681895]   # not trained on, kept out of rings: Stalpu 2 (reported as a ground-truth park,
+                            # bare in 2026) and a 12 ha park mostly not panel (external review, 2026-12-10)
+  folds: 6                  # grouped k-fold over the OSM parks
+  test_window: ["2025-11-01", "2026-12-01"]   # OSM MWp test parks: scenes searched here, mask window as panel_mask
+  test_buffer_m: 200        # OSM MWp test parks: AOI = outline + this, like the sites.yaml outlines (fence + ~200 m)
+  ratios: [swir_ratio, blue_red, ndwi, mndwi, blue_swir, nir_swir2]   # features for P16 runs only (step 3, offline check 2026-12-10)
 
 labels:                     # P5 hand-drawn training points, labels/<site>.geojson
   min_per_class: 50         # done-when target per class per park

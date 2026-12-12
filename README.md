@@ -1,38 +1,45 @@
 # MWitness
 
+> **English summary (for Demo Day reviewers).** MWitness is Team Inundra's project for the Rospin Satellite Data Processing Masterclass (Enterprise Software track). Romania has issued 1,432 grid connection permits (ATRs) held by 847 companies: 81.6 GW approved on paper, against about 2.5 GW connected in 2026. Every permit reserves grid capacity, the official list gives only the county, and ANRE Order 15/2026 checks paperwork only, with no site check and no public registry. MWitness uses free Sentinel-2 images to show, month by month since 2024, whether each project is not started, under construction or built, links it to the permit holder and tax ID, and gives a dated evidence report.
+>
+> - **Results** (model v2, nested leave-one-park-out on 9 hand-labelled parks): monthly stage correct in 88% of months exactly, 94% within ±2 months, above 90% on 7 of 9 parks; current stage correct on 6 of 6 new parks. Details: [`validare/rezultate/metrici_finale.md`](validare/rezultate/metrici_finale.md) (Romanian).
+> - **Run the demo:** `python backend/demo.py`, then open <http://localhost:8000/> (Python 3 only, no database, works offline).
+> - **Repo map:** `pipeline/` satellite processing and model, `backend/` permit database, API and web app, `validare/` hand-checked ground truth, `business/` market, pricing, Business Model Canvas, pitch, `docs/` architecture and decisions.
+> - **Demo video:** [`business/video/inregistreaza-en.js`](business/video/inregistreaza-en.js) records the English version (1:42) from the running app. The rest of the documentation is in Romanian.
+
 Proiectul echipei Inundra pentru Satellite Data Processing Masterclass (Rospin), track Enterprise Software, domeniul Energie și resurse naturale.
 
 MWitness folosește imagini satelitare ca să arate care dintre proiectele solare și de stocare (BESS) aprobate în România se construiesc cu adevărat, cât de avansate sunt și ce putere reală au în MWp, legate de avizul de racordare (ATR), proprietarul și tranzacțiile fiecărui proiect.
 
 ## Problema
 
-- România a emis peste 1.400 de ATR-uri, deținute de peste 1.000 de companii: peste 80.000 MW aprobați pe hârtie (aprilie 2026), față de 2.514 MW racordați în 2026.
+- România a emis 1.432 de ATR-uri, deținute de 847 de companii: 81,6 GW aprobați pe hârtie (lista Guvernului, aprilie–mai 2026), față de 2.514 MW racordați în 2026. Fiecare ATR rezervă loc în rețea, deci un aviz pe un proiect care nu se construiește blochează proiectele care chiar se construiesc.
 - Registrele publice dau doar județul, fără locație, și nu spun dacă lucrările au început.
 - Ordinul ANRE 15/2026 cere deținătorilor peste 1 MW să obțină autorizația de înființare în 12 luni (termen în jurul lui mai 2027, prelungibil o dată cu până la 12 luni). Testul e doar pe acte: nimeni nu verifică terenul și nu există un registru public cu stadiul lucrărilor. Detalii în [`docs/decizii/2026-11-12_ordin-anre-15-2026.md`](docs/decizii/2026-11-12_ordin-anre-15-2026.md).
 
-Investitorii, echipele de M&A, traderii și consultanții tehnici ai băncilor nu au o sursă independentă despre ce se întâmplă pe teren. MWitness o oferă.
+Investitorii și echipele de M&A, traderii, Transelectrica și ANRE, apoi băncile nu au o sursă independentă despre ce se întâmplă pe teren. MWitness o oferă.
 
 ## Ce face
 
-- Caută un proiect după titular, CUI sau județ.
-- Îl arată pe hartă, cu imagini satelitare datate.
-- Dă stadiul: `neînceput`, `în construcție`, `construit` sau `nesigur` (când imaginile nu sunt concludente).
-- Estimează MWp din suprafața panourilor și un interval de MWac.
-- Leagă actele (ATR, CfD, tranzacții) și exportă un raport de dovezi datat.
+- Caută o firmă după nume sau CUI și arată toate ATR-urile ei (lista Guvernului).
+- Arată parcurile pe hartă, cu câte o imagine Sentinel-2 pe lună și conturul parcului.
+- Dă stadiul: `neînceput`, `în construcție`, `construit` sau `nesigur` (când imaginile nu sunt concludente), cu data defrișării și a panourilor.
+- Estimează MWp din suprafața panourilor, ca interval.
+- Exportă un raport de dovezi datat, cu ID-ul fiecărei imagini.
 
-## Stare la predare (11 decembrie 2026)
+## Stare la predare (12 decembrie 2026)
 
 | Livrabil promis | Stare | Unde |
 |---|---|---|
-| 1. Hartă națională cu totaluri pe județ: aprobat față de construit | **gata**: 1.432 de ATR-uri, 81,6 GW aprobați, 847 de companii, 42 de județe; construit din pipeline + OSM + TZ-SAM | `backend/`, [demo](docs/demo.md) |
-| 2. 30 de proiecte legate manual, cu pagină proprie și time-lapse | **parțial**: 30 de parcuri în `validare/parcuri.csv`, 9 legate de ATR-ul din lista Guvernului, restul cu motivul în `note`; 9 cu stadii lunare (ian. 2024 – dec. 2026) și 8 cu poligon; time-lapse pe cele 6 parcuri ale pipeline-ului | `validare/`, pagina `#parc/<id>` din hartă |
-| 3. Defrișarea și modulele detectate și datate, cu `nesigur` | **gata pe 6 parcuri** (4 în construcție, 2 terminate), cu intervale de date și dovada pe imagine; precizia e în [Rezultate](#rezultate-pe-scurt) | `pipeline/` |
-| 4. Jurnalul dovezilor (data imaginii, produs, tile) | **gata**: în fiecare `outputs/<site>.json` și în raportul de dovezi din hartă | `pipeline/CONTRACT.md`, `backend/src/raport.py` |
+| 1. Hartă națională: aprobat față de construit | **gata**: 1.432 de ATR-uri, 81,6 GW aprobați, 847 de companii, pe 42 de județe; 30 de parcuri verificate pe un fundal Sentinel-2 | `backend/`, [demo](docs/demo.md) |
+| 2. 30 de proiecte cu pagină proprie | **gata**: 30 de parcuri în `validare/parcuri.csv`, 9 cu numărul ATR, dintre care 8 găsite în lista Guvernului; 9 verificate lună de lună (ian. 2024 – dec. 2026), restul cu o imagine de vară pe an; 7 fără loc public (știm doar comuna) | `validare/`, pagina `#parc-<id>` |
+| 3. Defrișarea și panourile detectate și datate, cu `nesigur` | **gata pe 15 parcuri** (pipeline v1, înghețat la `458e29e`); precizia e în [Rezultate](#rezultate-pe-scurt); pe site, în secțiunea „Ce spune modelul” a fiecărei fișe | `pipeline/` |
+| 4. Jurnalul dovezilor (data imaginii, produs, tile) | **gata**: în fiecare `outputs/<site>.json` și în raportul de dovezi din site | `pipeline/CONTRACT.md`, `backend/src/raport.py` |
 | MWp din suprafața panourilor | **ca interval**, nu ca o singură cifră: ținta de ±8% nu se atinge la 10 m ([decizia](docs/decizii/2026-12-08_mwp-interval.md)) | `pipeline/src/mwp.py` |
 
-Ce **nu** e gata: MWp la ±8%, BESS (containerele nu se văd la 10 m), interviurile cu clienți (#17), legarea tuturor ATR-urilor de teren (lista publică dă doar județul, vezi [decizia detect-first](docs/decizii/2026-11-26_detect-first.md)).
+Ce **nu** e gata: detecția pe toată țara (modelul a rulat pe 15 parcuri alese), MWp la ±8%, BESS (containerele nu se văd la 10 m), interviurile cu clienți (#17), legarea tuturor ATR-urilor de teren (lista publică dă doar județul, vezi [decizia detect-first](docs/decizii/2026-11-26_detect-first.md)). Ieșirile complete ale pipeline-ului (`outputs/*.json`, 17 parcuri) sunt în arhiva predată de echipa de pipeline, nu în repo.
 
-Mai târziu: MWp și stadiul pilonilor din imagini VHR plătite, numărarea containerelor BESS, Build-out Feed pentru traderi, radar de termene.
+Mai târziu: detector pe imagini (segmentare) în loc de pixeli singuri, MWp și stadiul pilonilor din imagini VHR plătite, numărarea containerelor BESS, Build-out Feed pentru traderi.
 
 ## Demo
 
@@ -42,7 +49,7 @@ Varianta rapidă, fără bază de date și fără Docker (doar Python 3, merge �
 python backend/demo.py
 ```
 
-Se deschide <http://localhost:8000/>: harta pe județe, fișa fiecărui parc cu imaginile Sentinel-2 lună de lună și căutarea în ATR-uri. Există și un demo publicat, pe care echipa îl poate partaja.
+Se deschide <http://localhost:8000/>: pagina de start, harta, fișa fiecărui parc cu imaginile Sentinel-2 lună de lună și ce spune modelul, căutarea în ATR-uri (Ctrl K / ⌘K).
 
 Varianta completă (baza + API), cu Docker Desktop pornit:
 
@@ -54,14 +61,16 @@ apoi <http://localhost:8000/>. Pașii, scenariul de 3 minute și ce faceți dac�
 
 ## Rezultate pe scurt
 
-Validarea e **leave-one-park-out**: fiecare parc e evaluat cu un model care nu l-a văzut la antrenare. Tabelul complet, cu comanda și commit-ul: [`validare/rezultate/metrici_finale.md`](validare/rezultate/metrici_finale.md) (#42).
+Versiunea predată a pipeline-ului e **v1**, înghețată pe 11 decembrie la commit-ul `458e29e`. Clasificatorul de pixeli și densitatea MWp/ha pentru fiecare parc sunt antrenate fără acel parc (leave-one-park-out). Etapa lună de lună vine din modelul **v2** (PR #91, încă deschis: ansamblu de Random Forest pe trăsături lunare + un decodor care nu lasă etapa să meargă înapoi); restul cifrelor sunt din v1. Tabelul complet, cu sursa fiecărei cifre: [`validare/rezultate/metrici_finale.md`](validare/rezultate/metrici_finale.md). Explicația lungă: [`pipeline/explain.md`](pipeline/explain.md).
 
-| Ce măsurăm | Rezultat (6 parcuri) | De știut |
+| Ce măsurăm | Rezultat | De știut |
 |---|---|---|
-| Etapa corectă pe lună | **89%** în medie (36% la prima rulare); Titu, parcul de test: 91% | regulile au fost alese pe aceleași parcuri, deci cifra e optimistă |
-| Data defrișării | eroare medie **101 zile** | rotația culturilor arată ca o defrișare |
-| Data modulelor | eroare medie **73 de zile**; Titu: 5 zile | doar 3 parcuri au module |
-| MWp | **1 din 3** parcuri construite în interval (Văcărești); Titu −55%, Ișalnița −95% | la 10 m panourile sunt subestimate; de aceea raportăm interval |
+| Etapa corectă pe lună | **88%** cu modelul v2 (PR #91), media pe 9 parcuri, fiecare scorat fără să fi fost văzut; **94%** cu toleranță de ±2 luni (cât e incertitudinea etichetelor); 7 din 9 peste 90% | v1 dădea 80% în eșantion și 65% pe Giurgiu scorat o dată; reglajele v2 au fost alese după scoruri, prima scorare v2 a dat 78% |
+| Etapa de azi pe parcuri noi (v2) | **6 din 6** | parcuri fără etape lunare verificate |
+| Etapa de azi | corectă la **14 din 15** parcuri | Lazuri apare „în construcție”, dar e construit |
+| Data defrișării | eroare medie **189 de zile**, de obicei prea devreme | rotația culturilor arată ca o defrișare |
+| Data panourilor | eroare medie **105 zile**, de obicei prea târziu | clasificatorul vede panourile abia când parcul e aproape plin |
+| MWp | interval care cuprinde valoarea reală la **5 din 11** parcuri, la ambele parcuri noi și la **11 din 21** parcuri OSM de test | de aceea dăm interval, nu o cifră |
 
 Etichetele pentru Titu și Văcărești nu au fost puse „orb” (setul de adevăr fusese citit înainte); spunem asta deschis în metrici.
 
@@ -79,6 +88,7 @@ Etichetele pentru Titu și Văcărești nu au fost puse „orb” (setul de adev
 |---|---|---|---|
 | TRACK | Dolj, Gorj | Tismana, Rovinari, Ișalnița | parcuri în construcție acum: urmărim progresul |
 | CHECK | Dâmbovița, Giurgiu | Văcărești, Titu | parcuri terminate, cu MWp și date cunoscute: verificăm modelul |
+| CHECK, adăugate după înghețare | Giurgiu, Alba, Buzău, Dâmbovița, Satu Mare | Giurgiu (Simtel), Teiuș, Stâlpu 1 și 2, Iepurești, Ghimpați, Călugăreni, Cornățelu, Lazuri; Răscăeți și Mihăilești doar pentru MWp | parcuri scorate o dată, ca test cinstit |
 
 Validarea se face leave-one-park-out: modelul e evaluat pe un parc pe care nu l-a văzut la antrenare.
 
@@ -87,7 +97,7 @@ Validarea se face leave-one-park-out: modelul e evaluat pe un parc pe care nu l-
 | Sursă | Rezoluție | Revizitare | Acces | Folosit pentru |
 |---|---|---|---|---|
 | Sentinel-2 L2A | 10 m (RGB, NIR), 20 m (SWIR) | 2–3 zile | CDSE, Earth Engine | defrișare și module, cu date |
-| Sentinel-1 GRD | 10 m, VV + VH | 6 zile | CDSE, Earth Engine | detectarea schimbărilor în săptămânile cu nori |
+| Sentinel-1 GRD | 10 m, VV + VH | 6 zile | CDSE, Earth Engine | extras și pus în dovezi; în v1 nu mai schimbă etapa (vezi `pipeline/explain.md`) |
 | Cloud Score+ | 10 m | la fiecare scenă S2 | Earth Engine | mască de nori, scor de cer senin ≥ 0,60 |
 
 Date administrative: lista guvernamentală de ATR-uri (deținător, CUI, MW, județ, etapă), rapoartele de racordare Transelectrica, Ordinul ANRE 15/2026, rezultatele licitațiilor CfD, MWp raportat de dezvoltatori (pentru validare).

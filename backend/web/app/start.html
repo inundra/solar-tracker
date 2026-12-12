@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MWitness: aprobat pe hârtie, verificat din satelit</title>
+<meta name="description" content="MWitness verifică din satelit dacă parcurile solare aprobate în România chiar se construiesc. Pe pagina de start, o lupă care urmărește cursorul arată același loc de lângă Titu în 2024 (câmp) și în 2026 (parc solar).">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2316171a'/%3E%3Cpath d='M12 32Q32 14 52 32Q32 50 12 32Z' fill='none' stroke='%23f7f8f8' stroke-width='3.5'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23f2c94c'/%3E%3C/svg%3E">
+<link rel="preload" href="start/titu-inainte.jpg" as="image">
+<link rel="preload" href="start/titu-dupa.jpg" as="image">
+<meta name="theme-color" content="#08090a">
+<link rel="stylesheet" href="fonturi.css">
+<link rel="stylesheet" href="start.css">
+</head>
+<body>
+<nav class="nav" aria-label="Principal">
+  <a class="marca" href="./#harta" aria-label="MWitness, deschide harta">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#16171a"/><path d="M12 32Q32 14 52 32Q32 50 12 32Z" fill="none" stroke="#f7f8f8" stroke-width="3.5" stroke-linejoin="round"/><circle cx="32" cy="32" r="7" fill="#f2c94c"/></svg>
+    <span>MWitness</span>
+  </a>
+  <a class="nav-link" href="./#harta" data-spre-harta>Hartă <span aria-hidden="true">→</span></a>
+</nav>
+
+<section class="erou" id="erou" tabindex="0"
+  aria-label="Imagine din satelit lângă Titu, Dâmbovița. Lupa arată același loc în iulie 2026, cu parcul solar construit; în jur, iulie 2024, câmp. Săgețile mută lupa.">
+  <div class="scena zoom" id="scena">
+    <svg class="strat strat-baza" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <image href="start/titu-inainte.jpg" width="1280" height="720"/>
+    </svg>
+    <svg class="strat strat-lupa" id="lupa" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <image href="start/titu-dupa.jpg" width="1280" height="720"/>
+      <polygon id="contur" class="contur" points=""/>
+    </svg>
+  </div>
+  <div class="umbra" aria-hidden="true"></div>
+
+  <div class="reticul" id="reticul" aria-hidden="true">
+    <svg viewBox="-100 -100 200 200">
+      <circle r="99" class="inel"/>
+      <path d="M-14 0H-5M5 0H14M0 -14V-5M0 5V14" class="cruce"/>
+    </svg>
+    <div class="eticheta" id="eticheta">
+      <span class="e-sus" id="e-sus">44.6106°N 25.6178°E</span>
+      <span class="e-jos" id="e-jos">Sentinel-2 · 30.07.2026</span>
+    </div>
+  </div>
+
+  <div class="mesaj anim apare" style="animation-delay:.3s">
+    <h1>Aprobat pe hârtie. <span>Verificat din satelit.</span></h1>
+    <a class="buton" href="./#harta" data-spre-harta>Deschide harta</a>
+    <p class="indemn" id="indemn">Mută cursorul: în cerc, iulie 2026; în jur, iulie 2024.</p>
+  </div>
+
+  <p class="banda" aria-hidden="true">Titu, Dâmbovița · Copernicus Sentinel-2 L2A · 10 m/pixel</p>
+</section>
+<div class="voal" aria-hidden="true"></div>
+
+<script src="start.js"></script>
+</body>
+</html>

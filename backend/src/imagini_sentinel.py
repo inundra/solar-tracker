@@ -42,6 +42,8 @@ ANI_VARA = range(2022, 2027)
 LUNI_VARA = (6, 7, 8, 9)
 MARGINE_M = 350      # cât teren în jurul gardului
 LATURA_MIN_M = 1600  # decupaj minim, ca parcurile mici să nu fie doar câțiva pixeli
+# parcuri mari fără contur în bază: latura decupajului, ca să încapă tot parcul (măsurată pe imagine)
+LATURA_PARC = {"DB-003": 3000, "GR-004": 2400, "OT-001": 2000, "SM-001": 2800}
 
 os.environ.setdefault("GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR")
 os.environ.setdefault("CPL_VSIL_CURL_ALLOWED_EXTENSIONS", ".tif")
@@ -107,7 +109,7 @@ def cadru_parc(p: dict, zona: int | None = None, tile: str | None = None) -> dic
     xs, ys = zip(*(tr.transform(x, y) for inel in inele for x, y in inel))
     cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
     lat = max(max(xs) - min(xs), max(ys) - min(ys)) + 2 * MARGINE_M
-    lat = max(lat, LATURA_MIN_M)
+    lat = max(lat, LATURA_MIN_M, LATURA_PARC.get(p["parc_id"], 0))
     lat = round(lat / 20) * 20
     bbox = (cx - lat / 2, cy - lat / 2, cx + lat / 2, cy + lat / 2)
     n = int(lat / 10)

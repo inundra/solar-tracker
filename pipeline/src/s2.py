@@ -14,9 +14,14 @@ from src.log import setup_logging
 S2 = "COPERNICUS/S2_SR_HARMONIZED"
 CSP = "GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED"
 FRAC = [f"frac_{c}" for c in params.load()["classifier"]["classes"]]  # class share of clear AOI pixels (P6)
-ZONE = [f"zone_{f}" for f in FRAC]  # class share of clear pixels inside the change zone (src/changezone.py)
-COLS = ["date", "system_index", "product_id", "tile", "csp_frac", "clear_frac", "ndvi", "ndbi", "bsi"] + FRAC + ZONE
-NUM = ["csp_frac", "clear_frac", "ndvi", "ndbi", "bsi"] + FRAC + ZONE
+P16 = ["frac_p16"]  # panel share from the P16 binary detector (src/osmpanels.py), if extract got one
+ZONE = [f"zone_{f}" for f in FRAC + P16]  # same shares over the clear pixels inside the change zone (src/changezone.py)
+COLS = ["date", "system_index", "product_id", "tile", "csp_frac", "clear_frac", "ndvi", "ndbi", "bsi"] + FRAC + P16 + ZONE
+NUM = ["csp_frac", "clear_frac", "ndvi", "ndbi", "bsi"] + FRAC + P16 + ZONE
+# Normalized differences (a - b) / (a + b) of bands already read; used only when listed in classifier.ratios
+# (P16 step 3, 2026-12-10: illumination / viewing-angle shifts cancel in a ratio; separates water and panels).
+RATIOS = {"swir_ratio": ("B11", "B12"), "blue_red": ("B2", "B4"), "ndwi": ("B3", "B8"),
+          "mndwi": ("B3", "B11"), "blue_swir": ("B2", "B11"), "nir_swir2": ("B8", "B12")}
 BSI = "((b('B11') + b('B4')) - (b('B8') + b('B2'))) / ((b('B11') + b('B4')) + (b('B8') + b('B2')))"
 log = logging.getLogger(__name__)
 
@@ -34,18 +39,32 @@ def indices(img):
 
 
 def feature_names(p: dict) -> list[str]:
-    return p["classifier"]["bands"] + ["ndvi", "ndbi", "bsi"]
+    return p["classifier"]["bands"] + ["ndvi", "ndbi", "bsi"] + list(p["classifier"].get("ratios", []))
 
 
 def features(img, p: dict):
-    """Per-pixel classifier inputs: reflectance bands + indices. Same for training points and scenes."""
-    return img.select(p["classifier"]["bands"]).addBands(indices(img))
+    """Per-pixel classifier inputs: reflectance bands + indices (+ classifier.ratios). Same for training points
+    and scenes."""
+    f = img.select(p["classifier"]["bands"]).addBands(indices(img))
+    for r in p["classifier"].get("ratios", []):
+        f = f.addBands(img.normalizedDifference(list(RATIOS[r])).rename(r))
+    return f
 
 
-def scene_rows(aoi, start: str, end: str, p: dict, clf=None, zone=None):
+def add_ratios(df: pd.DataFrame, p: dict) -> pd.DataFrame:
+    """Pure: the classifier.ratios columns from band columns of a sample table, as features() makes them in EE."""
+    df = df.copy()
+    for r in p["classifier"].get("ratios", []):
+        a, b = df[RATIOS[r][0]], df[RATIOS[r][1]]
+        df[r] = (a - b) / (a + b)
+    return df
+
+
+def scene_rows(aoi, start: str, end: str, p: dict, clf=None, zone=None, p16=None):
     """ee.FeatureCollection, one feature per S2 scene touching the AOI. Nothing is fetched here.
     With a trained ee.Classifier, each row also gets frac_<class> over the clear AOI pixels, and with a change
-    zone (ee.Geometry) zone_frac_<class> over the clear pixels inside it."""
+    zone (ee.Geometry) zone_frac_<class> over the clear pixels inside it. p16 = (binary classifier, its params):
+    frac_p16 (+ zone_frac_p16) = share of clear pixels it calls panel (1)."""
     import ee
 
     th, scale = p["s2"]["clear_threshold"], p["s2"]["scale_m"]
@@ -62,11 +81,18 @@ def scene_rows(aoi, start: str, end: str, p: dict, clf=None, zone=None):
         fracs = ee.Image.cat(clear, cs.mask().unmask(0).rename("csp_frac")).reduceRegion(
             ee.Reducer.mean(), aoi, scale, crs=crs, maxPixels=1e9)
         means = indices(img).updateMask(clear).reduceRegion(ee.Reducer.mean(), aoi, scale, crs=crs, maxPixels=1e9)
+        bands, names = [], []
         if clf is not None:
             cls = features(img, p).updateMask(clear).classify(clf)
-            frac = ee.Image.cat([cls.eq(i).rename(f) for i, f in enumerate(FRAC)])
+            bands += [cls.eq(i).rename(f) for i, f in enumerate(FRAC)]
+            names += FRAC
+        if p16 is not None:
+            bands.append(features(img, p16[1]).updateMask(clear).classify(p16[0]).eq(1).rename(P16[0]))
+            names += P16
+        if bands:
+            frac = ee.Image.cat(bands)
             if in_zone is not None:
-                frac = frac.addBands(frac.rename(ZONE).updateMask(in_zone))
+                frac = frac.addBands(frac.rename([f"zone_{f}" for f in names]).updateMask(in_zone))
             means = means.combine(frac.reduceRegion(ee.Reducer.mean(), aoi, scale, crs=crs, maxPixels=1e9))
         return ee.Feature(None, means.combine(fracs).combine({
             "date": img.date().format("YYYY-MM-dd"),

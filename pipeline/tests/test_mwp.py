@@ -57,3 +57,29 @@ def test_estimate_excludes_target_park():
     assert mwp.estimate("a", None, table(), P) is None
     assert mwp.estimate("a", float("nan"), table(), P) is None
     assert mwp.estimate("a", 50.0, table().iloc[[0, 3]], P) is None   # no other park can calibrate
+
+
+def test_density_log_area_follows_mask_size():
+    """P21a: density = a + b ln(ha) on the training parks; interval = fit x residual quantiles, widened."""
+    import math
+    ha = pd.Series([20.0, 50.0, 100.0, 200.0])
+    dens = 2.0 - 0.2 * ha.map(math.log)                     # exact fit: residuals 0
+    lo, hi = mwp.density_log_area(ha, dens, 40.0, 0.08, [0.25, 0.75])
+    fit = 2.0 - 0.2 * math.log(40.0)
+    assert abs(lo - fit * 0.92) < 1e-9 and abs(hi - fit * 1.08) < 1e-9
+    with pytest.raises(ValueError):
+        mwp.density_log_area(ha[:2], dens[:2], 40.0, 0.08, [0.25, 0.75])   # fewer than 3 parks
+    with pytest.raises(ValueError):
+        mwp.density_log_area(ha, dens, 1e6, 0.08, [0.25, 0.75])            # far beyond the parks: fit <= 0
+
+
+def test_estimate_log_area_model_excludes_target_park():
+    t = pd.DataFrame({"site_id": ["a", "b", "c", "d"], "panel_area_ha": [20.0, 50.0, 100.0, 30.0],
+                      "reported_mwp": [30.0, 60.0, 100.0, 999.0]})
+    p = {**P, "mwp": {**P["mwp"], "density_model": "log_area"}}
+    est = mwp.estimate("d", 30.0, t, p)
+    assert est["train_parks"] == ["a", "b", "c"] and est["mwp"]["low"] < 41 < est["mwp"]["high"]  # ~1.37 MWp/ha at 30 ha
+    assert mwp.estimate("d", 0.0, t, p) is None      # empty mask: no MWp (log(0) would give inf / NaN)
+    assert mwp.estimate("d", 1e6, t, p) is None      # fit <= 0: no MWp, the run still writes its stage output
+    with pytest.raises(ValueError):                   # diagnostic table: 2 training parks per held-out park, too few
+        mwp.calibrate(t.iloc[:3], 0.08, [0.0, 1.0], "log_area")

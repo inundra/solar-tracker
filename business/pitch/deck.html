@@ -1,89 +1,103 @@
 <!DOCTYPE html>
 <html lang="ro"><head><meta charset="utf-8"><title>MWitness · pitch 11 decembrie 2026</title>
 <style>
-:root{--navy:#0d1f3c;--navy2:#132b50;--blue:#2f80ed;--amber:#f5b301;--ink:#1d2733;--mute:#5b6775;--bg:#f4f6f8}
-*{box-sizing:border-box}html,body{margin:0;background:#222;font-family:"Segoe UI",Arial,sans-serif}
-.s{width:1920px;height:1080px;position:relative;overflow:hidden;background:var(--bg);color:var(--ink);padding:110px 140px;display:none}
+@font-face{font-family:'Inter';font-weight:400;src:url(fonturi/inter-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0}
+@font-face{font-family:'Inter';font-weight:400;src:url(fonturi/inter-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:'Inter';font-weight:500;src:url(fonturi/inter-latin-ext-500-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0}
+@font-face{font-family:'Inter';font-weight:500;src:url(fonturi/inter-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:'Inter';font-weight:600;src:url(fonturi/inter-latin-ext-600-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0}
+@font-face{font-family:'Inter';font-weight:600;src:url(fonturi/inter-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+/* aceeași paletă ca site-ul (docs/interfata-ux.md): fond aproape negru, linii de 1 px, gri pentru text, galben doar unde e alertă */
+:root{--bg:#08090a;--panou:#0f1011;--linie:#1f2023;--text:#e6e6e6;--mut:#8a8f98;--galben:#f2c94c}
+*{box-sizing:border-box}html,body{margin:0;background:#000;font-family:Inter,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.s{width:1920px;height:1080px;position:relative;overflow:hidden;background:var(--bg);color:var(--text);padding:110px 140px;display:none}
 .s.on{display:block}
-.dark{background:linear-gradient(180deg,var(--navy2),var(--navy));color:#fff}
-h1{font-size:96px;margin:0 0 24px;letter-spacing:-.01em}h2{font-size:64px;margin:0 0 48px;line-height:1.1}
-p,li{font-size:38px;line-height:1.45}ul{padding-left:44px;margin:0}li{margin-bottom:18px}
-.k{color:var(--amber)}.b{color:var(--blue)}.m{color:var(--mute)}
-.big{display:flex;gap:60px;margin:40px 0 50px}.big div{flex:1;background:#fff;border-radius:20px;padding:40px;border:1px solid #d5dbe2}
-.dark .big div{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.15)}
-.big b{display:block;font-size:110px;line-height:1;margin-bottom:16px}.big span{font-size:32px;line-height:1.35;display:block}
-.src{position:absolute;bottom:50px;left:140px;right:140px;font-size:22px;color:var(--mute)}.dark .src{color:#9fb0c8}
-.n{position:absolute;bottom:50px;right:70px;font-size:24px;color:var(--mute)}
-.logo{width:220px;height:220px;border-radius:50%;overflow:hidden;margin-bottom:50px}
-table{border-collapse:collapse;width:100%;font-size:32px}td,th{padding:18px 22px;border-bottom:1px solid #d5dbe2;text-align:left;vertical-align:top}th{color:var(--mute);font-weight:600;font-size:26px;text-transform:uppercase;letter-spacing:.04em}
-.tag{display:inline-block;font-size:24px;font-weight:700;color:#8a5a00;background:#fff3cc;border-radius:8px;padding:4px 12px;vertical-align:middle}
-.steps{display:flex;gap:28px;margin-top:30px}.steps div{flex:1;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:18px;padding:30px;font-size:30px;line-height:1.35}
-.steps b{display:block;color:var(--amber);font-size:44px;margin-bottom:10px}
+h1{font-size:92px;font-weight:600;margin:0 0 24px;letter-spacing:-.02em}h2{font-size:60px;font-weight:600;margin:0 0 48px;line-height:1.1;letter-spacing:-.015em}
+p,li{font-size:36px;line-height:1.45}ul{padding-left:40px;margin:0}li{margin-bottom:18px}li::marker{color:var(--mut)}
+b{font-weight:600}.k{color:var(--galben)}.m{color:var(--mut)}
+.big{display:flex;gap:28px;margin:40px 0 50px}.big div{flex:1;background:var(--panou);border-radius:12px;padding:40px;border:1px solid var(--linie)}
+.big b{display:block;font-size:100px;line-height:1;margin-bottom:18px;font-weight:600;letter-spacing:-.02em}.big span{font-size:30px;line-height:1.35;display:block;color:var(--mut)}
+.src{position:absolute;bottom:50px;left:140px;right:200px;font-size:21px;color:var(--mut)}
+.n{position:absolute;bottom:50px;right:70px;font-size:22px;color:var(--mut)}
+table{border-collapse:collapse;width:100%;font-size:31px}td,th{padding:18px 22px;border-bottom:1px solid var(--linie);text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:500;font-size:24px;text-transform:uppercase;letter-spacing:.05em}td.m{color:var(--mut)}
+.tag{display:inline-block;font-size:22px;font-weight:600;color:var(--galben);border:1px solid var(--galben);border-radius:6px;padding:2px 10px;vertical-align:middle;letter-spacing:.04em}
+.steps{display:flex;gap:24px;margin-top:30px}.steps div{flex:1;background:var(--panou);border:1px solid var(--linie);border-radius:12px;padding:30px;font-size:29px;line-height:1.35;color:var(--mut)}
+.steps b{display:block;color:var(--text);font-size:38px;margin-bottom:10px}
+.cap{display:flex;gap:40px;align-items:flex-start}.cap img{width:1100px;border-radius:10px;border:1px solid var(--linie)}.cap ul{flex:1}.cap li{font-size:30px}
 @media print{@page{size:1920px 1080px;margin:0}html,body{background:none}.s{display:block!important;page-break-after:always;break-after:page}}
 </style></head><body>
 
-<section class="s dark on"><div class="logo"><img src="logo.svg" width="220" height="220" alt=""></div>
-<h1>MWitness</h1><p style="font-size:48px;max-width:1400px">Martorul din satelit pentru proiectele de energie aprobate în România: <span class="k">se construiesc sau nu?</span></p>
-<p class="m" style="margin-top:80px;color:#9fb0c8">Echipa Inundra · Satellite Data Processing Masterclass, Rospin · 11 decembrie 2026</p></section>
+<section class="s on"><div style="margin:120px 0 60px"><img src="logo.svg" width="140" height="140" alt=""></div>
+<h1>MWitness</h1>
+<p style="font-size:44px;max-width:1400px;color:var(--mut)">Martorul din satelit pentru proiectele de energie aprobate în România: se construiesc sau nu?</p>
+<p class="m" style="position:absolute;bottom:110px;font-size:30px">Echipa Inundra · Satellite Data Processing Masterclass, Rospin · 11 decembrie 2026</p></section>
 
-<section class="s"><h2>81 GW aprobați pe hârtie.<br>Cât se construiește?</h2>
-<div class="big"><div><b>1.400+</b><span>ATR-uri emise, la peste 850 de companii</span></div><div><b>81 GW</b><span>putere aprobată pe hârtie</span></div><div><b class="b">2,5 GW</b><span>racordați efectiv în 2026, ~3% din ce e aprobat</span></div></div>
-<ul><li>Lista publică dă doar <b>județul</b>: nu spune unde e proiectul și dacă a început ceva pe teren.</li><li>Investitorii, băncile și rețeaua n-au o sursă independentă despre teren.</li></ul>
-<div class="src">Surse: lista Guvernului cu titularii de ATR (apr.–mai 2026), extrasă în backend/date_brute/atr_guvern_2026.csv; Transelectrica, racordări 2026 (business/piata.md)</div><div class="n">2</div></section>
+<section class="s"><h2>81,6 GW aprobați pe hârtie. Cât se construiește?</h2>
+<div class="big"><div><b>1.432</b><span>avize tehnice de racordare (ATR), la 847 de companii</span></div><div><b>81,6 GW</b><span>putere aprobată pe hârtie</span></div><div><b class="k">2,5 GW</b><span>racordați efectiv în 2026, ~3% din ce e aprobat</span></div></div>
+<ul><li>Fiecare ATR <b>rezervă loc în rețea</b>. Un aviz pe un proiect care nu se construiește blochează proiectele care chiar se construiesc.</li><li>Lista publică dă doar <b>județul</b>: nu spune unde e proiectul și nici dacă a început ceva pe teren.</li></ul>
+<div class="src">Lista Guvernului cu titularii de ATR (apr.–mai 2026), extrasă în backend/date_brute/atr_guvern_2026.csv; Transelectrica, racordări 2026 (business/piata.md)</div><div class="n">2</div></section>
 
-<section class="s"><h2>Golul legal: Ordinul ANRE 15/2026 verifică doar acte</h2>
-<ul><li>Titularii peste 1 MW au <b>12 luni</b> să obțină autorizația de înființare, altfel pierd ATR-ul. Termenul: în jurul lui <b>mai 2027</b>.</li>
-<li>Testul e pe hârtie: <b>nimeni nu verifică terenul</b>.</li><li>Nu există un registru public cu stadiul lucrărilor.</li>
-<li>Un proiect poate ține capacitatea în rețea <b>fără nicio lucrare</b>, blocând proiectele care chiar se construiesc.</li></ul>
+<section class="s"><h2>Golul legal: Ordinul ANRE 15/2026 cere doar acte</h2>
+<ul><li>Titularii de ATR peste 1 MW trebuie să obțină <b>autorizația de înființare în 12 luni</b>, altfel pierd avizul. Termenul cade în jurul lui <b>mai 2027</b> și se poate prelungi o dată.</li>
+<li>Testul e pe hârtie: <b>nimeni nu verifică terenul</b>.</li><li><b>Nu există un registru public</b> cu stadiul lucrărilor.</li>
+<li>Un proiect poate păstra capacitatea în rețea <b>fără nicio lucrare</b>.</li></ul>
 <div class="src">Ordinul ANRE 15/2026, Monitorul Oficial nr. 436 din 25 mai 2026 (business/ordin-anre-15-2026.md)</div><div class="n">3</div></section>
 
-<section class="s dark"><h2>MWitness: ce se vede pe teren, lună de lună, cu dovadă</h2>
-<div class="steps"><div><b>1</b>Imagini Sentinel-2 și Sentinel-1, gratuite, arhivate din 2022</div><div><b>2</b>Stadiu pe lună: neînceput · în construcție · construit · <i>nesigur</i></div><div><b>3</b>Data defrișării și a panourilor; MWp estimat ca interval</div><div><b>4</b>Legat de titular și CUI din lista ATR</div><div><b>5</b>Fiecare afirmație: imaginea, data, cât de senin era cerul</div></div>
-<p style="margin-top:60px;color:#c9d6ea">Pentru investitori, bănci și autoritatea care verifică termenul din 2027.</p><div class="n" style="color:#9fb0c8">4</div></section>
+<section class="s"><h2>MWitness: ce se vede pe teren, lună de lună, cu dovadă</h2>
+<div class="steps"><div><b>Imagini</b>Sentinel-2, gratuite, la 10 m, arhivă din 2022</div><div><b>Model</b>Random Forest pe pixeli (panouri, sol gol, vegetație), antrenat fără parcul evaluat, plus reguli de etapă</div><div><b>Etapă</b>neînceput · în construcție · construit · <i>nesigur</i>, cu data defrișării și a panourilor</div><div><b>Putere</b>MWp din suprafața panourilor, dat ca interval</div><div><b>Dovadă</b>fiecare afirmație cu imaginea, data și cât de senin era cerul; legată de titular și CUI</div></div>
+<p style="margin-top:60px" class="m">Pentru cine are bani sau rețea blocate de ATR-uri: investitori și traderi, Transelectrica și ANRE, băncile.</p><div class="n">4</div></section>
 
-<section class="s dark"><h2>Demo live</h2>
-<div class="steps"><div><b>Harta</b>MW aprobați față de construiți, pe județ</div><div><b>Compania</b>căutare după CUI: toate ATR-urile ei și ce se vede pe teren</div><div><b>Parcul</b>Titu: etapele lună de lună, time-lapse, dovezile</div><div><b>Raportul</b>raport de dovezi datat, pentru dosarul de finanțare</div></div>
-<p style="margin-top:60px;color:#c9d6ea">Rezerva: video-ul demo (business/video/).</p><div class="n" style="color:#9fb0c8">5</div></section>
+<section class="s"><h2>Demo</h2>
+<div class="cap"><img src="img/titu.jpg" alt="Harta MWitness cu fișa parcului Titu deschisă">
+<ul><li><b>Harta:</b> 30 de parcuri verificate pe fundal Sentinel-2, MW aprobați pe județ</li><li><b>Firma:</b> căutare după nume sau CUI, cu toate ATR-urile ei</li><li><b>Parcul Titu:</b> o imagine pe lună, 2024–2026, și ce spune modelul</li><li><b>Raportul de dovezi</b>, gata de pus într-un dosar</li></ul></div>
+<div class="src">Rezerva: business/video/ și capturile din business/pitch/img/</div><div class="n">5</div></section>
 
-<section class="s"><h2>Cât de bine merge</h2>
-<p class="m" style="margin-top:-20px">Fiecare parc e evaluat cu un model care <b>nu l-a văzut</b> la antrenare (leave-one-park-out), pe 6 parcuri din Dolj, Gorj și Dâmbovița.</p>
-<div class="big"><div><b>89%</b><span>luni cu etapa corectă, pe 6 parcuri (36% la prima rulare)</span></div><div><b>73 zile</b><span>eroarea medie la data modulelor; Titu, parcul de demo: 5 zile</span></div><div><b class="b">1 din 3</b><span>parcuri construite cu MWp-ul raportat în intervalul nostru: la 10 m subestimăm panourile</span></div></div>
-<p>Cinstit: regulile au fost alese pe aceleași 6 parcuri, deci cifrele sunt optimiste. Testul curat e un parc nou, scorat o singură dată.</p>
-<div class="src">validare/rezultate/metrici_finale.md (rularea din 9 decembrie, commit 88bf455); decizia MWp ca interval: docs/decizii/2026-12-08_mwp-interval.md</div><div class="n">6</div></section>
+<section class="s"><h2>Ce am găsit deja</h2>
+<div class="big"><div><b>4</b><span>parcuri anunțate în presă ca începute, la care Sentinel-2 nu arată nicio lucrare pe 10 km în jurul comunei (oct.–nov. 2026)</span></div><div><b>7</b><span>parcuri din 30 la care nici presa, nici actele nu dau locul exact: știm doar comuna</span></div><div><b class="k">1.424</b><span>din 1.432 de ATR-uri nu pot fi puse pe hartă din lista oficială</span></div></div>
+<p>De aceea pornim de la imagine: găsim șantierul, apoi propunem ATR-ul după județ, putere și titular, iar un om confirmă.</p>
+<div class="src">validare/parcuri.csv (verificarea pe Sentinel-2 din 11 decembrie 2026); docs/decizii/2026-11-26_detect-first.md</div><div class="n">6</div></section>
 
-<section class="s"><h2>Piața și primul client</h2>
-<table><tr><th>Segment</th><th>Ce cumpără</th><th>De ce acum</th></tr>
-<tr><td><b>1. Investitori, M&amp;A</b></td><td>screening pe un portofoliu de ATR-uri</td><td>după mai 2027, un ATR fără autorizație valorează zero</td></tr>
-<tr><td><b>2. Bănci</b></td><td>monitorizare lunară a parcurilor finanțate</td><td>BCR, BT, Raiffeisen, BERD finanțează parcuri de 34–1.300 MW</td></tr>
-<tr><td><b>3. ANRE / Transelectrica</b></td><td>pilot gratuit, apoi verificare trimestrială</td><td>termenul din Ordinul 15/2026</td></tr></table>
+<section class="s"><h2>Cât de bine merge modelul</h2>
+<div class="big"><div><b>88%</b><span>din luni cu etapa corectă pe 9 parcuri, fiecare scorat cu un model antrenat fără el; 94% cu toleranță de ±2 luni; peste 90% la 7 din 9</span></div><div><b>6 / 6</b><span>parcuri noi, nefolosite nicăieri, cu etapa de azi corectă</span></div><div><b>80%</b><span>prima versiune (v1, înghețată); 65% pe un parc nou scorat o singură dată</span></div></div>
+<ul><li>Cinstit: designul final l-am ales văzând scorurile, iar prima variantă scorată o dată a avut 78%. Testul curat: parcuri noi cu etape lunare.</li>
+<li>Încă slab: <b>datele</b> exacte de defrișare și panouri. <b>MWp</b> e interval: cuprinde puterea publicată la 5 din 11 parcuri și la 11 din 21 de parcuri OSM.</li></ul>
+<div class="src">Model v2: PR #91, pipeline/LOG.md P29 (leave-one-park-out imbricat); v1: commit 458e29e; validare/rezultate/metrici_finale.md</div><div class="n">7</div></section>
+
+<section class="s"><h2>Cine plătește</h2>
+<p class="m" style="margin-top:-16px">Problema de la care pornim: ATR-urile fără lucrări țin rețeaua blocată.</p>
+<table><tr><th>Cine</th><th>Ce cumpără</th><th>De ce acum</th></tr>
+<tr><td><b>1. Investitori, M&amp;A, traderi</b></td><td>screening pe un portofoliu de ATR-uri; câți MW intră efectiv în funcțiune</td><td>după mai 2027, un ATR fără autorizație valorează zero</td></tr>
+<tr><td><b>2. Transelectrica / ANRE</b></td><td>pilot gratuit, apoi verificare trimestrială</td><td>termenul din Ordinul 15/2026; capacitate de eliberat</td></tr>
+<tr><td><b>3. Bănci</b></td><td>monitorizare lunară a parcurilor finanțate</td><td>BCR, BT, Raiffeisen, BERD finanțează parcuri de 34–1.300 MW</td></tr></table>
 <p style="margin-top:40px">Piața adresabilă în România: <b>≈ 1–2 mil. € / an</b>. Ținta în primul an: <b>≈ 60.000 €</b>. <span class="tag">IPOTEZĂ</span></p>
-<div class="src">business/piata.md, business/pret.md; interviurile cu clienți (#17) urmează</div><div class="n">7</div></section>
+<div class="src">business/piata.md, business/pret.md; interviurile cu clienți (#17) nu sunt încă făcute</div><div class="n">8</div></section>
 
 <section class="s"><h2>Concurența</h2>
 <table><tr><th>Cine</th><th>Ce fac</th><th>Ce le lipsește</th></tr>
-<tr><td>Rystad, Wood Mackenzie, Blackridge</td><td>baze de date de proiecte</td><td>stadiul vine din presă, nu din teren</td></tr>
-<tr><td>Terra Trace, Sitemark, Zeitview</td><td>monitorizare satelitară sau aeriană</td><td>doar pe amplasamentul dat de client</td></tr>
-<tr><td>TransitionZero TZ-SAM</td><td>hartă a parcurilor construite</td><td>fără șantiere; licență necomercială</td></tr>
-<tr><td>ANRE (rapoarte lunare)</td><td>totaluri pe etape de aviz</td><td>fără amplasament, fără teren</td></tr></table>
+<tr><td>Rystad, Wood Mackenzie, Blackridge</td><td>baze de date de proiecte</td><td class="m">stadiul vine din presă, nu din teren</td></tr>
+<tr><td>Terra Trace, Sitemark, Zeitview</td><td>monitorizare satelitară sau aeriană</td><td class="m">doar pe amplasamentul dat de client</td></tr>
+<tr><td>TransitionZero TZ-SAM</td><td>hartă a parcurilor construite</td><td class="m">fără șantiere; licență necomercială</td></tr>
+<tr><td>ANRE (rapoarte lunare)</td><td>totaluri pe etape de aviz</td><td class="m">fără amplasament, fără teren</td></tr></table>
 <p style="margin-top:40px"><b>Nimeni nu pornește de la lista ATR și nu verifică pe teren.</b></p>
-<div class="src">business/concurenta.md (pagini publice citite pe 6 decembrie 2026)</div><div class="n">8</div></section>
+<div class="src">business/concurenta.md (pagini publice citite pe 6 decembrie 2026)</div><div class="n">9</div></section>
 
 <section class="s"><h2>Modelul de business</h2>
-<div class="big"><div><b>200 €</b><span>pe ATR: screening de portofoliu, pentru tranzacții (150 € peste 50 de ATR-uri)</span></div><div><b>125 €</b><span>pe proiect pe lună: monitorizare, pentru bănci</span></div><div><b class="b">0 €</b><span>imaginile; costul real e verificarea umană, câțiva € pe proiect</span></div></div>
+<div class="big"><div><b>200 €</b><span>pe ATR: screening de portofoliu, pentru tranzacții (150 € peste 50 de ATR-uri)</span></div><div><b>125 €</b><span>pe proiect pe lună: monitorizare, pentru bănci</span></div><div><b>0 €</b><span>imaginile; costul real e verificarea umană, câțiva € pe proiect</span></div></div>
 <p>Earth Engine comercial (≈ $500 / lună) se acoperă din 4 proiecte monitorizate. <span class="tag">IPOTEZĂ</span></p>
-<div class="src">business/pret.md, business/bmc/</div><div class="n">9</div></section>
+<div class="src">business/pret.md, business/bmc/</div><div class="n">10</div></section>
 
 <section class="s"><h2>Ce urmează</h2>
-<ul><li><b>Ianuarie 2027:</b> propunem ANRE / Transelectrica un pilot gratuit de 6 luni pe Dolj și Gorj: <b>211 ATR-uri, 7,6 GW</b>, înainte de termenul din mai 2027.</li>
-<li><b>Interviuri</b> cu fonduri, echipe de M&amp;A și bănci, ca să validăm prețul.</li>
-<li><b>Model mai bun:</b> detector de panouri antrenat pe 25–40 de parcuri din OpenStreetMap; scoruri pe parcuri noi.</li></ul>
-<div class="src">business/pilot-anre-transelectrica.md, pipeline/BACKLOG.md (P16, P17)</div><div class="n">10</div></section>
+<ul><li><b>Ianuarie 2027:</b> propunem Transelectrica și ANRE un pilot gratuit de 6 luni pe Dolj și Gorj: <b>211 ATR-uri, 7,6 GW</b>, înainte de termenul din mai 2027.</li>
+<li><b>Interviuri</b> cu fonduri, echipe de M&amp;A, traderi și bănci, ca să validăm prețul.</li>
+<li><b>Model mai bun:</b> segmentare pe imagini în loc de pixeli singuri, antrenată tot fără parcul evaluat și scorată o singură dată pe parcuri noi.</li></ul>
+<div class="src">business/pilot-anre-transelectrica.md, pipeline/explain.md §9</div><div class="n">11</div></section>
 
-<section class="s dark"><div class="logo" style="width:160px;height:160px"><img src="logo.svg" width="160" height="160" alt=""></div>
+<section class="s"><div style="margin-bottom:50px"><img src="logo.svg" width="120" height="120" alt=""></div>
 <h2>Echipa Inundra</h2>
 <p>Alexandru Achille Flueraru (team lead) · Rareș Rolea · Denis Andrei Robu · Gabriel Dobrin · Andrei Mănescu · Rareș Păun Bogdan · Silvius Suchea</p>
-<p style="margin-top:50px"><span class="k">Căutăm:</span> un prim client de M&amp;A sau o bancă pentru un pilot plătit, și o discuție cu ANRE.</p>
-<p style="color:#9fb0c8;margin-top:60px">github.com/inundra/solar-tracker</p><div class="n" style="color:#9fb0c8">11</div></section>
+<p style="margin-top:50px"><span class="k">Căutăm:</span> un prim client de M&amp;A sau un trader pentru un pilot plătit, și o discuție cu Transelectrica și ANRE.</p>
+<p class="m" style="margin-top:60px">github.com/inundra/solar-tracker</p><div class="n">12</div></section>
 
 <script>
 const S=[...document.querySelectorAll('.s')];let i=0;

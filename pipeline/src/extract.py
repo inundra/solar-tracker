@@ -17,23 +17,44 @@ from src.log import setup_logging
 
 TS_DIR = Path(__file__).resolve().parents[1] / "data" / "timeseries"
 COLS = ["sensor", "date", "system_index", "product_id", "tile", "orbit", "platform", "pass", "n_slices",
-        "cover_frac", "csp_frac", "clear_frac", "obs", "ndvi", "ndbi", "bsi", "vv_db", "vh_db", "vv_lr", "vh_lr"] + s2.FRAC + s2.ZONE
+        "cover_frac", "csp_frac", "clear_frac", "obs", "ndvi", "ndbi", "bsi", "vv_db", "vh_db", "vv_lr", "vh_lr"] + s2.FRAC + s2.P16 + s2.ZONE
 log = logging.getLogger(__name__)
 
 
-def year_windows(start: str, end: str) -> list[tuple[str, str]]:
-    """[start, end) cut at each 1 January."""
-    cuts = [start] + [f"{y}-01-01" for y in range(int(start[:4]) + 1, int(end[:4]) + 1) if f"{y}-01-01" < end] + [end]
-    return list(zip(cuts, cuts[1:]))
+def year_windows(start: str, end: str, months: int = 12) -> list[tuple[str, str]]:
+    """[start, end) cut on the 1st of every `months`-th month counted from January (12: on 1 January)."""
+    cuts, y, m = [start], int(start[:4]), int(start[5:7])
+    while True:
+        m += months - (m - 1) % months
+        y, m = y + (m - 1) // 12, (m - 1) % 12 + 1
+        c = f"{y}-{m:02d}-01"
+        if c >= end:
+            return list(zip(cuts, cuts[1:] + [end]))
+        cuts.append(c)
 
 
-def fetch(site: dict, start: str, end: str, p: dict, clf=None, zone=None) -> dict:
-    """S2 and S1 rows merged server-side, one getInfo per calendar year: classifying every scene of
+def panel_detector(site_id: str, p: dict):
+    """(P16 binary panel classifier trained without site_id's hand labels, its params, hand parks used), or None
+    when the OSM samples are missing (data/p16/samples, made by `python -m src.osmpanels sample`): frac_p16 empty."""
+    from src import osmpanels  # here, not at the top: osmpanels imports extract
+
+    samples = osmpanels.DATA / "samples"
+    if not any(samples.glob("*.csv")):
+        log.warning("no OSM samples in %s: frac_p16 empty", samples)
+        return None
+    pp = osmpanels.with_ratios(p)
+    clf, hand = osmpanels.detector(site_id, osmpanels.read_dir(samples), pp)
+    log.info("P16 panel detector for %s: OSM samples + hand parks %s", site_id, hand)
+    return clf, pp, hand
+
+
+def fetch(site: dict, start: str, end: str, p: dict, clf=None, zone=None, p16=None) -> dict:
+    """S2 and S1 rows merged server-side, one getInfo per s2.fetch_months window: classifying every scene of
     2022→today in one request exceeds the EE user memory limit (P6)."""
     aoi = sites.aoi(site)
     feats = []
-    for a, b in year_windows(start, end):
-        s2fc = s2.scene_rows(aoi, a, b, p, clf, zone).map(lambda f: f.set("sensor", "S2"))
+    for a, b in year_windows(start, end, p["s2"]["fetch_months"]):
+        s2fc = s2.scene_rows(aoi, a, b, p, clf, zone, p16).map(lambda f: f.set("sensor", "S2"))
         s1fc = s1.scene_rows(aoi, a, b, site["s1_orbit"], p).map(lambda f: f.set("sensor", "S1"))
         feats += s2fc.merge(s1fc).getInfo()["features"]
         log.debug("fetched %s [%s, %s): %d rows so far", site["id"], a, b, len(feats))
@@ -90,12 +111,14 @@ def extract(site: dict, start: str, end: str, p: dict, refresh: bool = False, ts
     clf, trained_on = classify.for_site(site["id"], p)
     log.info("classifier for %s: %s", site["id"], f"trained on {trained_on}" if clf else "none (no labels on other parks): frac_* empty")
     zone_fc = changezone.load(site["id"])
-    zone = changezone.geometry(zone_fc)
+    zone = changezone.geometry(zone_fc) if changezone.area_ha(zone_fc) >= p.get("stage", {}).get("zone_min_ha", 0) else None  # too small to stand for the park
     log.info("change zone for %s: %s", site["id"], f"{len(zone_fc['features'])} polygons" if zone else "none: zone_frac_* empty")
-    df = to_frame(fetch(site, start, end, p, clf, zone), p)
+    p16 = panel_detector(site["id"], p) if p.get("stage", {}).get("panel_source") == "p16" else None  # unused otherwise: ~50 min a park
+    df = to_frame(fetch(site, start, end, p, clf, zone, p16 and p16[:2]), p)
     meta = {"site_id": site["id"], "date_range": [start, end], "end_exclusive": True,
             "collections": [s2.S2, s2.CSP, s1.S1], "s1_orbit": site["s1_orbit"], "params_hash": params.hash_(),
             "classifier_trained_on": trained_on, "change_zone": bool(zone),
+            "p16_hand_parks": p16[2] if p16 else None,
             "extracted_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
     path = save(df, meta, site["id"], ts_dir)
     log.info("extracted %s -> %s", site["id"], path)

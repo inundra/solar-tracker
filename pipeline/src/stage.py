@@ -102,6 +102,10 @@ def decide(df: pd.DataFrame, p: dict) -> dict:
     s1 = df[(df["sensor"] == "S1") & df["obs"].astype(bool)]
     s1_change = s1[["vv_lr", "vh_lr"]].abs().max(axis=1) >= p["s1"]["decisive_db"]
     window = pd.Timedelta(days=ps["window_days"])
+    if ps.get("panel_source") == "p16":  # panel share from the P16 detector instead of the 4-class RF
+        if df.loc[df["sensor"] == "S2", "frac_p16"].isna().all():
+            raise ValueError("stage.panel_source is p16 but the series has no frac_p16: re-extract with --refresh")
+        df = df.assign(frac_panel=df["frac_p16"], zone_frac_panel=df["zone_frac_p16"])
     o = observations(use_zone(df))
     clearing = modules = None
     obs_stage = pd.Series(dtype=object, index=pd.DatetimeIndex([]))

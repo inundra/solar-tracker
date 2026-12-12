@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 
+import numpy as np
 import pandas as pd
 
 log = logging.getLogger(__name__)
@@ -22,6 +23,29 @@ def density_range(densities: list[float], widen: float, q: list[float]) -> list[
         raise ValueError("no calibration park with panel area and reported MWp")
     s = pd.Series(densities, dtype=float)
     return [float(s.quantile(q[0])) * (1 - widen), float(s.quantile(q[1])) * (1 + widen)]
+
+
+def density_log_area(ha: pd.Series, dens: pd.Series, area_ha: float, widen: float, q: list[float]) -> list[float]:
+    """P21a (mwp.density_model log_area): bigger masks have lower MWp/ha (P21 screen, rho -0.71), so fit
+    density = a + b ln(ha) on the training parks and take it at area_ha; interval = fit x (1 + quantiles q of their
+    relative residuals), each end widened by `widen`."""
+    if len(ha) < 3:  # structural: a 2-parameter fit needs more points than parameters to leave any residual
+        raise ValueError("log_area density needs >= 3 calibration parks")
+    b, a = np.polyfit(np.log(ha), dens, 1)
+    fit, at_train = a + b * np.log(area_ha), a + b * np.log(np.asarray(ha))
+    if fit <= 0 or (at_train <= 0).any():
+        raise ValueError(f"log_area density fit {fit:.3f} at {area_ha:.1f} ha (or at a training park) <= 0: "
+                         "park far outside the calibration sizes")
+    # shortcut: in-fit residuals (not leave-one-out) make the band a bit narrow on few parks; LOO them if coverage drops
+    r = pd.Series(np.asarray(dens) / at_train - 1, dtype=float)
+    return [float(fit * (1 + r.quantile(q[0])) * (1 - widen)), float(fit * (1 + r.quantile(q[1])) * (1 + widen))]
+
+
+def density(train: pd.DataFrame, area_ha: float, widen: float, q: list[float], model: str = "quantile") -> list[float]:
+    """[low, high] MWp/ha for a park of area_ha from the usable training parks, per mwp.density_model."""
+    if model == "log_area":
+        return density_log_area(train["panel_area_ha"], train["density"], area_ha, widen, q)
+    return density_range(list(train["density"]), widen, q)
 
 
 def calibration_mwp(site: dict) -> float | None:
@@ -49,15 +73,20 @@ def estimate(site_id: str, area_ha: float | None, table: pd.DataFrame, p: dict) 
     None when the area is unknown or no other park can calibrate."""
     train = usable(table)
     train = train[train["site_id"] != site_id]
-    if area_ha is None or pd.isna(area_ha) or train.empty:
+    if area_ha is None or pd.isna(area_ha) or area_ha <= 0 or train.empty:
         return None
-    dens = density_range(list(train["density"]), p["mwp"]["target_rel_error"], p["mwp"]["density_quantiles"])
+    pm = p["mwp"]
+    try:
+        dens = density(train, area_ha, pm["target_rel_error"], pm["density_quantiles"], pm.get("density_model", "quantile"))
+    except ValueError as e:  # no MWp rather than no output: the stage result still stands
+        log.warning("%s: no MWp estimate: %s", site_id, e)
+        return None
     m = interval(area_ha, dens)
     return {"mwp": m, "mwac": mwac(m, p["mwp"]["dc_ac_ratio"]), "density": dens,
             "train_parks": sorted(train["site_id"]), "held_out": True}
 
 
-def calibrate(table: pd.DataFrame, widen: float, q: list[float]) -> pd.DataFrame:
+def calibrate(table: pd.DataFrame, widen: float, q: list[float], model: str = "quantile") -> pd.DataFrame:
     """One row per usable park held out: density from the others, MWp interval, reported value, hit/miss."""
     u = usable(table)
     rows = []
@@ -65,7 +94,7 @@ def calibrate(table: pd.DataFrame, widen: float, q: list[float]) -> pd.DataFrame
         train = u[u["site_id"] != r["site_id"]]
         if train.empty:
             continue
-        dens = density_range(list(train["density"]), widen, q)
+        dens = density(train, r["panel_area_ha"], widen, q, model)
         m = interval(r["panel_area_ha"], dens)
         mid = (m["low"] + m["high"]) / 2
         rows.append({"site_id": r["site_id"], "train_parks": ",".join(sorted(train["site_id"])),
@@ -90,14 +119,14 @@ def main() -> None:
              p["mwp"]["target_rel_error"], p["mwp"]["dc_ac_ratio"])
     rows = []
     for s in sites.load_all():  # CALIB parks too: they exist for this table
-        mask = panelmask.load(s["id"]) or {}
+        mask = panelmask.for_mwp(s["id"], s["id"], p) or {}  # in-sample diagnostic: p16 base masks saw the labelled parks' labels
         log.info("%s mask scenes=%d classifier_trained_on=%s made_at=%s", s["id"], len(mask.get("scenes", [])),
                  mask.get("classifier_trained_on"), mask.get("made_at"))
         rows.append({"site_id": s["id"], "panel_area_ha": panelmask.area_ha(mask, p),
                      "reported_mwp": calibration_mwp(s)})
     table = pd.DataFrame(rows)
     log.info("panel area and reported MWp:\n%s", table.to_string(index=False))
-    cal = calibrate(table, p["mwp"]["target_rel_error"], p["mwp"]["density_quantiles"])
+    cal = calibrate(table, p["mwp"]["target_rel_error"], p["mwp"]["density_quantiles"], p["mwp"].get("density_model", "quantile"))
     log.info("calibration, one row per held-out park:\n%s", cal.to_string(index=False, float_format="%.3f") if len(cal)
              else "no calibration yet: needs >= 2 parks with panel area (python -m src.panelmask --all) and reported_mwp")
 

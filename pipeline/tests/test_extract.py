@@ -48,6 +48,7 @@ def test_cache_used_unless_refresh(tmp_path, monkeypatch):
     monkeypatch.setattr(extract.params, "hash_", lambda: "h")
     monkeypatch.setattr(extract.classify, "for_site", lambda *a: (None, []))   # independent of the real labels/
     monkeypatch.setattr(extract.classify, "labelled_parks", lambda: [])
+    monkeypatch.setattr(extract, "panel_detector", lambda *a: None)                # no EE / OSM samples
     first = extract.extract(SITE, "2026-01-01", "2026-02-01", P, refresh=False, ts_dir=tmp_path)
     again = extract.extract(SITE, "2026-01-01", "2026-02-01", P, refresh=False, ts_dir=tmp_path)
     extract.extract(SITE, "2026-01-01", "2026-02-01", P, refresh=True, ts_dir=tmp_path)
@@ -58,6 +59,8 @@ def test_year_windows_cover_range_without_gaps():
     assert extract.year_windows("2022-03-05", "2024-02-01") == [
         ("2022-03-05", "2023-01-01"), ("2023-01-01", "2024-01-01"), ("2024-01-01", "2024-02-01")]
     assert extract.year_windows("2026-08-01", "2026-09-01") == [("2026-08-01", "2026-09-01")]
+    assert extract.year_windows("2025-11-20", "2026-05-02", 3) == [
+        ("2025-11-20", "2026-01-01"), ("2026-01-01", "2026-04-01"), ("2026-04-01", "2026-05-02")]
 
 
 def test_missing_orbit_is_clear(tmp_path):

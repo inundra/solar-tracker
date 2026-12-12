@@ -43,3 +43,18 @@ def test_scene_rows_ee_small_window():
     fc = s2.scene_rows(sites.aoi(sites.get("tismana_1")), "2026-08-01", "2026-08-15", p).getInfo()
     df = s2.to_frame(fc, p["s2"]["min_clear_frac"])
     assert len(df) > 0 and df["clear_frac"].between(0, 1).all()
+
+
+def test_ratios_off_by_default_and_named_in_feature_list():
+    p = {"classifier": {"bands": ["B2", "B4"]}}
+    assert s2.feature_names(p) == ["B2", "B4", "ndvi", "ndbi", "bsi"]
+    p["classifier"]["ratios"] = ["blue_red"]
+    assert s2.feature_names(p)[-1] == "blue_red"
+
+
+def test_add_ratios_is_the_normalized_difference():
+    import pandas as pd
+
+    p = {"classifier": {"ratios": ["blue_red", "swir_ratio"]}}
+    df = s2.add_ratios(pd.DataFrame({"B2": [300.0], "B4": [100.0], "B11": [2000.0], "B12": [1000.0]}), p)
+    assert df["blue_red"][0] == 0.5 and abs(df["swir_ratio"][0] - 1 / 3) < 1e-12
