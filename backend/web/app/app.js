@@ -419,28 +419,38 @@ function atrPosibile(p) {
   const loc = norm(numeScurt(p.nume).replace(/^centrala fotovoltaic[aă]\s*/i, "").replace(/\(.*\)/, "").trim());
   if (loc.length < 4) return [];
   const re = new RegExp("\\b" + loc.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b");
-  return D.atr.filter(a => a.judet === p.judet && a.cui && re.test(norm(a.titular))).slice(0, 3);
+  return D.atr.filter(a => a.judet === p.judet && a.cui && !/primari|municipi|consiliu/i.test(a.titular) && re.test(norm(a.titular))).slice(0, 3);
 }
 /* ce spune modelul (pipeline v1): cifrele rulării de verificare, nu etichetele echipei */
 const zile = z => `${z > 0 ? "+" : z < 0 ? "−" : ""}${fmt(Math.abs(z))} ${Math.abs(z) === 1 ? "zi" : "zile"}`;
 const proc = x => `${x > 0 ? "+" : x < 0 ? "−" : ""}${fmt(Math.abs(x), 1)}%`;
 function modelParc(p) { return D.model?.parcuri?.[p.parc_id] || null; }
+const ETAPE_MODEL = { neinceput: "var(--s-gol)", in_constructie: "var(--s-santier)", construit: "var(--s-gata)" };
+function bandaV2(p) {
+  const v = D.model?.v2?.parcuri?.[p.parc_id];
+  if (!v) return "";
+  const luni = Object.keys(v.lunar).sort();
+  return `<dt>Lună de lună</dt><dd>${v.acuratete_lunara != null ? `etapa corectă în ${fmt(v.acuratete_lunara, 1)}% din luni` : "parc nou, fără etape lunare verificate de mână"}
+      <div class="timeline model" aria-label="Etapa dată de model pentru fiecare lună" style="grid-template-columns:repeat(${luni.length},minmax(0,1fr))">${luni.map(l => `<i style="--c:${ETAPE_MODEL[v.lunar[l]]}" title="${esc(luna(l))}: ${esc(PRODUS[v.lunar[l]])}"></i>`).join("")}</div>
+      <div class="axa"><span>${esc(luna(luni[0]))}</span><span>${esc(luna(luni[luni.length - 1]))}</span></div></dd>`;
+}
 function sectiuneModel(p) {
-  const m = modelParc(p), M = D.model;
+  const m = modelParc(p), M = D.model, v2 = M?.v2?.parcuri?.[p.parc_id];
   if (!M) return "";
-  if (!m) return `<h2>Ce spune modelul</h2><p class="mic">Parcul nu e printre cele 15 rulate de pipeline-ul v1. Fișa arată doar ce a verificat echipa pe imagini.</p>`;
+  if (!m && !v2) return `<h2>Ce spune modelul</h2><p class="mic">Modelul nu a rulat încă pe acest parc. Fișa arată doar ce a verificat echipa pe imagini.</p>`;
   const adevar = { teren_gol: "neinceput", santier: "in_constructie", panouri: "in_constructie", gata: "construit" }[p.stadiu_curent];
-  const bine = m.etapa_azi === adevar;
+  const azi = m?.etapa_azi || (v2 ? v2.lunar[Object.keys(v2.lunar).sort().pop()] : null);
+  const bine = azi === adevar;
   return `<h2>Ce spune modelul</h2>
     <dl class="fapte">
-      <dt>Etapa azi</dt><dd>${esc(PRODUS[m.etapa_azi])} ${bine ? '<span class="mic">la fel ca echipa</span>' : '<span class="mic avert">echipa vede altceva: ' + esc(ETAPE[p.stadiu_curent]?.nume || "") + "</span>"}</dd>
-      ${m.acuratete_lunara != null ? `<dt>Pe lună</dt><dd>etapa corectă în ${m.acuratete_lunara}% din luni${m.acuratete_prima_scorare ? ` (${m.acuratete_prima_scorare}% la prima scorare, ca parc nou)` : ""}</dd>` : ""}
-      ${m.eroare_defrisare_zile != null ? `<dt>Defrișarea</dt><dd>${zile(m.eroare_defrisare_zile)} față de echipă</dd>` : ""}
-      ${m.eroare_panouri_zile != null ? `<dt>Panourile</dt><dd>${zile(m.eroare_panouri_zile)} față de echipă</dd>` : ""}
-      ${m.eroare_mwp_proc != null ? `<dt>MWp</dt><dd>mijlocul intervalului la ${proc(m.eroare_mwp_proc)} față de puterea publicată</dd>` : ""}
+      <dt>Etapa azi</dt><dd>${esc(PRODUS[azi])} ${bine ? '<span class="mic">la fel ca echipa</span>' : '<span class="mic avert">echipa vede altceva: ' + esc(ETAPE[p.stadiu_curent]?.nume || "") + "</span>"}</dd>
+      ${bandaV2(p)}
+      ${m?.eroare_defrisare_zile != null ? `<dt>Defrișarea</dt><dd>${zile(m.eroare_defrisare_zile)} față de echipă</dd>` : ""}
+      ${m?.eroare_panouri_zile != null ? `<dt>Panourile</dt><dd>${zile(m.eroare_panouri_zile)} față de echipă</dd>` : ""}
+      ${m?.eroare_mwp_proc != null ? `<dt>MWp</dt><dd>mijlocul intervalului la ${proc(m.eroare_mwp_proc)} față de puterea publicată</dd>` : ""}
     </dl>
     ${p.loc_aproximativ ? `<p class="mic avert">Pentru acest parc, pipeline-ul a rulat pe un loc propus de echipa lui din imagini, neconfirmat. Tratați cifrele cu rezervă.</p>` : ""}
-    <p class="mic">Pipeline-ul ${esc(M.versiune)} (commit ${esc(M.commit)}): un clasificator Random Forest pe pixelii Sentinel-2, antrenat fără acest parc, plus reguli de etapă. Cifrele vin din rularea de verificare față de setul echipei. Minus înseamnă mai devreme sau mai puțin.</p>`;
+    <p class="mic">${v2 ? "Etapa lunară vine din modelul v2: un ansamblu de clasificatori Random Forest pe imaginile Sentinel-2, antrenat de fiecare dată fără acest parc. " : ""}${m ? `${v2 ? "Datele și MWp vin" : "Cifrele vin"} din pipeline-ul v1 (commit ${esc(M.commit)}), comparate cu verificarea echipei. Minus înseamnă mai devreme sau mai puțin.` : ""}</p>`;
 }
 
 function construiesteVizor(p, im) {
@@ -551,14 +561,16 @@ function construiesteVizor(p, im) {
 function deschideRaport(p) {
   $("#dialog-titlu").textContent = `Raportul de dovezi: ${numeScurt(p.nume)}`;
   $("#dialog-sub").textContent = `Făcut pe ${zi(D.rezumat.exportat_la)} din etapele lunare și lista ATR. Îl puteți copia într-un dosar sau un e-mail.`;
-  const m = modelParc(p);
-  const txtModel = m ? [`- **Etapa de azi după model:** ${PRODUS[m.etapa_azi]}`,
-    m.acuratete_lunara != null ? `- **Etapa lunară corectă:** ${m.acuratete_lunara}% din luni` : "",
-    m.eroare_defrisare_zile != null ? `- **Data defrișării:** ${zile(m.eroare_defrisare_zile)} față de verificarea manuală` : "",
-    m.eroare_panouri_zile != null ? `- **Data panourilor:** ${zile(m.eroare_panouri_zile)} față de verificarea manuală` : "",
-    m.eroare_mwp_proc != null ? `- **MWp:** mijlocul intervalului la ${proc(m.eroare_mwp_proc)} față de puterea publicată` : "",
-    `- **Sursa:** pipeline ${D.model.versiune}, commit ${D.model.commit}, rularea de verificare din ${D.model.data}`].filter(Boolean).join("\n")
-    : "_Parcul nu e printre cele 15 rulate de pipeline-ul v1._";
+  const m = modelParc(p), v2 = D.model?.v2?.parcuri?.[p.parc_id];
+  const aziV2 = v2 ? v2.lunar[Object.keys(v2.lunar).sort().pop()] : null;
+  const txtModel = (m || v2) ? [`- **Etapa de azi după model:** ${PRODUS[m?.etapa_azi || aziV2]}`,
+    v2?.acuratete_lunara != null ? `- **Etapa lunară corectă (model v2, fără acest parc la antrenare):** ${fmt(v2.acuratete_lunara, 1)}% din luni` : "",
+    v2 ? `- **Etapa dată de model, lună de lună:** ${Object.keys(v2.lunar).sort().map(l => `${l} ${PRODUS[v2.lunar[l]]}`).join("; ")}` : "",
+    m?.eroare_defrisare_zile != null ? `- **Data defrișării:** ${zile(m.eroare_defrisare_zile)} față de verificarea manuală` : "",
+    m?.eroare_panouri_zile != null ? `- **Data panourilor:** ${zile(m.eroare_panouri_zile)} față de verificarea manuală` : "",
+    m?.eroare_mwp_proc != null ? `- **MWp:** mijlocul intervalului la ${proc(m.eroare_mwp_proc)} față de puterea publicată` : "",
+    `- **Sursa:** ${v2 ? `etapa lunară din modelul v2 (${D.model.v2?.sursa || "–"})` : ""}${v2 && m ? "; " : ""}${m ? `${v2 ? "datele și MWp" : "cifrele"} din pipeline-ul v1, commit ${D.model.commit}` : ""}`].filter(Boolean).join("\n")
+    : "_Modelul nu a rulat încă pe acest parc._";
   $("#dialog-text").textContent = (p.raport || "Raportul lipsește din pachet.").replace(/(## Stadiul prezis de pipeline\s*\n\s*)_Nicio înregistrare\._/, `$1${txtModel}`);
   $("#dialog").hidden = false;
   $("#dialog-inchide").focus();
@@ -650,9 +662,10 @@ function paginaDespre() {
       <li><b>Contururile județelor</b>: geoBoundaries (CC BY 4.0).</li></ul>
     <h2>Limite</h2>
     <ul><li>Lista Guvernului nu dă locul exact al unui ATR. Legătura dintre un parc și ATR-ul lui o confirmăm de mână, cu sursa.</li>
-      <li>Modelul (pipeline-ul v1) a rulat pe 15 dintre parcuri. Detecția pe toată țara, pornind de la imagini, nu e încă făcută.</li></ul>
+      <li>Modelul a rulat pe 20 dintre parcuri. Detecția pe toată țara, pornind de la imagini, nu e încă făcută.</li></ul>
     ${D.model ? `<h2>Cât de bine merge modelul</h2>
-    <ul><li>Etapa lunară iese corectă în <b>${D.model.medii.acuratete_lunara}%</b> din luni, pe ${D.model.medii.parcuri_lunare} parcuri. Pe un parc nou, scorat o singură dată, a ieșit <b>${D.model.medii.giurgiu_prima_scorare}%</b>.</li>
+    <ul>${D.model.v2 ? `<li>Etapa lunară (modelul v2) iese corectă în <b>${D.model.v2.medii.acuratete_lunara}%</b> din luni pe cele 9 parcuri verificate lună de lună, fiecare scorat cu un model antrenat fără el; 94% dacă acceptăm o toleranță de ±2 luni, cât e și incertitudinea etichetelor; peste 90% la ${esc(D.model.v2.medii.peste_90)} parcuri. Prima variantă, scorată o singură dată, avea ${D.model.v2.medii.prima_scorare}%, iar designul final a fost ales văzând scorurile, deci cifra e încă puțin optimistă. Pe 6 parcuri noi, etapa de azi e corectă la ${esc(D.model.v2.medii.parcuri_noi_corecte)}.</li>` : ""}
+      <li>Pipeline-ul v1, înghețat pe 11 decembrie, avea <b>${D.model.medii.acuratete_lunara}%</b> pe aceleași parcuri (în eșantion) și <b>${D.model.medii.giurgiu_prima_scorare}%</b> pe un parc nou scorat o singură dată.</li>
       <li>Etapa de azi e corectă la <b>${esc(D.model.medii.etapa_azi_corecta)}</b> parcuri.</li>
       <li>Datele sunt încă grosiere: defrișarea iese în medie la ${D.model.medii.eroare_defrisare_zile} de zile, panourile la ${D.model.medii.eroare_panouri_zile} de zile de verificarea manuală.</li>
       <li>MWp e un interval. Cuprinde puterea publicată la ${esc(D.model.medii.mwp_in_interval)} parcuri și la ${esc(D.model.medii.mwp_osm)} parcuri OSM de test.</li></ul>
@@ -788,7 +801,7 @@ function ruta() {
   for (const p of D.parcuri) if (p.atr) p.atr.titular = curataTitular(p.atr.titular);
   for (const p of D.parcuri) if (p.atr?.id != null) D.parcDupaAtr[p.atr.id] = p;
   initHarta(); panouFiltre(); initAtr();
-  window.addEventListener("hashchange", ruta);
+  window.addEventListener("hashchange", () => { inchideDialog(); ruta(); });
   ruta();
 })();
 }

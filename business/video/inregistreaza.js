@@ -39,7 +39,7 @@ const U = (process.env.MWITNESS_URL || 'http://localhost:8000/') + '#';
   await pg.mouse.move(box.x + box.width * .5, y);
   for (const f of [.2, .85, .5]) { await pg.mouse.down(); await pg.mouse.move(box.x + box.width * f, y, { steps: 30 }); await pg.mouse.up(); await W(1200); }
   await W(2000);
-  await sub('Ce spune modelul, antrenat fără acest parc: construit, etapa corectă în 88% din luni. Data panourilor o prinde încă prea târziu.');
+  await sub('Ce spune modelul, antrenat fără acest parc: construit. Lună de lună nimerește etapa în 3 luni din 4 aici, în 88% pe cele 9 parcuri verificate. Data panourilor o prinde încă prea târziu.');
   await fisa(560); await W(9000);
   await sub('Asta primește clientul: un raport datat, cu ID-ul fiecărei imagini, pe care îl poate verifica oricine.');
   await pg.click('#btn-raport'); await W(3000);

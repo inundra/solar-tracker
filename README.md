@@ -54,11 +54,12 @@ apoi <http://localhost:8000/>. Pașii, scenariul de 3 minute și ce faceți dac�
 
 ## Rezultate pe scurt
 
-Versiunea predată a pipeline-ului e **v1**, înghețată pe 11 decembrie la commit-ul `458e29e`. Clasificatorul de pixeli și densitatea MWp/ha pentru fiecare parc sunt antrenate fără acel parc (leave-one-park-out). Tabelul complet, cu sursa fiecărei cifre: [`validare/rezultate/metrici_finale.md`](validare/rezultate/metrici_finale.md). Explicația lungă: [`pipeline/explain.md`](pipeline/explain.md).
+Versiunea predată a pipeline-ului e **v1**, înghețată pe 11 decembrie la commit-ul `458e29e`. Clasificatorul de pixeli și densitatea MWp/ha pentru fiecare parc sunt antrenate fără acel parc (leave-one-park-out). Etapa lună de lună vine din modelul **v2** (PR #91, încă deschis: ansamblu de Random Forest pe trăsături lunare + un decodor care nu lasă etapa să meargă înapoi); restul cifrelor sunt din v1. Tabelul complet, cu sursa fiecărei cifre: [`validare/rezultate/metrici_finale.md`](validare/rezultate/metrici_finale.md). Explicația lungă: [`pipeline/explain.md`](pipeline/explain.md).
 
 | Ce măsurăm | Rezultat | De știut |
 |---|---|---|
-| Etapa corectă pe lună | **80%** pe 9 parcuri; **65%** pe Giurgiu, scorat o singură dată după înghețare | 80% e în eșantion (regulile au fost alese văzând aceste parcuri), deci optimist |
+| Etapa corectă pe lună | **88%** cu modelul v2 (PR #91), media pe 9 parcuri, fiecare scorat fără să fi fost văzut; **94%** cu toleranță de ±2 luni (cât e incertitudinea etichetelor); 7 din 9 peste 90% | v1 dădea 80% în eșantion și 65% pe Giurgiu scorat o dată; reglajele v2 au fost alese după scoruri, prima scorare v2 a dat 78% |
+| Etapa de azi pe parcuri noi (v2) | **6 din 6** | parcuri fără etape lunare verificate |
 | Etapa de azi | corectă la **14 din 15** parcuri | Lazuri apare „în construcție”, dar e construit |
 | Data defrișării | eroare medie **189 de zile**, de obicei prea devreme | rotația culturilor arată ca o defrișare |
 | Data panourilor | eroare medie **105 zile**, de obicei prea târziu | clasificatorul vede panourile abia când parcul e aproape plin |

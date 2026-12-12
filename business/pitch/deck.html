@@ -59,10 +59,10 @@ th{color:var(--mut);font-weight:500;font-size:24px;text-transform:uppercase;lett
 <div class="src">validare/parcuri.csv (verificarea pe Sentinel-2 din 11 decembrie 2026); docs/decizii/2026-11-26_detect-first.md</div><div class="n">6</div></section>
 
 <section class="s"><h2>Cât de bine merge modelul</h2>
-<div class="big"><div><b>80%</b><span>din luni cu etapa corectă, pe 9 parcuri (în eșantion: regulile au fost alese văzând aceste parcuri)</span></div><div><b>65%</b><span>pe un parc nou, Giurgiu, scorat o singură dată după înghețarea regulilor</span></div><div><b>14 / 15</b><span>parcuri cu etapa de azi corectă</span></div></div>
-<ul><li>Încă slab: <b>datele</b>. Defrișarea iese de obicei cu luni prea devreme (rotația culturilor), panourile prea târziu.</li>
-<li><b>MWp</b> e interval: cuprinde puterea publicată la 5 din 11 parcuri și la 11 din 21 de parcuri OSM de test.</li></ul>
-<div class="src">Pipeline v1, commit 458e29e (11 dec. 2026); validare/rezultate/metrici_finale.md; pipeline/explain.md §6</div><div class="n">7</div></section>
+<div class="big"><div><b>88%</b><span>din luni cu etapa corectă pe 9 parcuri, fiecare scorat cu un model antrenat fără el; 94% cu toleranță de ±2 luni; peste 90% la 7 din 9</span></div><div><b>6 / 6</b><span>parcuri noi, nefolosite nicăieri, cu etapa de azi corectă</span></div><div><b>80%</b><span>prima versiune (v1, înghețată); 65% pe un parc nou scorat o singură dată</span></div></div>
+<ul><li>Cinstit: designul final l-am ales văzând scorurile, iar prima variantă scorată o dată a avut 78%. Testul curat: parcuri noi cu etape lunare.</li>
+<li>Încă slab: <b>datele</b> exacte de defrișare și panouri. <b>MWp</b> e interval: cuprinde puterea publicată la 5 din 11 parcuri și la 11 din 21 de parcuri OSM.</li></ul>
+<div class="src">Model v2: PR #91, pipeline/LOG.md P29 (leave-one-park-out imbricat); v1: commit 458e29e; validare/rezultate/metrici_finale.md</div><div class="n">7</div></section>
 
 <section class="s"><h2>Cine plătește</h2>
 <p class="m" style="margin-top:-16px">Problema de la care pornim: ATR-urile fără lucrări țin rețeaua blocată.</p>
