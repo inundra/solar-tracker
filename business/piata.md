@@ -8,7 +8,7 @@
 
 - Pe hârtie, România are **1.436 de ATR-uri** și **81.194 MW** aprobați, la **853 de titulari** distincți (după CUI) [1]. În 2026 s-au racordat **2.514 MW**, adică ~3% din ce e aprobat [2].
 - Ordinul ANRE 15/2026 face ca o parte din ATR-uri să cadă în jurul lui mai 2027 [3], dar testul e doar pe acte. Nimeni nu publică ce se construiește pe teren.
-- **Primul client propus: investitorii și echipele de M&A** (motivul e mai jos). Băncile și traderii vin după. ANRE/Transelectrica rămâne pilot neplătit, pentru credibilitate.
+- **Problema de la care pornim:** ATR-urile fără lucrări țin capacitate de rețea blocată. **Ordinea clienților:** 1. investitorii, echipele de M&A și traderii; 2. Transelectrica / ANRE, prin pilot neplătit, pentru credibilitate și pentru că ei pot elibera capacitatea; 3. băncile. Motivul pentru investitori ca prim client e mai jos.
 
 ## Cifrele pieței
 
@@ -21,7 +21,7 @@ Calculate din lista Guvernului cu titularii de ATR (aprilie–mai 2026), extras�
 | ≥ 10 MW (parcuri utilitare) | 701 | 78.281 |
 | ≥ 50 MW | 365 | 65.885 |
 
-- Titulari: 853 de CUI-uri distincte, 1.163 de nume distincte (aceeași firmă apare scrisă în mai multe feluri). README-ul spune „peste 1.000 de companii”; pentru pitch e mai sigur „peste 850 de companii”.
+- Titulari: 853 de CUI-uri distincte, 1.163 de nume distincte (aceeași firmă apare scrisă în mai multe feluri). În README, deck și site folosim 847 de companii, numărul din baza de date (`nr_companii`, după unificarea numelor).
 - Piața e fragmentată: primii 20 de titulari au 16% din MW, primii 100 au 47%.
 - Racordat în 2026 (până pe 20 august): 2.514 MW, dintre care 1.331 MW fotovoltaic, 663 MW stocare și 496 MW eolian. Transelectrica mai aștepta ~2.000 MW până la final de an [2].
 - Ritmul tranzacțiilor: PPC a cumpărat portofoliul EVRYO (629 MW în funcțiune, ~145 MW în dezvoltare) la ~700 mil. € [4]. Dezvoltatori ca Sol Renewables își vând public portofolii de sute de MW [5].

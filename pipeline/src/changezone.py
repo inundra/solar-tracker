@@ -78,14 +78,30 @@ def make(site: dict, by_year: dict[int, list[str]], p: dict, clf=None) -> dict:
     return {"type": "FeatureCollection", "features": out["features"]}
 
 
+def polygons(fc: dict | None) -> list:
+    """Every polygon of the zone: reduceToVectors gives Polygon and MultiPolygon features (MultiPolygons were dropped
+    until 2026-12-11, 60-91% of each park's zone area)."""
+    out = []
+    for f in (fc or {}).get("features", []):
+        g = f["geometry"]
+        out += [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"] if g["type"] == "MultiPolygon" else []
+    return out
+
+
+def area_ha(fc: dict | None) -> float:
+    """Zone area from its pixel counts (10 m pixels)."""
+    return sum(f["properties"].get("count", 0) for f in (fc or {}).get("features", [])) / 100
+
+
 def geometry(fc: dict | None):
     """ee.Geometry of the zone, or None when there is none."""
-    polys = [f["geometry"]["coordinates"] for f in (fc or {}).get("features", []) if f["geometry"]["type"] == "Polygon"]
+    polys = polygons(fc)
     if not polys:
         return None
     import ee
 
-    return ee.Geometry.MultiPolygon(polys)
+    # planar: painted geodesic, some zones filled most of the AOI (Isalnita 310 ha for a 22.5 ha zone, 2026-12-11)
+    return ee.Geometry.MultiPolygon(polys, None, False)
 
 
 def save(fc: dict, site_id: str, zone_dir: Path = ZONE_DIR) -> Path:

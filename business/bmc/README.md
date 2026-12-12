@@ -12,7 +12,7 @@ Imaginea e generată din [`canvas.html`](canvas.html) (se deschide în browser; 
 
 | Bloc | Ce punem |
 |---|---|
-| **Segmente de clienți** | 1. **Investitori și echipe de M&A** care cumpără SPV-uri cu ATR (primul client). 2. **Bănci** și consultanții lor tehnici, pentru proiectele finanțate în construcție. 3. **Traderi** de energie, pentru ritmul în care intră capacitate nouă (mai târziu). 4. **ANRE / Transelectrica**, ca pilot neplătit pentru credibilitate. |
+| **Segmente de clienți** | Pornim de la ATR-urile care blochează rețeaua. 1. **Investitori, echipe de M&A și traderi**: cine cumpără SPV-uri cu ATR (primul client) și cine vrea să știe câți MW intră efectiv în funcțiune. 2. **Transelectrica / ANRE**, ca pilot neplătit: credibilitate și capacitate de eliberat. 3. **Bănci** și consultanții lor tehnici, pentru proiectele finanțate în construcție. |
 | **Propunerea de valoare** | Pentru oricare dintre cele 1.436 de ATR-uri (81 GW pe hârtie): ce se vede pe teren, lună de lună din 2024, cu imaginea datată ca dovadă. Stadiu (`neînceput`, `în construcție`, `construit`, `nesigur`), data defrișării și a modulelor, MWp estimat ca interval, comparat cu MW din ATR. Legat de titular și CUI. Umple golul din Ordinul ANRE 15/2026: testul de acum e doar pe acte. |
 | **Canale** | Vânzare directă către echipele de M&A și de project finance (LinkedIn, recomandări, evenimente de energie). Raport PDF de dovezi pentru data room. Hartă web și API pentru clienții cu abonament. Pilotul ANRE/Transelectrica ca referință publică. |
 | **Relația cu clienții** | Screening la cerere, per tranzacție. Abonament lunar cu alertă când se schimbă stadiul. Un om verifică fiecare raport înainte de livrare (5–10 min / amplasament). |

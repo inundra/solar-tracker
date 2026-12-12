@@ -100,18 +100,19 @@ def fmt(v, spec=""):
 
 def table(rows: list[dict]) -> str:
     head = ("| park | role | stage acc | clearing err (days) | modules err (days) | MWp est [low, high] | MWp reported "
-            "| rel err | within ±8% | panel IoU | # clear obs | current stage | GT |")
-    lines = [head, "|" + "---|" * 13]
+            "| rel err | within ±8% | panel IoU | # clear obs | current stage | GT now | GT |")
+    lines = [head, "|" + "---|" * 14]
     for r in rows:
         m = r.get("mwp")
         lines.append(f"| {r['park']} | {r['role']} | {fmt(r.get('stage_acc'), '.0%')} | {fmt(r.get('clearing_err_days'))} "
                      f"| {fmt(r.get('modules_err_days'))} | {f'[{m['low']:.1f}, {m['high']:.1f}]' if m else '–'} "
                      f"| {fmt(r.get('reported_mwp'), '.2f')} | {fmt(r.get('mwp_rel_err'), '+.1%')} | {fmt(r.get('within_8pct'))} "
-                     f"| n/a | {r['clear_obs']} | {r['current_stage']} | {r['gt']} |")
+                     f"| n/a | {r['clear_obs']} | {r['current_stage']} | {r.get('gt_now', '–')} | {r['gt']} |")
     mean = lambda k: pd.Series([r.get(k) for r in rows], dtype=float).abs().mean()
     lines += ["", f"Means: stage acc {fmt(mean('stage_acc'), '.0%')}, |clearing err| {fmt(mean('clearing_err_days'), '.0f')} d, "
                   f"|modules err| {fmt(mean('modules_err_days'), '.0f')} d, |MWp rel err| {fmt(mean('mwp_rel_err'), '.1%')}. "
-                  f"Parks ending nesigur: {sum(r['current_stage'] == UNSURE for r in rows)}/{len(rows)}.",
+                  f"Parks ending nesigur: {sum(r['current_stage'] == UNSURE for r in rows)}/{len(rows)}. "
+                  f"Current stage = GT now (parcuri.csv stadiu_curent): {sum(r.get('gt_now') == r['current_stage'] for r in rows)}/{sum('gt_now' in r for r in rows)}.",
               "Panel IoU: n/a (the pipeline outputs panel fractions, not a panel polygon)."]
     return "\n".join(lines)
 
@@ -146,6 +147,9 @@ def main(argv=None, gt_dir: Path = GT_DIR, out_dir: Path = OUT_DIR) -> str:
         gt = months[months["parc_id"] == pid] if pid else months.iloc[0:0]
         gt_mwp = parks.loc[parks["parc_id"] == pid, "mwp"].dropna() if pid else pd.Series(dtype=str)
         reported = float(gt_mwp.iloc[0]) if len(gt_mwp) else s.get("reported_mwp")
+        now = parks.loc[parks["parc_id"] == pid, "stadiu_curent"].dropna() if pid and "stadiu_curent" in parks else pd.Series(dtype=str)
+        if len(now) and now.iloc[0] in GT_STAGE:
+            r["gt_now"] = GT_STAGE[now.iloc[0]]
         r["gt"] = (f"{len(gt)} months" if len(gt) else "no GT months") + ("" if pid else ", no parc_id")
         rows.append({**r, **score(out, gt, reported, rel_max)})
     flagged = flags(rows, rel_max, date_max)

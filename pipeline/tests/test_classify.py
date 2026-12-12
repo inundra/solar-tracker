@@ -41,7 +41,8 @@ def test_usable_drops_points_outside_own_park():
 
 def test_fraction_columns_in_schema_and_old_caches_load(tmp_path):
     fracs = [f"frac_{c}" for c in params.load()["classifier"]["classes"]]
-    assert extract.COLS[-2 * len(fracs):] == fracs + [f"zone_{f}" for f in fracs] and s2.FRAC == fracs
+    both = fracs + ["frac_p16"]
+    assert extract.COLS[-2 * len(both):] == both + [f"zone_{f}" for f in both] and s2.FRAC == fracs
     fc = {"features": [{"properties": {"sensor": "S2", "date": "2026-01-05", "system_index": "x", "clear_frac": 0.9,
                                        "csp_frac": 1.0, "frac_panel": 0.25, "frac_bare": 0.75}}]}
     df = extract.to_frame(fc, {"s2": {"min_clear_frac": 0.8}, "s1": {"baseline_days": 90, "min_cover_frac": 0.95}})

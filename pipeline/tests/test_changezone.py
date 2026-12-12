@@ -30,3 +30,31 @@ def test_zone_ee_small():
     s = {y: ids[:6] for y, ids in changezone.seasons(df, p).items() if y >= 2024}
     fc = changezone.make(sites.get("tismana_2"), s, p)
     assert fc["type"] == "FeatureCollection"
+
+
+def test_polygons_keeps_multipolygon_parts():
+    sq = lambda x: [[[x, 0], [x + 1, 0], [x + 1, 1], [x, 0]]]
+    fc = {"features": [{"geometry": {"type": "Polygon", "coordinates": sq(0)}},
+                       {"geometry": {"type": "MultiPolygon", "coordinates": [sq(2), sq(4)]}}]}
+    assert changezone.polygons(fc) == [sq(0), sq(2), sq(4)]
+    assert changezone.polygons(None) == []
+
+
+@pytest.mark.ee
+def test_painted_zone_area_matches_its_pixel_count():
+    """Painted geodesic, Isalnita's 22.5 ha zone covered 310 ha of the AOI (2026-12-11)."""
+    import ee
+
+    ee_client.init()
+    fc, site = changezone.load("isalnita"), sites.get("isalnita")
+    if not fc:
+        pytest.skip("no cached change zone")
+    painted = ee.Image(0).paint(ee.FeatureCollection([ee.Feature(changezone.geometry(fc))]), 1)
+    ha = painted.multiply(ee.Image.pixelArea()).divide(1e4).reduceRegion(
+        ee.Reducer.sum(), sites.aoi(site), 10, maxPixels=1e9).values().get(0).getInfo()
+    assert ha == pytest.approx(sum(f["properties"]["count"] for f in fc["features"]) * 0.01, rel=0.02)
+
+
+def test_area_ha_from_pixel_counts():
+    fc = {"features": [{"properties": {"count": 250}}, {"properties": {"count": 50}}]}
+    assert changezone.area_ha(fc) == 3.0 and changezone.area_ha(None) == 0

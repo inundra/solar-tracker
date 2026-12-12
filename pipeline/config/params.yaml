@@ -8,6 +8,7 @@ s2:
   clear_threshold: 0.60     # Cloud Score+ cs_cdf, from project README
   min_clear_frac: 0.80      # share of AOI pixels clear for a scene to count
   scale_m: 10
+  fetch_months: 12          # extract: one getInfo per this many months; use 1 with stage.panel_source p16 (4-class + P16 RF exceeded EE memory on a year at Isalnita, 3 months at Titu)
 
 s1:
   instrument_mode: IW
@@ -19,6 +20,7 @@ s1:
 stage:
   veg_drop: 0.40            # RELATIVE drop: veg <= (1 - veg_drop) x same-month median of earlier years (decided 2026-12-01)
   bare_min: 0.25            # was 0.50: unreachable while fractions cover fence + ~200 m buffer (decided 2026-12-01; tune in P11)
+  zone_min_ha: 10           # change zone smaller than this -> whole outline (P18: recent parks got 0.2-6.5 ha zones; 7 tuned parks all >= 16 ha; decided 2026-12-11)
   panel_min: 0.10           # was 0.20: Titu's built 2026 leaf-on median is 0.12; max no-panel peak-season median 0.091 (P12d, in-sample, decided 2026-12-09)
   built_frac: 0.90          # of final panel plateau
   plateau_growth: 0.15      # plateau is final only if its last window_days median grew <= this share over the window before (0.10 until 2026-12-09: Văcărești autumn swing +12%, in-sample)
@@ -27,12 +29,14 @@ stage:
   min_obs_window: 2         # fewer clear S2 obs than this in the window → candidate for nesigur
   peak_months: [5, 6, 7, 8] # a clearing counts only if vegetation stays down through the next one of these (crop rotation, decided 2026-12-09)
   max_lead_days: 548        # a clearing more than this before the modules date is farming, not works (18 months, prior; P12 Titu, 2026-12-09)
+  panel_source: rf4         # rf4 = frac_panel of the 4-class RF; p16 = frac_p16 of the P16 detector (P16 step 10 test)
 
 mwp:
   density_mwp_per_ha: null  # not set by hand: src/mwp.py fits it per park from the OTHER parks' reported_mwp (P8)
   dc_ac_ratio: [1.10, 1.40]
   area_months: [4, 5, 6, 7, 8, 9, 10]  # panel area only from leaf-on scenes: Nov-Mar scenes misread panels (P12, decided 2026-12-08)
   target_rel_error: 0.08    # ±8% goal from README; also widens each end of the density interval
+  density_model: quantile   # quantile = density_quantiles of the other parks' MWp/ha; log_area = fit a + b ln(mask ha) (P21a)
   density_quantiles: [0.25, 0.75]  # density interval = these quantiles of the other parks' MWp/ha, not min-max (decided 2026-12-08)
   area_mask: p16            # p16 = OSM + hand detector masks (data/p16/panelmask, decided 2026-12-10, P16 step 7); rf4 = 4-class masks (data/panelmask)
 
@@ -40,6 +44,7 @@ panel_mask:                 # src/panelmask.py: per-pixel vote over a year of cl
   months_back: 12
   min_share: 0.5            # pixel is panel if classed panel in >= this share of its clear scenes; tune leave-one-park-out
   min_obs: 6                # clear scenes a pixel (and the window) needs
+  from_modules: true        # P12e: `osmpanels mask` window starts at the stage modules date (P16 step 11 test; OSM test parks have no stage series)
 
 classifier:
   trees: 200
