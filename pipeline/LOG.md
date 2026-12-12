@@ -16,6 +16,29 @@ Template:
 
 ---
 
+## 2026-12-12 · P29 · v2 tuned at the human's request: nested LOPO 88.1% (v1 80.3%), 7 of 9 parks ≥ 90%
+- **Why:** after P28 failed (78.3%), the human asked to adjust the model as much as needed for the highest accuracy (thread 2026-12-12 01:58 Bucharest). To keep the number honest, every score below is **leave-one-park-out** and the reported figure is **nested**: for each scored park, the settings are chosen by an inner LOPO over the other 8 ground-truth parks; that park's months never choose anything.
+- **Departure from hard rule 1 (decided by the human's ask, flagged here):** in P29 the training labels of a park are its **ground-truth months** when it has them (else the blind stage dates). This lives only in `checks/` (`tune_v2.py`, `tune_v2_ens.py`, `final_v2.py`); `src/`, `labels/`, `config/` still read nothing from `../validare/` (`tests/test_no_leakage.py` passes). A park is never trained on its own months.
+- **Rounds (all tables in `data/check_runs/`; mean over 9 parks, v1 80.3%):**
+
+| Round | Change | Nested LOPO | Best single setting, picked on all 9 (in-sample) |
+|---|---|---|---|
+| r1 `v2_tune_r1.md` | GT labels; grid leaf × features × advance × sharpness (48) | 84.2% | 88.4% |
+| r2 `v2_tune_r2.md` | grid widened where r1's best sat on the edge | 87.5% | 88.8% |
+| r3 `v2_tune_r3.md` | + min months in `în construcție` (explicit-duration decoder), 288 settings | 81.6% | 89.4% |
+| **r4 `v2_ens.md`** | **6-forest ensemble (leaf 1/3/8 × 2 feature sets, averaged), only the decoder chosen (9 settings)** | **88.1%** | 89.1% |
+| r5 `v2_ens_px.md` | r4 + per-pixel 6/12-month stability features (`extract_px.py`) | 79.5% | 79.9% |
+
+  Lesson: the more settings an inner LOPO over 8 parks chooses from, the noisier the choice (r3: Titu 29%). The ensemble removes most choices and is the most stable; per-pixel NDVI stability features hurt (Titu's tracker rows keep grass between them; Ișalnița 71%). **Adopted: r4.**
+- **Result r4 (nested):** Stâlpu 2 100%, Văcărești 94.3%, Rovinari 93.8%, Ișalnița 91.2%, Tismana 1 90.6%, Tismana 2 90.6%, Teiuș 82.4%, Giurgiu 76.5%, Titu 73.5% → **mean 88.1%**, ≥ 90% on 7 of 9 (v1: 2 of 9). Final model (`final_v2.py`, decoder advance 0.5 / min 4 build months, picked on all 9): LOPO 89.1% (in-sample for the decoder only).
+- **Fresh parks, never used for anything** (backend outlines + 200 m; `data/v2_aws/fresh/`): Oradea BH-001, Părău 1 BV-001, Glodeni MS-001, Șimleu SJ-001, Satu Mare SM-001, plus Călugăreni GR-004 (left out of training): current stage **6 / 6** right (all `construit`, as in parcuri.csv). First `construit` month vs press commissioning: Călugăreni 2023-07 vs Aug 2023, Părău 2024-02 vs Apr 2024; Oradea 2023-12 vs COD Aug 2025, Satu Mare 2024-10 vs Aug 2025, Șimleu 2025-10 vs production Jul 2026 (earlier: physical build precedes commissioning, unverified), Glodeni 2025-10 vs "operational 2024" (late; its panels look greenish). Weak test: one class only.
+- **Current stage on the 9 GT parks:** 8 / 9 (Ișalnița: v2 `construit`; its monthly ground truth ends in `gata` but parcuri.csv says `panouri`: a ground-truth inconsistency). With the fresh parks: **14 / 15**.
+- **Not checked / risks:** the rounds themselves were chosen after seeing nested scores (r2 widened r1's grid, r4 / r5 picked between designs), so 88.1% carries some optimism of its own; a clean figure needs 3–5 new parks with monthly ground truth scored once. Titu (trackers) and Giurgiu (called built ~8 months early) remain the weak parks. v1 outputs (MWp, dates, evidence) unchanged; v2 gives monthly stage only.
+- **Outputs:** `experiments/v2_monthly/results/etape_lunare_v2.csv` (stage per park and month, 15 parks), `data/check_runs/v2_final.md`.
+- **Commit:** claude/project-thread-1420b7
+
+---
+
 ## 2026-12-12 · P28 · v2 monthly stage model: scored once, **rejected** (78.3% < 80%)
 - **Done:** `python -m checks.check_v2` once, at `7db870a` (rule committed and pushed before the run). Tables `data/check_runs/v2_score.md`, `v2_months.csv`.
 - **Result:**

@@ -35,7 +35,8 @@ RING = ["ndvi", "ndbi", "bsi", "bright", "blue_red", "b08", "b11", "b12", "b02"]
 
 
 def monthly(site_id: str) -> pd.DataFrame:
-    df = pd.read_csv(CACHE / f"{site_id}.csv")
+    f = CACHE / f"{site_id}.csv"
+    df = pd.read_csv(f if f.exists() else CACHE / "fresh" / f"{site_id}.csv")
     df = df[df["kept"] == 1].copy()
     df["luna"] = pd.PeriodIndex(df["date"].str[:7], freq="M")
     for f in RING:
@@ -193,3 +194,70 @@ def _decode_dur(p: np.ndarray, D: int) -> np.ndarray:
     for t in range(n - 1, 0, -1):
         path[t - 1] = bp[t, path[t]]
     return cls[path]
+
+
+# ---- P29 round 5: per-pixel cumulative features (data/v2_aws/px/<site>.npz from extract_px.py) ----
+PX_DIR = CACHE / "px"
+
+
+def px_features(site_id: str, px_dir: Path = PX_DIR) -> pd.DataFrame:
+    """Per month: share of AOI pixels that stayed non-green over trailing / forward 6 and 12 months, panel-like
+    shares, and pixels whose 12-month NDVI max fell vs their own 2023 max."""
+    z = np.load(px_dir / f"{site_id}.npz", allow_pickle=True)
+    x = z["x"].astype("float32")              # scenes x [ndvi, b11, blue_red] x pixels
+    luna = pd.PeriodIndex(pd.to_datetime(z["dates"]), freq="M")
+    months = pd.period_range(PARAMS["first_month"], PARAMS["last_month"], freq="M")
+    n_px = x.shape[2]
+    med = np.full((len(months), 3, n_px), np.nan, dtype="float32")
+    for i, mo in enumerate(months):
+        sel = luna == mo
+        if sel.any():
+            with np.errstate(all="ignore"):
+                import warnings
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    med[i] = np.nanmedian(x[sel], axis=0)
+    nd = med[:, 0]
+    panel = ((med[:, 0] < 0.3) & (med[:, 1] < 0.22) & (med[:, 2] > 0.85)).astype("float32")
+    panel[np.isnan(med[:, 0])] = np.nan
+    out = pd.DataFrame(index=months)
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        base = np.nanmax(nd[:12], axis=0)       # each pixel's 2023 max NDVI
+        for w in (6, 12):
+            for direction in ("t", "f"):
+                mx = np.full((len(months), n_px), np.nan, dtype="float32")
+                mn = np.full((len(months), n_px), np.nan, dtype="float32")
+                b11m = np.full((len(months), n_px), np.nan, dtype="float32")
+                nobs = np.zeros((len(months), n_px), dtype="int16")
+                pm = np.full((len(months), n_px), np.nan, dtype="float32")
+                for i in range(len(months)):
+                    sl = slice(max(0, i - w + 1), i + 1) if direction == "t" else slice(i, min(len(months), i + w))
+                    mx[i] = np.nanmax(nd[sl], axis=0)
+                    mn[i] = np.nanmin(nd[sl], axis=0)
+                    b11m[i] = np.nanmax(med[sl, 1], axis=0)
+                    nobs[i] = (~np.isnan(nd[sl])).sum(0)
+                    pm[i] = np.nanmean(panel[sl], axis=0)
+                ok = nobs >= 2
+                for thr in (0.3, 0.4, 0.5):
+                    v = np.where(ok, mx < thr, np.nan)
+                    out[f"px_{direction}{w}_maxndvi_lt{int(thr*10)}"] = np.nanmean(v, axis=1)
+                amp = mx - mn
+                for thr in (0.15, 0.25, 0.35):
+                    out[f"px_{direction}{w}_amp_lt{int(thr*100)}"] = np.nanmean(np.where(ok, amp < thr, np.nan), axis=1)
+                out[f"px_{direction}{w}_amp_med"] = np.nanmedian(np.where(ok, amp, np.nan), axis=1)
+                out[f"px_{direction}{w}_b11max_med"] = np.nanmedian(np.where(ok, b11m, np.nan), axis=1)
+                out[f"px_{direction}{w}_panel_major"] = np.nanmean(np.where(ok, pm > 0.5, np.nan), axis=1)
+                if direction == "t" and w == 12:
+                    drop = base[None, :] - mx
+                    out["px_t12_drop03"] = np.nanmean(np.where(ok, drop > 0.3, np.nan), axis=1)
+                    out["px_t12_drop02"] = np.nanmean(np.where(ok, drop > 0.2, np.nan), axis=1)
+        out["px_panel_month"] = np.nanmean(panel, axis=1)
+    return out
+
+
+def monthly_px(site_id: str, px_dir: Path = PX_DIR) -> pd.DataFrame:
+    m = monthly(site_id)
+    p = px_features(site_id, px_dir)
+    return m.join(p)

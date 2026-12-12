@@ -5,6 +5,7 @@ Only the decoder (advance, min build months) is chosen, by nested leave-one-park
 Usage (in pipeline/): python -m checks.tune_v2_ens  -> data/check_runs/v2_ens.md
 """
 import itertools
+import os
 import sys
 from pathlib import Path
 
@@ -31,7 +32,7 @@ def build():
     sites = sorted(p.stem for p in mv.CACHE.glob("*.csv") if p.stem not in tv.EXCL_PREBUILT)
     T, Y = {}, {}
     for s in sites:
-        m = mv.monthly(s)
+        m = mv.monthly_px(s) if os.environ.get("V2_PX") else mv.monthly(s)
         if s in gts:
             g = gt[gt["parc_id"] == ids[s]].set_index("luna")["stadiu"].map(tv.MAP)
             m["y"] = g.reindex(m.index).values
