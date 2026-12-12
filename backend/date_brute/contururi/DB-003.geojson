@@ -1,0 +1,1 @@
+{"type": "FeatureCollection", "features": [{"type": "Feature", "properties": {"parc_id": "DB-003", "sursa": "trasat manual pe imaginea Sentinel-2 (modelul nu are încă ce să vadă: terenul abia e pregătit)"}, "geometry": {"type": "Polygon", "coordinates": [[[25.6942, 44.7444], [25.7258, 44.7444], [25.7258, 44.7624], [25.6942, 44.7624], [25.6942, 44.7444]]]}}]}

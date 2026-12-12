@@ -19,8 +19,17 @@ port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
 if not (APP / "json" / "parcuri.json").exists():
     sys.exit("Lipsește pachetul de date (backend/web/app/json/). Rulați python backend/src/exporta_demo.py.")
 
-handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(APP))
-handler.log_message = lambda *a: None
+class FaraCache(http.server.SimpleHTTPRequestHandler):
+    """Browserul cere mereu fișierele din nou, ca după un git pull să se vadă imediat datele noi (Safari ține mult în cache)."""
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
+    def log_message(self, *a):
+        pass
+
+
+handler = functools.partial(FaraCache, directory=str(APP))
 server = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
 url = f"http://localhost:{port}/"
 print(f"MWitness demo: {url}  (Ctrl+C oprește)")

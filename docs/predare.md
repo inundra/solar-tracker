@@ -11,7 +11,7 @@ Lista de mai jos se bifează joi seara și vineri dimineață. Ce e marcat **[om
 | Repo-ul | <https://github.com/inundra/solar-tracker>, ramura `main` (tag `predare-2026-12-11`) | Alexandru | `main` înghețat joi seara; tag-ul pus vineri dimineață |
 | Pitch deck-ul (PDF) | `business/pitch/` + linkul din formularul de predare | Business | PDF exportat joi seara |
 | Video-ul demo (2–3 min) | link în `business/video/README.md` (fișierul nu intră în repo) | Business | linkul merge dintr-o fereastră privată |
-| Demo-ul live | laptopul de prezentare, `docker compose -f backend/docker-compose.yml up --build` | Date/Backend | pornit o dată joi, cu internet (vezi `docs/demo.md`) |
+| Demo-ul live | laptopul de prezentare, `python backend/demo.py` (merge fără internet și fără Docker) | Date/Backend | pornit o dată înainte, vezi `docs/demo.md` |
 | Metricile finale | `validare/rezultate/metrici_finale.md` | Setul de adevăr + Pipeline | cifrele din deck sunt aceleași cu cele din fișier |
 
 Ora-limită și formularul de predare: **[om]** de completat de Alexandru din anunțul organizatorilor Rospin.
@@ -24,7 +24,7 @@ Ora-limită și formularul de predare: **[om]** de completat de Alexandru din an
 - [ ] Rezervele pregătite:
   - [ ] deck-ul în PDF;
   - [ ] video-ul demo;
-  - [ ] capturi de ecran cu harta națională, pagina parcului de test (Titu, `#parc/DB-001`) și raportul de dovezi, puse lângă PDF.
+  - [x] capturi de ecran cu harta și pagina parcului de test (Titu, `#parc-DB-001`), în `business/pitch/img/`.
 - [ ] Laptopul de prezentare: demo pornit o dată, fiecare link din scenariu deschis o dată (cache), încărcătorul în geantă.
 
 ## Vineri, 11 decembrie
