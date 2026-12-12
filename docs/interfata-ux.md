@@ -72,6 +72,6 @@ Probleme de date (nu de interfață), de corectat de echipa de validare:
 După modelul TZ-SAM: fundal din satelit, puncte simple, conturul real la zoom.
 
 - **Fundal:** mozaic Sentinel-2 de vară peste toată țara (`backend/src/mozaic_romania.py` → `web/app/harta/satelit.webp`, 250 m/pixel), peste relieful Copernicus DEM (`relief_romania.py`). Ambele merg fără internet. Când e internet, peste ele se pune Esri World Imagery, pentru detaliu la zoom mare. Totul e întunecat cu un filtru, ca să rămână în tonul interfeței.
-- **Parcuri:** un singur galben solar. Plin = construit, inel = șantier sau neînceput. Etapa exactă apare la hover, împreună cu ultima imagine Sentinel-2.
+- **Parcuri:** un singur galben solar. Plin = construit, inel = în construcție sau neînceput (aceleași trei grupuri ca pe pagina Parcuri și în pipeline: construit 20, în construcție 4, neînceput 6). Etapa exactă apare la hover, împreună cu ultima imagine Sentinel-2.
 - **La zoom ≥ 11:** conturul real al parcului, galben (`backend/src/geometrii_parcuri.py` → `json/geometrii.json`), iar fără internet și decupajul Sentinel-2 al parcului, pus exact pe locul lui.
 - **Căutare pe hartă:** bara de sus caută locuri, județe, firme și parcuri și duce harta acolo.
