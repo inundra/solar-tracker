@@ -10,14 +10,19 @@ Toate răspunsurile sunt doar citire. Geometriile sunt GeoJSON în WGS84.
 
 from __future__ import annotations
 
+import csv
+import io
+import json
 import os
 import re
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
+from typing import Literal
 
 import psycopg
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, PlainTextResponse, RedirectResponse
+from fastapi.responses import FileResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from psycopg.rows import dict_row
 
@@ -27,6 +32,145 @@ from db import BACKEND, REPO, citeste_env
 
 HARTA = BACKEND / "web" / "harta.html"
 ID_SIGUR = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
+# Pâlnia de la aviz la racordare (cifrele ANRE din 1 nov. 2026 și Transelectrica), cu sursele; prima treaptă din bază.
+PALNIE = BACKEND / "date_brute" / "palnie_anre_2026-11-01.json"
+
+# --- radarul de termene ANRE (migrările 004 și 006, docs/decizii/2026-12-09_radar-termene.md) ---
+# Semnalele, în ordinea în care le decide v_radar_termene (anulat bate construit, care bate restul).
+SEMNALE = ("anulat", "construit", "pif_depasit_dar_cfd", "pif_depasit_neverificat", "pif_depasit_santier",
+           "pif_depasit_teren_gol", "in_termen", "termen_alta_sursa", "alta_sursa_depasita", "fara_pif")
+# Ordinea rândurilor, alta decât cea de mai sus: întâi ce cere atenție (ORDINE_RADAR), apoi firmele cu cele mai multe
+# date (CAMPURI_COMPLET: CUI-ul și cele 6 date ANAF, oricâți MW ar avea), apoi MW descrescător și id-ul, ca ordinea să
+# fie stabilă. Aceeași în /api/radar, în /api/radar.csv și pe pagină (app.js, ordineRadar; testul o compară).
+ORDINE_RADAR = ("pif_depasit_dar_cfd", "pif_depasit_neverificat", "pif_depasit_santier", "pif_depasit_teren_gol",
+                "alta_sursa_depasita", "termen_alta_sursa", "in_termen", "fara_pif", "construit", "anulat")
+CAMPURI_COMPLET = ("cui", "firma_stare", "firma_infiintata", "an_bilant", "firma_salariati", "firma_cifra_afaceri",
+                   "firma_active")
+# câte dintre CAMPURI_COMPLET are rândul; un text gol nu contează (ca în app.js)
+SQL_COMPLET = " + ".join(f"(nullif({k}::text, '') IS NOT NULL)::int" for k in CAMPURI_COMPLET)
+# "" = toate semnalele, ca opțiunea „Toate semnalele” din formularul paginii
+Semnal = Literal["", "anulat", "construit", "pif_depasit_dar_cfd", "pif_depasit_neverificat", "pif_depasit_santier",
+                 "pif_depasit_teren_gol", "in_termen", "termen_alta_sursa", "alta_sursa_depasita", "fara_pif"]
+TERMEN, TERMEN_PRELUNGIT = "anre_15_2026_art_v", "anre_15_2026_art_v_prelungit"
+# Garanția de 30 EUR/kW la cererea autorizației de înființare: beneficiarii CfD nu o depun. Un ATR e „cu CfD” când are
+# o dată țintă CfD în pif_alte_surse (tip cfd_data_tinta); în radar asta înseamnă data_cfd nenul. Suma rămâne în date
+# și în CSV, iar pagina arată nota în locul ei.
+NOTA_GARANTIE_CFD = "beneficiarii CfD sunt scutiți (Ordinul ANRE 16/2026, după CMS, 28.05.2026)"
+# data țintă CfD a unui rând din v_atr, la fel ca data_cfd din v_radar_termene (migrarea 006)
+SQL_DATA_CFD = ("(SELECT max(p.data) FROM pif_alte_surse p WHERE p.atr_id = v_atr.id"
+                " AND p.tip_sursa = 'cfd_data_tinta') AS data_cfd")
+
+
+def nota_garantie(r: dict) -> str | None:
+    """Nota despre garanția unui ATR: textul scutirii CfD sau None (atunci se aplică suma)."""
+    return NOTA_GARANTIE_CFD if r["data_cfd"] is not None else None
+
+
+# Coloanele unui rând din radar (răspunsul JSON și pachetul demo).
+# Coloanele firmei (migrarea 007, date ANAF) sunt la final, ca un radar.json vechi să se citească la fel;
+# garantie_nota nu e în vedere: o calculează nota_garantie().
+CAMPURI_RADAR = ("id", "titular", "cui", "judet", "mw", "numar", "data_atr", "operator", "semnal", "zile_depasire",
+                 "pif_text", "stare_pif", "data_pif", "regula", "etapa", "stare_teren", "sursa_teren", "parc_id",
+                 "detectie_id", "data_cfd", "mw_cfd", "alte_surse", "conflict_surse",
+                 "firma_infiintata", "firma_salariati", "firma_cifra_afaceri", "an_bilant", "firma_stare",
+                 "garantie_ai_eur", "firma_active", "garantie_nota")
+# Firmele din firme_anaf (migrarea 007), pentru /api/firme și json/firme.json. den_caen_registru nu e o coloană:
+# vine din SQL_FIRME.
+CAMPURI_FIRMA = ("cui", "gasit_registru", "denumire", "data_inregistrare", "cod_caen", "den_caen_registru", "stare",
+                 "stare_text", "judet_sediu", "an_bilant", "cifra_afaceri", "salariati", "profit_net", "active",
+                 "caen_bilant", "den_caen", "descarcat_la")
+# Registrul TVA dă doar codul CAEN, fără descriere. Descrierea e textul ANAF al aceluiași cod din bilanțurile pe 2025,
+# care folosesc deja nomenclatorul nou (CAEN Rev.3, ca registrul); cele pe 2024 au încă textele vechi (Rev.2), deci
+# nu le folosim. În cache-ul din 11.12.2026 fiecare cod are un singur text pe 2025. Cod fără bilanț 2025 → NULL.
+SQL_FIRME = ("WITH caen_2025 AS (SELECT caen_bilant, min(den_caen) AS den_caen FROM firme_anaf"
+             " WHERE an_bilant = 2025 AND caen_bilant IS NOT NULL GROUP BY caen_bilant) SELECT "
+             + ", ".join("n.den_caen AS den_caen_registru" if k == "den_caen_registru" else f"f.{k}"
+                         for k in CAMPURI_FIRMA)
+             + ", f.sursa FROM firme_anaf f LEFT JOIN caen_2025 n ON n.caen_bilant = f.cod_caen")
+# Coloanele CSV-ului: codurile, plus texte de citit, ca fișierul trimis mai departe să nu piardă nuanțele.
+# Coloanele din alte surse (migrarea 006) și garanția sunt la final, ca vechile coloane să rămână pe aceleași poziții.
+CAMPURI_CSV = ("titular", "cui", "judet", "mw", "numar_atr", "data_atr", "operator", "semnal", "semnal_text",
+               "zile_depasire", "pif_text", "stare_pif", "data_pif", "regula", "regula_text", "etapa",
+               "termen_estimat", "termen_confirmat", "pe_teren", "stare_teren", "sursa_teren", "id",
+               "data_cfd", "mw_cfd", "alte_surse", "conflict_surse", "garantie_ai_eur", "garantie_nota")
+ETICHETE_RADAR = {
+    # etichetele fixe (cartonașele, lista „Semnal”, CSV-ul); pe rânduri, pagina face din ele texte cu cifrele
+    # rândului (app.js, textSemnal), cu eticheta fixă când lipsește un câmp
+    "semnal": {
+        "anulat": "Anulat",
+        "construit": "Construit",
+        "pif_depasit_neverificat": "Termen trecut, teren neverificat",
+        "pif_depasit_santier": "Termen trecut, dar șantierul e pornit",
+        "pif_depasit_teren_gol": "Termen trecut, teren gol",
+        "pif_depasit_dar_cfd": "Termene care se contrazic",
+        "fara_pif": "Rețea rezervată, fără niciun termen public",
+        "in_termen": "În termen",
+        "termen_alta_sursa": "Termen anunțat în afara listei",
+        "alta_sursa_depasita": "Termen anunțat și trecut",
+    },
+    # datele din alte surse decât lista (migrarea 006): mereu cu tipul și linkul lor
+    "tip_sursa": {
+        "cfd_data_tinta": "CfD",
+        "declaratie_companie": "anunțat de firmă",
+        "pus_sub_tensiune": "pus sub tensiune parțial",
+    },
+    "regula": {
+        "contract": "contract existent: termenul general (art. V)",
+        "doar_atr": "regulă diferită: fără contract încă",
+        "necunoscut": "nu știm: etapa lipsește din listă",
+    },
+    # „fără șantier legat” înseamnă că n-am legat încă nimic de ATR, nu că nu s-a construit nimic
+    "teren": {
+        "fara_santier_legat": "neverificat pe teren",
+        "teren_gol": "teren gol",
+        "santier": "șantier",
+        "panouri": "panouri montate",
+        "gata": "gata",
+        "nesigur": "nori, fără verdict",
+    },
+    "sursa_teren": {"detectie": "detecție din satelit", "setul_de_adevar": "verificat de echipă (setul de adevăr)"},
+}
+
+
+def numar_ro(x) -> str:
+    """Număr cu virgulă zecimală, fără zerouri la coadă (770.980 → „770,98”), cum îl citește Excel în română."""
+    if x is None:
+        return ""
+    s = f"{x:f}" if isinstance(x, Decimal) else str(x)
+    if "." in s:
+        s = s.rstrip("0").rstrip(".")
+    return s.replace(".", ",")
+
+
+def alte_surse_text(r: dict) -> str:
+    """Datele din alte surse ale unui rând, de citit în Excel: „CfD: 2028-09-15 (zi), 520 din 1043,7 MW, <link>”,
+    despărțite de „ | ”. MW-ul sursei e arătat față de MW-ul ATR-ului: un CfD acoperă doar o parte din ATR."""
+    e = ETICHETE_RADAR["tip_sursa"]
+    return " | ".join(
+        f"{e.get(s['tip'], s['tip'])}: {s['data']} ({s['precizie']}), "
+        + (f"{numar_ro(s['mw'])} din {numar_ro(r['mw'])} MW, " if s["mw"] is not None else "") + s["url"]
+        for s in r["alte_surse"] or [])
+
+
+def csv_radar(randuri: list[dict], termen: dict | None) -> str:
+    """CSV-ul radarului: separator „;” și virgulă zecimală (Excel în română), cu BOM ca să se vadă diacriticele.
+    Aceleași coloane și valori ca descărcarea din pagină (web/app/app.js, csvRadar)."""
+    e = ETICHETE_RADAR
+    iesire = io.StringIO()
+    w = csv.writer(iesire, delimiter=";", lineterminator="\r\n")
+    w.writerow(CAMPURI_CSV)
+    for r in randuri:
+        contract = r["regula"] == "contract" and termen
+        w.writerow([
+            r["titular"], r["cui"], r["judet"], numar_ro(r["mw"]), r["numar"], r["data_atr"], r["operator"],
+            r["semnal"], e["semnal"][r["semnal"]], r["zile_depasire"], r["pif_text"], r["stare_pif"], r["data_pif"],
+            r["regula"], e["regula"][r["regula"]], r["etapa"],
+            termen["data"] if contract else None, ("da" if termen["confirmat"] else "nu") if contract else None,
+            e["teren"].get(r["stare_teren"], r["stare_teren"]), r["stare_teren"], r["sursa_teren"], r["id"],
+            r["data_cfd"], numar_ro(r["mw_cfd"]), alte_surse_text(r), "da" if r["conflict_surse"] else "nu",
+            numar_ro(r["garantie_ai_eur"]), r["garantie_nota"],
+        ])
+    return "﻿" + iesire.getvalue()
 
 
 def folder_timelapse() -> Path | None:
@@ -228,7 +372,10 @@ def creeaza_app(dsn: str | None = None) -> FastAPI:
             "SELECT id, numar, data_atr, titular, cui, judet, judet_nume, judete_secundare, mw, operator, etapa,"
             " data_pif, pif_text, stare_pif, an_pif, tehnologie, reparat,"
             " localitate, sursa, detectie_id, stare_teren, stadiu_produs, mwp_detectat, data_defrisare, data_module,"
-            f" candidati FROM v_atr WHERE {filtru} ORDER BY mw DESC, id LIMIT %(limit)s OFFSET %(offset)s", params)
+            f" candidati, {SQL_DATA_CFD} FROM v_atr WHERE {filtru} ORDER BY mw DESC, id LIMIT %(limit)s OFFSET %(offset)s",
+            params)
+        for r in randuri:
+            r["garantie_nota"] = nota_garantie(r)
         return {"total": total["n"], "mw_total": total["mw"], "rezultate": randuri}
 
     @app.get("/api/companii/{cui}", summary="O companie (după CUI) și toate ATR-urile ei")
@@ -236,9 +383,83 @@ def creeaza_app(dsn: str | None = None) -> FastAPI:
         cui = cui.upper().removeprefix("RO").strip()
         c = unul("SELECT * FROM companii WHERE cui = %s", (cui,), f"Nu există compania cu CUI {cui}")
         c["atr"] = interogare(
-            "SELECT id, numar, data_atr, judet, mw, etapa, data_pif, tehnologie, detectie_id, stare_teren, stadiu_produs"
-            " FROM v_atr WHERE cui = %s ORDER BY mw DESC", (cui,))
+            "SELECT id, numar, data_atr, judet, mw, etapa, data_pif, tehnologie, detectie_id, stare_teren, stadiu_produs,"
+            f" {SQL_DATA_CFD} FROM v_atr WHERE cui = %s ORDER BY mw DESC", (cui,))
+        for a in c["atr"]:
+            a["garantie_nota"] = nota_garantie(a)
+        # datele publice ANAF ale firmei (migrarea 007); None = nu am găsit date ANAF
+        anaf = interogare(f"{SQL_FIRME} WHERE f.cui = %s", (cui,))
+        c["anaf"] = anaf[0] if anaf else None
+        # garanția estimată la cererea autorizației de înființare: 30 EUR/kW, pentru ATR-urile peste 1 MW fără CfD;
+        # garantie_nota spune când o parte (sau toate) sunt scutite
+        peste_1 = [a for a in c["atr"] if a["mw"] > 1]
+        c["garantie_ai_eur"] = sum(a["mw"] for a in peste_1 if not a["garantie_nota"]) * 30000
+        c["garantie_nota"] = NOTA_GARANTIE_CFD if any(a["garantie_nota"] for a in peste_1) else None
         return c
+
+    @app.get("/api/firme", summary="Firmele care dețin ATR-uri, cu datele publice ANAF (registrul TVA și ultimul bilanț)")
+    def firme():
+        randuri = interogare(f"{SQL_FIRME} ORDER BY f.cui")
+        # sursa e aceeași pe toate rândurile (un singur import): o dăm o singură dată
+        sursa = {r.pop("sursa") for r in randuri}
+        return {"sursa": sursa.pop() if len(sursa) == 1 else None, "total": len(randuri), "firme": randuri}
+
+    def radar_din_baza(judet: str | None, cui: str | None, semnal: str | None, mw_min: float,
+                       limit: int | None, offset: int) -> dict:
+        """Termenul, totalurile și rândurile radarului, citite într-o singură tranzacție, ca „azi” să fie același
+        în toate interogările (azi_ro() se calculează din now(), adică ora de început a tranzacției)."""
+        filtru = ("(%(j)s::text IS NULL OR judet = %(j)s) AND (%(cui)s::text IS NULL OR cui = %(cui)s)"
+                  " AND mw >= %(mw_min)s::numeric")
+        cu_semnal = f"{filtru} AND (%(s)s::text IS NULL OR semnal = %(s)s)"
+        cui = (cui or "").strip()
+        # doar un câmp gol înseamnă „fără filtru”; „RO” singur nu se potrivește cu nimic, ca la /api/atr
+        params = {"j": (judet or "").strip().upper() or None,
+                  "cui": cui.upper().removeprefix("RO").strip() if cui else None,
+                  "s": semnal or None, "mw_min": mw_min, "limit": limit, "offset": offset,
+                  "ordine": list(ORDINE_RADAR)}
+        with conexiune() as conn:
+            termene = {t["cheie"]: t for t in conn.execute(
+                "SELECT cheie, data, confirmat, descriere, sursa, data - azi_ro() AS zile_ramase FROM termene_legale"
+                " WHERE cheie IN (%s, %s)", (TERMEN, TERMEN_PRELUNGIT)).fetchall()}
+            azi = conn.execute("SELECT azi_ro() AS azi").fetchone()["azi"]
+            pe_semnal = {s: {"n": 0, "mw": 0} for s in SEMNALE}
+            for r in conn.execute(f"SELECT semnal, count(*) AS n, sum(mw) AS mw FROM v_radar_termene WHERE {filtru}"
+                                  " GROUP BY semnal", params).fetchall():
+                pe_semnal[r["semnal"]] = {"n": r["n"], "mw": r["mw"]}
+            total = conn.execute(f"SELECT count(*) AS n, coalesce(sum(mw), 0) AS mw FROM v_radar_termene"
+                                 f" WHERE {cu_semnal}", params).fetchone()
+            randuri = conn.execute(
+                f"SELECT {', '.join(k for k in CAMPURI_RADAR if k != 'garantie_nota')} FROM v_radar_termene"
+                f" WHERE {cu_semnal} ORDER BY array_position(%(ordine)s::text[], semnal), ({SQL_COMPLET}) DESC, mw DESC, id"
+                " LIMIT %(limit)s OFFSET %(offset)s", params).fetchall()
+        for r in randuri:
+            r["garantie_nota"] = nota_garantie(r)
+        return {"termen": termene.get(TERMEN), "termen_prelungit": termene.get(TERMEN_PRELUNGIT), "calculat_la": azi,
+                "total": total["n"], "mw_total": total["mw"], "pe_semnal": pe_semnal, "rezultate": randuri}
+
+    @app.get("/api/palnie", summary="Pâlnia de la aviz la racordare: cifrele ANRE (1 nov. 2026) și racordările din 2026")
+    def palnie():
+        # treptele vin toate din fișier; doar nota despre lista Guvernului se calculează din bază, cu ATR-urile
+        # de la 1 MW, ca ANRE („mai mari sau egale cu 1 MW”)
+        p = json.loads(PALNIE.read_text(encoding="utf-8"))
+        n = unul("SELECT count(*) AS proiecte, coalesce(sum(mw), 0) AS mw FROM atr WHERE mw >= 1", None, "")
+        p["lista_guvern"]["mw"], p["lista_guvern"]["proiecte"] = n["mw"], n["proiecte"]
+        return p
+
+    @app.get("/api/radar", summary="Radarul de termene ANRE: ATR-urile peste 1 MW, cu termenul, PIF-ul și ce e pe teren")
+    def radar(judet: str | None = None, cui: str | None = None,
+              semnal: Semnal | None = Query(None, description="un semnal: " + ", ".join(SEMNALE)),
+              mw_min: float = Query(0, ge=0, description="doar ATR-urile cu cel puțin atâția MW (tot peste 1 MW)"),
+              limit: int = Query(50, ge=1, le=500), offset: int = Query(0, ge=0)):
+        # pe_semnal ignoră filtrul de semnal, ca pagina să arate mereu toate totalurile
+        return radar_din_baza(judet, cui, semnal, mw_min, limit, offset)
+
+    @app.get("/api/radar.csv", summary="Radarul de termene ca CSV (Excel în română: „;”, virgulă zecimală, BOM)")
+    def radar_csv(judet: str | None = None, cui: str | None = None, semnal: Semnal | None = None,
+                  mw_min: float = Query(0, ge=0)):
+        r = radar_din_baza(judet, cui, semnal, mw_min, None, 0)
+        return Response(csv_radar(r["rezultate"], r["termen"]), media_type="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": f'attachment; filename="radar_termene_{r["calculat_la"]}.csv"'})
 
     @app.get("/api/detectii/{detectie_id}/raport", response_class=PlainTextResponse,
              summary="Raportul de dovezi datat al unei detecții (Markdown)")

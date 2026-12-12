@@ -1,6 +1,6 @@
 # Schema bazei de date
 
-**Versiune:** 003 (26 noiembrie 2026) · Issue: #13, #16 · SQL: [`001_schema_initiala.sql`](sql/migrari/001_schema_initiala.sql), [`002_detect_first.sql`](sql/migrari/002_detect_first.sql), [`003_atr_pif.sql`](sql/migrari/003_atr_pif.sql)
+**Versiune:** 007 (11 decembrie 2026; 005 e rezervat pentru ramura `backend/harta-construit`) · Issue: #13, #16 · SQL: [`001_schema_initiala.sql`](sql/migrari/001_schema_initiala.sql), [`002_detect_first.sql`](sql/migrari/002_detect_first.sql), [`003_atr_pif.sql`](sql/migrari/003_atr_pif.sql), [`004_radar_termene.sql`](sql/migrari/004_radar_termene.sql), [`006_pif_alte_surse.sql`](sql/migrari/006_pif_alte_surse.sql), [`007_firme_anaf.sql`](sql/migrari/007_firme_anaf.sql)
 
 PostgreSQL 16 + PostGIS 3. Toate geometriile sunt în WGS84 (EPSG:4326). Formatul CSV-urilor de la Setul de adevăr e în [`validare/schema_csv.md`](../validare/schema_csv.md) (#14).
 
@@ -183,8 +183,94 @@ Pentru parcurile din setul de adevăr, stadiul prezis lună de lună intră sepa
 
 Valorile sunt aproximări de pornire; echipa de validare le poate corecta pe parcurile CHECK (`UPDATE parametri SET valoare = ... WHERE cheie = ...`).
 
+## Radarul de termene ANRE (migrările 004 și 006)
+
+Pentru fiecare ATR peste 1 MW: regula din Ordinul ANRE 15/2026, PIF-ul estimat de operator, datele PIF din alte surse și ce s-a văzut pe teren, într-un singur semnal. Definițiile și ce **nu** spune radarul: [`docs/decizii/2026-12-09_radar-termene.md`](../docs/decizii/2026-12-09_radar-termene.md).
+
+### `termene_legale`
+
+| Coloană | Tip | Note |
+|---|---|---|
+| `cheie` | text, cheie | ex. `anre_15_2026_art_v` |
+| `data` | dată | termenul |
+| `confirmat` | bool | `false` cât timp data intrării în vigoare a ordinului nu e sigură |
+| `descriere`, `sursa` | text | ce cere legea și de unde știm |
+
+Două rânduri, amândouă neconfirmate: `anre_15_2026_art_v` (25 mai 2027, 12 luni de la intrarea în vigoare presupusă) și `anre_15_2026_art_v_prelungit` (25 mai 2028, cu prelungirea; după art. V alin. 4, prelungirea e doar pentru contractele încheiate în 2026). Datele nu stau în `parametri`, care ține doar numere. Se schimbă cu `UPDATE`, fără migrare.
+
+### Funcții
+
+- `azi_ro()`: ziua de azi în România. Baza rulează în UTC; fără ea, între 00:00 și 02:00 (03:00 vara) un PIF ar ieși „depășit” sau nu după oră.
+- `regula_etapa(etapa)`: textul liber din `atr.etapa` → `contract`, `doar_atr` sau `necunoscut`. Compară fără diacritice, cu litere mici și un singur spațiu. Tabelul cu toate valorile din listă e în decizie.
+
+### `pif_alte_surse` (migrarea 006)
+
+Date PIF din alte surse decât lista Guvernului, legate de un ATR. Nu schimbă `atr`: PIF-ul din listă rămâne cel al operatorului. Se încarcă din `backend/date_brute/pif_alte_surse.csv` cu `importa_pif_alte_surse.py` (pasul 5 din `incarca_tot.py`); fiecare rulare înlocuiește tot conținutul tabelului.
+
+| Coloană | Tip | Note |
+|---|---|---|
+| `id` | bigint, cheie | |
+| `atr_id` | bigint → `atr`, poate fi NULL | după `numar_atr` + `cui`; fără CUI, după `numar_atr` + `titular` (fără litere mari, diacritice, spații în plus). NULL când nu găsim exact un ATR |
+| `numar_atr`, `cui`, `titular`, `judet` | text | cum apar în sursă; `cui` fără „RO” și spații |
+| `mw_atr` | numeric(9,3) | MW-ul ATR-ului, după sursă; importul avertizează când diferă de `atr.mw` |
+| `tip_sursa` | text | `cfd_data_tinta`, `declaratie_companie` sau `pus_sub_tensiune` (CHECK) |
+| `data` | dată | ultima zi a perioadei, după `precizie` (T4 2027 → 31.12.2027) |
+| `precizie` | text | `zi`, `luna` sau `trimestru` (CHECK) |
+| `mw_acoperit` | numeric(9,3) | MW la care se referă data; un CfD acoperă doar o parte din ATR |
+| `sursa_url` | text | linkul sursei, doar `http(s)://` (CHECK) |
+| `sursa_publicata_la` | dată | |
+| `potrivire` | text | cum am legat linia de ATR (ex. `nume`) |
+| `cui_confirmat` | bool | `da` / `nu` în CSV; pe 10 decembrie, `false` peste tot |
+| `nota` | text | |
+
+### `v_radar_termene`
+
+Un rând pe ATR cu `mw > 1`, construit peste `v_atr` (care nu se schimbă):
+
+| Coloană | Note |
+|---|---|
+| coloanele ATR-ului | `id`, `numar`, `titular`, `cui`, `judet`, `mw`, `operator`, `etapa`, `pif_text`, `stare_pif`, `data_pif`, `an_pif`, ... |
+| `regula` | `regula_etapa(etapa)` |
+| `data_pif_calcul` | `data_pif`, sau 31 decembrie din `an_pif` când lista dă doar anul |
+| `stare_teren`, `sursa_teren` | detecția confirmată (cea mai avansată, dacă sunt mai multe; `sursa_teren = 'detectie'`), altfel etapa parcului din setul de adevăr care trimite la ATR prin `atr_numar` (`'setul_de_adevar'`, cu `parc_id`), altfel `fara_santier_legat` = **neverificat pe teren**, nu „nimic construit” |
+| `azi` | `azi_ro()` |
+| `semnal` | în ordinea priorității: `anulat`, `construit`, `pif_depasit_dar_cfd`, `pif_depasit_neverificat`, `pif_depasit_santier`, `pif_depasit_teren_gol`, `in_termen`, `termen_alta_sursa`, `alta_sursa_depasita`, `fara_pif`. `in_termen` doar pentru un PIF estimat azi sau mai târziu; `pif_depasit_dar_cfd` = PIF din listă trecut, dar o dată CfD azi sau mai târziu; `termen_alta_sursa` / `alta_sursa_depasita` = fără PIF în listă, cu un termen din altă sursă în viitor / doar trecute și nimic pus sub tensiune; restul (fără dată, „retehnologizat”) e `fara_pif`. O punere sub tensiune nu face ATR-ul `construit` |
+| `zile_depasire` | zile de la PIF-ul estimat din listă, dacă a trecut |
+| `data_cfd`, `mw_cfd` | (006) data țintă CfD (cea mai târzie, dacă sunt mai multe) și MW acoperiți (suma); NULL fără CfD |
+| `alte_surse` | (006) jsonb: lista datelor din alte surse legate de ATR, `{tip, data, precizie, mw, url, nota}`, după dată; `[]` când nu sunt |
+| `conflict_surse` | (006) bool: sursele de termen (PIF estimat din listă, data CfD, data anunțată de firmă) nu sunt de acord dacă termenul a trecut: una e înainte de azi, alta azi sau după |
+| `firma_infiintata`, `firma_salariati`, `firma_cifra_afaceri`, `an_bilant`, `firma_stare`, `firma_active`, `firma_den_caen` | (007) din `firme_anaf`, după CUI; NULL când n-avem date ANAF sau lista nu dă CUI-ul |
+| `garantie_ai_eur` | (007) `mw * 30000`: garanția de 30 EUR/kW cerută la autorizația de înființare (Ordinul ANRE 16/2026, după rezumatul CMS din 28.05.2026); există și fără date ANAF |
+
+Migrările 006 și 007 refac vederea cu `CREATE OR REPLACE VIEW`: coloanele vechi rămân în aceeași ordine, cele noi sunt la final.
+
+**Atenție:** o migrare viitoare care reface `v_atr` (ca 003, cu `DROP VIEW`) trebuie să șteargă întâi `v_radar_termene` și s-o refacă în același fișier, în varianta din 007. Nu folosiți `CASCADE`: ar șterge radarul fără niciun mesaj.
+
+## Firmele din spatele avizelor (migrarea 007)
+
+### `firme_anaf`
+
+Un rând pe CUI din `atr`, din datele publice ANAF: registrul TVA și ultimul bilanț găsit (2025, altfel 2024). Se încarcă din răspunsurile păstrate în `backend/date_brute/cache/anaf/<data interogării>/` cu `descarca_anaf.py importa` (pasul 6 din `incarca_tot.py`, fără internet); descărcarea e separată (`descarca_anaf.py descarca`). Fiecare import înlocuiește tot tabelul. Datele descriu firma care deține avizul, nu proiectul.
+
+| Coloană | Tip | Note |
+|---|---|---|
+| `cui` | text PK | |
+| `gasit_registru` | bool | false: ANAF a pus CUI-ul în `notFound` (CUI greșit în listă sau firmă necunoscută) |
+| `denumire`, `data_inregistrare`, `cod_caen` | text, date, text | din registrul TVA |
+| `stare` | text | `activa`, `inactiva` (inactivă fiscal), `dizolvata` („DIZOLVARE FARA LICHIDARE(FUZIUNE)”), `radiata` („RADIERE” sau data radierii) |
+| `stare_text` | text | cum o scrie ANAF |
+| `judet_sediu` | text | codul județului sediului social |
+| `an_bilant` | smallint | anul bilanțului folosit; NULL = n-am găsit bilanț nici pe 2025, nici pe 2024 |
+| `cifra_afaceri`, `profit_net`, `active` | numeric, lei | cifra de afaceri netă; profitul net minus pierderea netă (negativ = pierdere); active imobilizate + circulante |
+| `salariati` | integer | numărul mediu de salariați |
+| `caen_bilant`, `den_caen` | text | codul CAEN declarat în același bilanț și descrierea lui, cum o scrie ANAF; pot diferi de `cod_caen` din registru |
+| `descarcat_la` | date | data interogării |
+| `sursa` | text | serviciile web ANAF folosite |
+
+Indicatorii bilanțului se recunosc după text (`val_den_indicator`), nu după cod. Un bilanț lipsă sau un indicator care lipsește rămâne NULL, nu 0 (un CHECK cere ca fără `an_bilant` toate cifrele să fie NULL).
+
 ## Ce urmează
 
-CfD și tranzacțiile, legate de `companii` și `atr`, într-o migrare `004_...`.
+Contractele CfD complete și tranzacțiile, legate de `companii` și `atr`, într-o migrare nouă (`008_...` sau mai departe). Datele țintă CfD sunt deja în `pif_alte_surse`.
 
-Schema se schimbă doar printr-o migrare nouă (`004_...sql`); migrările deja aplicate nu se editează.
+Schema se schimbă doar printr-o migrare nouă (`008_...sql`; 005 e rezervat pentru `backend/harta-construit`); migrările deja aplicate nu se editează.

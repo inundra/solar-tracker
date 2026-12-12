@@ -10,13 +10,16 @@ Pașii, în ordine:
  2. migrările din sql/migrari/;
  3. conturul județelor (geoBoundaries ROU ADM1, CC BY 4.0), descărcat o dată în date_brute/cache/;
  4. ATR-urile din date_brute/atr_guvern_2026.csv (lista Guvernului);
- 5. setul de adevăr: validare/parcuri.csv și validare/stadii_lunare.csv;
- 6. ieșirile pipeline-ului: backend/date_brute/pipeline/*.json (puse în repo prin PR, #41), altfel pipeline/outputs/*.json (#40), dacă există;
- 7. parcurile deja construite din TZ-SAM și OSM, din date_brute/cache/ (#39), dacă au fost descărcate;
- 8. candidații ATR pentru fiecare detecție (leaga_atr.py propune);
- 9. totalurile, ca în /api/sanatate și /api/judete.
+ 5. PIF-urile din alte surse (CfD, anunțuri ale firmelor) din date_brute/pif_alte_surse.csv, legate de ATR-uri;
+ 6. firmele care dețin ATR-uri, din datele publice ANAF descărcate în date_brute/cache/anaf/ (descarca_anaf.py);
+ 7. setul de adevăr: validare/parcuri.csv și validare/stadii_lunare.csv;
+ 8. ieșirile pipeline-ului: backend/date_brute/pipeline/*.json (puse în repo prin PR, #41), altfel pipeline/outputs/*.json (#40), dacă există;
+ 9. parcurile deja construite din TZ-SAM și OSM, din date_brute/cache/ (#39), dacă au fost descărcate;
+10. candidații ATR pentru fiecare detecție (leaga_atr.py propune);
+11. totalurile, ca în /api/sanatate și /api/judete.
 
-Pașii 6 și 7 sunt săriți (cu un mesaj) când fișierele lor lipsesc, ca scriptul să meargă și înainte de predare.
+Pașii 6, 8 și 9 sunt săriți (cu un mesaj) când fișierele lor lipsesc, ca scriptul să meargă și înainte de predare.
+Pasul 6 nu descarcă nimic: citește doar cache-ul (descărcarea, ~20 de minute: descarca_anaf.py descarca).
 """
 
 from __future__ import annotations
@@ -31,6 +34,8 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from db import BACKEND, REPO, citeste_env, conecteaza
+from descarca_anaf import contor_firme
+from descarca_anaf import dosar_recent as dosar_anaf
 
 SRC = BACKEND / "src"
 CACHE = BACKEND / "date_brute" / "cache"
@@ -41,11 +46,12 @@ JUDETE_SHA256 = "575dd44adcf34264baf4cf9fe5e4d5ed79dabcd1ccc11e592cb4c4a5895d696
 JUDETE_FISIER = CACHE / "geoBoundaries-ROU-ADM1_simplified.geojson"
 
 ATR_CSV = BACKEND / "date_brute" / "atr_guvern_2026.csv"
+PIF_ALTE_SURSE_CSV = BACKEND / "date_brute" / "pif_alte_surse.csv"
 # #41: ieșirile finale intră în repo prin PR în backend/date_brute/pipeline/ (pipeline/outputs/ e în .gitignore).
 # Dacă acolo nu e nimic, se folosesc cele de pe calculatorul care a rulat pipeline-ul.
 PIPELINE_OUTPUTS_REPO = BACKEND / "date_brute" / "pipeline"
 PIPELINE_OUTPUTS = REPO / "pipeline" / "outputs"
-OFICIAL_RACORDAT_2026 = 2514  # MW racordați în 2026, cifra din issue #39 (de confirmat cu sursa)
+OFICIAL_RACORDAT_2026 = 2514  # MW racordați în 2026 până la 20.08 (Transelectrica; sursa în date_brute/palnie_anre_*.json)
 SURSE_CONSTRUITE = [("tz-sam", CACHE / "tz_sam_romania.geojson"), ("osm", CACHE / "osm_solar_romania.geojson")]
 
 
@@ -133,10 +139,22 @@ def main(argv: list[str]) -> int:
     pas("4. ATR-urile (lista Guvernului)")
     ruleaza("importa_atr.py", ATR_CSV)
 
-    pas("5. setul de adevăr (validare/)")
+    pas("5. PIF-uri din alte surse (CfD, anunțuri ale firmelor)")
+    if PIF_ALTE_SURSE_CSV.exists():
+        ruleaza("importa_pif_alte_surse.py", PIF_ALTE_SURSE_CSV)
+    else:
+        print(f"sărit: lipsește {PIF_ALTE_SURSE_CSV.relative_to(REPO)}")
+
+    pas("6. firmele care dețin ATR-uri (date publice ANAF, din cache)")
+    if dosar_anaf():
+        ruleaza("descarca_anaf.py", "importa")
+    else:
+        print("sărit: lipsește date_brute/cache/anaf/ (rulați python backend/src/descarca_anaf.py descarca)")
+
+    pas("7. setul de adevăr (validare/)")
     ruleaza("importa_csv.py")
 
-    pas("6. ieșirile pipeline-ului (backend/date_brute/pipeline/ sau pipeline/outputs/)")
+    pas("8. ieșirile pipeline-ului (backend/date_brute/pipeline/ sau pipeline/outputs/)")
     iesiri = []
     for folder in (PIPELINE_OUTPUTS_REPO, PIPELINE_OUTPUTS):
         iesiri = sorted(folder.glob("*.json")) if folder.exists() else []
@@ -151,17 +169,17 @@ def main(argv: list[str]) -> int:
     else:
         ruleaza("importa_iesiri_pipeline.py", *iesiri)
 
-    pas("7. parcuri deja construite (TZ-SAM, OSM)")
+    pas("9. parcuri deja construite (TZ-SAM, OSM)")
     for sursa, cale in SURSE_CONSTRUITE:
         if cale.exists():
             ruleaza("importa_detectii.py", cale, "--sursa", sursa)
         else:
             print(f"sărit {sursa}: lipsește {cale.relative_to(REPO)} (vedeți backend/README.md, #39)")
 
-    pas("8. candidați ATR pentru detecții")
+    pas("10. candidați ATR pentru detecții")
     ruleaza("leaga_atr.py", "propune")
 
-    pas("9. totaluri")
+    pas("11. totaluri")
     with conecteaza(dsn) as conn:
         t = totaluri(conn)
     print(f"ATR-uri: {t['atr']} ({t['mw_aprobat']:,.0f} MW aprobați, {t['companii']} companii)")
@@ -178,6 +196,14 @@ def main(argv: list[str]) -> int:
     if t["mwp_construit"]:
         print(f"Construit detectat {t['mwp_construit']:,.0f} MWp față de ~{OFICIAL_RACORDAT_2026:,} MW racordați oficial"
               f" în 2026 ({100 * float(t['mwp_construit']) / OFICIAL_RACORDAT_2026:.0f}%; vedeți backend/README.md)")
+    with conecteaza(dsn) as conn:
+        firme = conn.execute("SELECT count(*), count(*) FILTER (WHERE an_bilant IS NULL) FROM firme_anaf").fetchone()
+        c = contor_firme(conn)   # același contor ca în #radar
+    if firme[0]:
+        print(f"Firme ANAF: {firme[0]} CUI-uri, {firme[1]} fără bilanț pe 2025 sau 2024. Radar (ATR-uri peste 1 MW):"
+              f" {c['atr']} din {c['total']} ATR-uri ({c['mw']:,.0f} MW) la firme fără salariați și cu cifra de afaceri 0"
+              f" în ultimul bilanț găsit; {c['fara_cui']} fără CUI în listă (n-am avut ce căuta la ANAF),"
+              f" {c['fara_bilant']} cu CUI, dar fără bilanț ANAF pe 2025 sau 2024")
     return 0
 
 

@@ -14,6 +14,8 @@ Lucrăm pe planul **detect-first** ([decizia](../docs/decizii/2026-11-26_detect-
   - `importa_csv.py`: setul de adevăr, `validare/parcuri.csv` și `validare/stadii_lunare.csv` (#15).
   - `extrage_atr_pdf.py`: tabelul din PDF-ul Guvernului cu ATR-uri → CSV.
   - `importa_atr.py`: ATR-urile și companiile (CUI).
+  - `importa_pif_alte_surse.py`: datele PIF din alte surse decât lista (date țintă CfD, anunțuri ale firmelor, puneri sub tensiune), din `date_brute/pif_alte_surse.csv`, legate de ATR-uri după număr și CUI sau titular; nu schimbă PIF-ul din listă ([decizia](../docs/decizii/2026-12-09_radar-termene.md)).
+  - `descarca_anaf.py`: firma din spatele fiecărui aviz, din datele publice ANAF (registrul TVA și bilanțul), pentru fiecare CUI din `atr`: `descarca` (rețea → cache), `importa` (cache → `firme_anaf`).
   - `importa_judete.py`: conturul județelor (opțional).
   - `descarca_construite.py`: parcurile deja construite din OSM (Overpass) și TZ-SAM, în contractul de detecții (#39).
   - `importa_detectii.py`: detecțiile de la pipeline (sau TZ-SAM / OSM) și jurnalul lor de dovezi.
@@ -42,7 +44,7 @@ bash backend/incarca_tot.sh                             # sau: python backend/sr
 uvicorn api:app --app-dir backend/src                   # harta: http://localhost:8000/
 ```
 
-`incarca_tot.py` golește baza (doar dacă e pe localhost; altfel cere `--da`), aplică migrările și încarcă, în ordine: conturul județelor, ATR-urile, setul de adevăr, ieșirile pipeline-ului (`pipeline/outputs/*.json`), parcurile construite din TZ-SAM și OSM, apoi propune legăturile cu ATR-urile și scrie totalurile. Ce lipsește (de exemplu ieșirile pipeline-ului înainte de rularea finală) e sărit, cu un mesaj. Cu `--fara-reset` doar completează baza.
+`incarca_tot.py` golește baza (doar dacă e pe localhost; altfel cere `--da`), aplică migrările și încarcă, în ordine: conturul județelor, ATR-urile, datele PIF din alte surse, firmele din cache-ul ANAF, setul de adevăr, ieșirile pipeline-ului (`pipeline/outputs/*.json`), parcurile construite din TZ-SAM și OSM, apoi propune legăturile cu ATR-urile și scrie totalurile. Ce lipsește (de exemplu ieșirile pipeline-ului înainte de rularea finală) e sărit, cu un mesaj. Cu `--fara-reset` doar completează baza.
 
 Descărcările mari stau în `backend/date_brute/cache/` (nu intră în repo):
 
@@ -50,6 +52,7 @@ Descărcările mari stau în `backend/date_brute/cache/` (nu intră în repo):
 |---|---|---|---|
 | `osm_solar_romania.geojson` | OpenStreetMap prin Overpass API: `power=plant` + `plant:source=solar`, generatoare PV ≥ 1 ha | © contribuitorii OpenStreetMap, ODbL 1.0 | `python backend/src/descarca_construite.py osm` |
 | `tz_sam_romania.geojson` | TransitionZero Solar Asset Mapper 2025Q3 (Earth Engine: `projects/sat-io/open-datasets/TZERO/TZ-SOLAR-2025Q3_ANALYSIS_POLYGONS`, `country = Romania`) | CC BY-NC 4.0, atribuire TransitionZero; **necomercial**: bun pentru masterclass și demo, nu pentru un produs plătit fără acordul lor | `python backend/src/descarca_construite.py tz-sam --din-ee` (contul Earth Engine al echipei Pipeline) |
+| `anaf/<data interogării>/` | ANAF, servicii web publice: registrul TVA (`PlatitorTvaRest/v9/tva`) și situațiile financiare (`/bilant`), câte un fișier JSON pe răspuns | date publice ANAF | `python backend/src/descarca_anaf.py descarca` (~20 de minute, o cerere pe secundă) |
 | `geoBoundaries-ROU-ADM1_simplified.geojson` | [geoBoundaries](https://www.geoboundaries.org) gbOpen ROU ADM1 (Banca Mondială, 2017), 42 de județe | CC BY 4.0 | automat, la prima rulare (sha256 verificat) |
 
 Parcurile deja construite (#39) intră ca detecții cu sursa `osm` / `tz-sam`, stadiul `gata` (sau `santier` pentru OSM cu `construction=*`) și MW declarați în sursă; fără MW, `v_detectii` îi estimează din suprafață (0,7 MWp/ha). Un parc găsit în mai multe surse se numără o singură dată (IoU ≥ 0,3; prioritate manual > pipeline > tz-sam > osm). La final, `incarca_tot.py` compară MWp construiți cu cei ~2.514 MW racordați oficial în 2026. Diferențele așteptate: TZ-SAM și OSM numără tot ce e construit (nu doar 2026), MWp (DC) față de MW (AC), parcurile mici de pe acoperișuri lipsesc din ambele.
@@ -73,6 +76,7 @@ python backend/src/migreaza.py
 python backend/src/importa_csv.py                                   # setul de adevăr (validare/)
 python backend/src/extrage_atr_pdf.py Lista_titularilor_care_detin_ATR.pdf backend/date_brute/atr_guvern_2026.csv
 python backend/src/importa_atr.py backend/date_brute/atr_guvern_2026.csv
+python backend/src/importa_pif_alte_surse.py                        # CfD, anunțuri ale firmelor (după ATR-uri)
 python backend/src/importa_detectii.py <detectii_pipeline>.geojson  # de la Pipeline Satelitar
 python backend/src/leaga_atr.py propune
 
@@ -164,7 +168,28 @@ Scorul se bazează pe județ, MW (MWp detectați comparați cu MW din ATR), loca
 | `GET /api/companii/{cui}` | o companie și toate ATR-urile ei |
 | `GET /api/cauta?q=` | caută un proiect după nume, deținător, CUI sau județ: parcuri, detecții, companii |
 | `GET /api/timelapse/{id}.gif` | GIF-ul time-lapse Sentinel-2 (`<detectie_id>.gif` sau `<parc_id>.gif`) din folderul `MWITNESS_TIMELAPSE_DIR` |
+| `GET /api/radar?judet=&cui=&semnal=&mw_min=&limit=&offset=` | radarul de termene ANRE: termenul estimat, totalurile pe semnal și ATR-urile peste 1 MW |
+| `GET /api/radar.csv?judet=&cui=&semnal=&mw_min=` | același radar ca CSV pentru Excel în română („;”, virgulă zecimală, BOM); la final, garanția estimată (`garantie_ai_eur`) și `garantie_nota` pentru ATR-urile cu CfD |
+| `GET /api/firme` | firmele care dețin ATR-uri, cu datele publice ANAF (registrul TVA și ultimul bilanț); `/api/companii/{cui}` le dă în `anaf`, plus garanția estimată a companiei (`garantie_ai_eur`, `garantie_nota`) |
+| `GET /api/palnie` | pâlnia de deasupra radarului: cifrele ANRE (1 nov. 2026) și racordările din 2026, fiecare cu sursa și data; în `lista_guvern`, MW și ATR-urile de la 1 MW din bază |
 | `GET /api/sanatate` | câte înregistrări are fiecare tabel |
+
+## Radarul de termene ANRE
+
+Pagina `#radar` și `/api/radar` arată fiecare ATR peste 1 MW cu termenul din Ordinul ANRE 15/2026 care i se aplică (după etapa din listă: contract existent, doar ATR sau necunoscut), PIF-ul estimat de operator, cu textul original și zilele de depășire, și ce am văzut pe teren. Toate se rezumă într-un semnal, de la „PIF depășit, neverificat pe teren” la „construit”. Termenul general (25 mai 2027; cel târziu 25 mai 2028 cu prelungirea, care după textul ordinului e doar pentru contractele încheiate în 2026) e **estimat și neconfirmat**, pentru că data intrării în vigoare a ordinului nu e sigură. Stă în tabelul `termene_legale` și se schimbă cu un `UPDATE`. Semnalele se calculează în vederea `v_radar_termene` (migrarea 004), iar `exporta_demo.py` le scrie în `web/app/json/radar.json`. Pagina îl încarcă doar când e deschisă, deci fără el restul demo-ului merge la fel. Definițiile și ce **nu** spune radarul (de exemplu, „neverificat pe teren” nu înseamnă „nimic construit”) sunt în [decizie](../docs/decizii/2026-12-09_radar-termene.md).
+
+Deasupra radarului, antetul „De la aviz la priză” arată cinci pași, fiecare cu GW, o bară față de primul pas și numărul de proiecte: ATR valabil, contract de racordare, autorizație de construire, autorizație de înființare ANRE (toate patru din informarea ANRE de la 1 noiembrie 2026, cu scăderea în GW între ei) și MW racordați în 2026 până la 20 august (Transelectrica, prin cursdeguvernare.ro). Pasul 4 are termenul estimat (25 mai 2027). Dedesubt, trei cifre din lista Guvernului (`radar.json`, cu aceleași reguli ca tabelul): GW la firme cu 0 salariați și cifra de afaceri 0 în ultimul bilanț (fără CUI sau fără bilanț = nu știm, nu 0), GW fără niciun termen public (`fara_pif`) și parcurile verificate din `rezumat.json`, plus primul rând din radar, cu semnalul lui. Sursele, cu link și dată, sunt sub antet, în „Surse”; ce nu știm despre termen, în „Ce nu știm încă”. Cifrele publicate stau în `date_brute/palnie_anre_2026-11-01.json`; `/api/palnie` completează lista Guvernului din baza de date, iar `exporta_demo.py` scrie `web/app/json/palnie.json`. Niciun număr din antet nu e scris de mână în pagină. Fără `palnie.json` (un pachet vechi), antetul nu apare și radarul merge la fel.
+
+## Firma din spatele fiecărui aviz (date ANAF)
+
+```bash
+python backend/src/descarca_anaf.py descarca    # ~20 de minute prima dată; apoi doar ce lipsește din cache
+python backend/src/descarca_anaf.py importa     # din cache în firme_anaf (îl rulează și incarca_tot.py)
+```
+
+Pentru fiecare CUI din lista ATR: din registrul TVA ANAF, denumirea oficială, data înregistrării, codul CAEN, starea (activă, inactivă fiscal, dizolvată prin fuziune, radiată) și județul sediului; din bilanț (2025, altfel 2024), cifra de afaceri netă, numărul mediu de salariați, rezultatul net, activele și codul CAEN declarat în bilanț. Registrul TVA dă doar codul CAEN, fără descriere; pagina companiei îl arată cu textul ANAF al aceluiași cod din bilanțurile pe 2025, care folosesc deja nomenclatorul nou (CAEN Rev.3). Bilanțurile pe 2024 au încă textele vechi (Rev.2) și nu le folosim pentru descriere. Codul din bilanț apare doar când registrul n-are cod; dacă e 3511, pagina spune că în nomenclatorul vechi 3511 însemna orice producție de energie electrică. Respectăm regulile ANAF din fișierele lor de instrucțiuni: cel mult 100 de CUI-uri într-o cerere TVA și o cerere pe secundă (lăsăm 1,1 s), cu User-Agent `MWitness/1.0`. Răspunsurile stau în `date_brute/cache/anaf/<data interogării>/`; o rulare nouă le refolosește, iar `--nou` pornește o interogare cu data de azi.
+
+În detaliile fiecărui ATR din `#radar` sunt un rând despre firmă („firmă înființată în 2023 · 0 salariați · cifră de afaceri 2025: 0 lei · active: …”; fără CUI în listă: „lista Guvernului nu dă CUI-ul firmei, deci n-am putut-o căuta la ANAF”) și un rând „Garanție la AI” („~22,5 mil. EUR, estimată la cererea autorizației de înființare (30 EUR/kW)”). Pagina mai are un filtru pentru firmele fără salariați și cu cifra de afaceri 0 în anul raportat și un contor cu ATR-urile și MW-ul lor. Același bloc apare pe pagina companiei (`#companie-<cui>`). Garanția e `mw × 30.000 EUR` (30 EUR/kW, cerută la autorizația de înființare, Ordinul ANRE 16/2026, după rezumatul CMS din 28.05.2026). Beneficiarii CfD sunt scutiți: la ATR-urile cu o dată țintă CfD în `pif_alte_surse`, pagina nu arată suma, ci „beneficiarii CfD sunt scutiți (Ordinul ANRE 16/2026, după CMS, 28.05.2026)”; în CSV suma rămâne, iar `garantie_nota` are același text. Regula și textul stau o singură dată, în `api.py` (`nota_garantie`, `NOTA_GARANTIE_CFD`). Lângă contor, pagina spune că multe proiecte reale sunt dezvoltate prin firme-vehicul fără angajați: datele descriu firma care deține avizul, nu proiectul. Unde nu avem date, pagina scrie „nu am găsit date ANAF”, niciodată 0. Un `radar.json` exportat înainte de migrarea 007 se încarcă la fel, fără linia firmei.
 
 ## Pagina proiectului pe hartă
 
