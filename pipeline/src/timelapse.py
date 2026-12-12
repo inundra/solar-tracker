@@ -7,6 +7,7 @@ CLI: python -m src.timelapse --site tismana_1 | --all   -> data/timelapse/<site>
 from __future__ import annotations
 
 import argparse
+import io
 import logging
 import urllib.request
 from pathlib import Path
@@ -27,8 +28,7 @@ def monthly_ids(df: pd.DataFrame) -> dict[str, list[str]]:
 
 
 def video_url(site: dict, months: dict[str, list[str]], p: dict) -> str:
-    """shortcut: frames carry no date label (EE has no text drawing); the month list is logged instead. Add
-    labels client-side (Pillow) if the demo needs them."""
+    """Frames come back without a date (EE has no text drawing); label_frames() adds it after download."""
     import ee
 
     t = p["timelapse"]
@@ -40,6 +40,37 @@ def video_url(site: dict, months: dict[str, list[str]], p: dict) -> str:
     return ee.ImageCollection.fromImages(frames).getVideoThumbURL({
         "region": aoi.buffer(t["buffer_m"]).bounds(), "dimensions": t["dimensions"],
         "framesPerSecond": t["fps"], "crs": "EPSG:3857"})
+
+
+def label_frames(gif: bytes, labels: list[str], p: dict) -> bytes:
+    """Write one label per frame (the frame's month, 'YYYY-MM') in the top-left corner; timing and looping kept.
+
+    Display only (P14): params.yaml is not touched, so the frozen params hash stays the same; the text size
+    follows `timelapse.dimensions` (512 px frame -> 21 px text). A frame / label count mismatch raises:
+    a wrong date on a frame is worse than no date.
+    """
+    from PIL import Image, ImageDraw, ImageFont
+
+    src = Image.open(io.BytesIO(gif))
+    n = getattr(src, "n_frames", 1)
+    if n != len(labels):
+        raise ValueError(f"{n} frames in the GIF, {len(labels)} month labels")
+    size = max(12, p["timelapse"]["dimensions"] // 24)
+    font = ImageFont.load_default(size=size)
+    pad = size // 3
+    frames = []
+    for i, text in enumerate(labels):
+        src.seek(i)
+        img = src.convert("RGB")
+        draw = ImageDraw.Draw(img)
+        x0, y0, x1, y1 = draw.textbbox((pad, pad), text, font=font)
+        draw.rectangle((x0 - pad, y0 - pad, x1 + pad, y1 + pad), fill=(0, 0, 0))
+        draw.text((pad, pad), text, font=font, fill=(255, 255, 255))
+        frames.append(img)
+    out = io.BytesIO()
+    frames[0].save(out, format="GIF", save_all=True, append_images=frames[1:],
+                   duration=round(1000 / p["timelapse"]["fps"]), loop=0)
+    return out.getvalue()
 
 
 def path(site_id: str, out_dir: Path = OUT_DIR) -> Path:
@@ -60,7 +91,7 @@ def make(site: dict, p: dict, out_dir: Path = OUT_DIR) -> Path:
     dest = path(site["id"], out_dir)
     tmp = dest.with_suffix(".gif.tmp")  # a half download never shows up as <site>.gif in run.py
     with urllib.request.urlopen(url, timeout=600) as r:
-        tmp.write_bytes(r.read())
+        tmp.write_bytes(label_frames(r.read(), list(months), p))
     tmp.replace(dest)
     log.info("%s: wrote %s (%.1f MB)", site["id"], dest, dest.stat().st_size / 1e6)
     return dest
