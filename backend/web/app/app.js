@@ -439,6 +439,7 @@ function sectiuneModel(p) {
       ${m.eroare_panouri_zile != null ? `<dt>Panourile</dt><dd>${zile(m.eroare_panouri_zile)} față de echipă</dd>` : ""}
       ${m.eroare_mwp_proc != null ? `<dt>MWp</dt><dd>mijlocul intervalului la ${proc(m.eroare_mwp_proc)} față de puterea publicată</dd>` : ""}
     </dl>
+    ${p.loc_aproximativ ? `<p class="mic avert">Pentru acest parc, pipeline-ul a rulat pe un loc propus de echipa lui din imagini, neconfirmat. Tratați cifrele cu rezervă.</p>` : ""}
     <p class="mic">Pipeline-ul ${esc(M.versiune)} (commit ${esc(M.commit)}): un clasificator Random Forest pe pixelii Sentinel-2, antrenat fără acest parc, plus reguli de etapă. Cifrele vin din rularea de verificare față de setul echipei. Minus înseamnă mai devreme sau mai puțin.</p>`;
 }
 
