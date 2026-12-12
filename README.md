@@ -1,5 +1,12 @@
 # MWitness
 
+> **English summary (for Demo Day reviewers).** MWitness is Team Inundra's project for the Rospin Satellite Data Processing Masterclass (Enterprise Software track). Romania has issued 1,432 grid connection permits (ATRs) held by 847 companies: 81.6 GW approved on paper, against about 2.5 GW connected in 2026. Every permit reserves grid capacity, the official list gives only the county, and ANRE Order 15/2026 checks paperwork only, with no site check and no public registry. MWitness uses free Sentinel-2 images to show, month by month since 2024, whether each project is not started, under construction or built, links it to the permit holder and tax ID, and gives a dated evidence report.
+>
+> - **Results** (model v2, nested leave-one-park-out on 9 hand-labelled parks): monthly stage correct in 88% of months exactly, 94% within ±2 months, above 90% on 7 of 9 parks; current stage correct on 6 of 6 new parks. Details: [`validare/rezultate/metrici_finale.md`](validare/rezultate/metrici_finale.md) (Romanian).
+> - **Run the demo:** `python backend/demo.py`, then open <http://localhost:8000/> (Python 3 only, no database, works offline).
+> - **Repo map:** `pipeline/` satellite processing and model, `backend/` permit database, API and web app, `validare/` hand-checked ground truth, `business/` market, pricing, Business Model Canvas, pitch, `docs/` architecture and decisions.
+> - **Demo video:** [`business/video/inregistreaza-en.js`](business/video/inregistreaza-en.js) records the English version (1:42) from the running app. The rest of the documentation is in Romanian.
+
 Proiectul echipei Inundra pentru Satellite Data Processing Masterclass (Rospin), track Enterprise Software, domeniul Energie și resurse naturale.
 
 MWitness folosește imagini satelitare ca să arate care dintre proiectele solare și de stocare (BESS) aprobate în România se construiesc cu adevărat, cât de avansate sunt și ce putere reală au în MWp, legate de avizul de racordare (ATR), proprietarul și tranzacțiile fiecărui proiect.
