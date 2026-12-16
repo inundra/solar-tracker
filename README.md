@@ -249,7 +249,7 @@ Date administrative: lista Guvernului cu ATR-uri (deținător, CUI, MW, județ, 
 
 ## Echipa Inundra
 
-Alexandru Achille Flueraru (team lead), Rareș Rolea, Denis Andrei Robu, Gabriel Dobrin, Andrei Mănescu, Rareș Păun Bogdan, Silvius Suchea.
+Alexandru Achille Flueraru (team lead), Rareș Rolea, Denis Andrei Robu, Andrei Mănescu, Rareș Păun Bogdan, Silvius Suchea.
 
 ## Licență
 
